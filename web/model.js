@@ -17,6 +17,9 @@ function createModel() {
   }
 
   function generate(settings) {
+    if (!Number.isFinite(settings.scale) || settings.scale < 0 || settings.scale > 10) {
+      throw new Error('Enter a noise value from 0 to 10.');
+    }
     const xDraw = randomSequence(settings.seed);
     const noiseDraw = randomSequence(settings.seed ^ 0x9e3779b9);
     const splitDraw = randomSequence(settings.seed ^ 0x85ebca6b);

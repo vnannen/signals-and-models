@@ -46,6 +46,7 @@
           <label id="fraction-field">Test percentage<input name="fraction" type="number" min="1" max="99" value="30" required></label>
         </fieldset>
         <button class="primary" type="submit">Generate data</button>
+        <p id="generation-error" class="status error" role="alert" hidden></p>
       </form>
       <form id="fitting" class="panel">
         <h2>Polynomial models</h2>
@@ -78,6 +79,7 @@
           <span class="train-line">Training MSE</span><span class="test-line" id="test-line" hidden>Test MSE</span>
         </div>
         <canvas id="error-plot" role="img" aria-label="Mean squared error against fitted parameter count"></canvas>
+        <p id="no-fits" class="status" hidden>Fit a degree or sweep several degrees to see their errors here.</p>
         <details>
           <summary>Error table and fit selection</summary>
           <div class="table-wrap">

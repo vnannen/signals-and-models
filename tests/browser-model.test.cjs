@@ -49,6 +49,22 @@ test('a seeded random split and a band split assign every observation once', () 
   assert.equal(gap.test.length, 0);
 });
 
+test('changing Gaussian noise regenerates responses on the same seeded split', () => {
+  const settings = {
+    source: 'sine', coverage: 'uniform', noise: 'gaussian', scale: 0.2,
+    count: 80, seed: 23, split: 'random', fraction: 30,
+  };
+  const before = generate(settings);
+  const after = generate({ ...settings, scale: 0.5 });
+  for (const role of ['training', 'test']) {
+    assert.deepEqual(after[role].map(([x]) => x), before[role].map(([x]) => x));
+    assert.notDeepEqual(after[role].map(([, y]) => y), before[role].map(([, y]) => y));
+  }
+  for (const scale of [-1, 11, NaN]) {
+    assert.throws(() => generate({ ...settings, scale }), /noise value/);
+  }
+});
+
 test('degree 100 reproduces a cubic on an exactly representable training grid', () => {
   const cubic = x => x * x * x - 3 * x + 2;
   const training = Array.from({ length: 129 }, (_, i) => {

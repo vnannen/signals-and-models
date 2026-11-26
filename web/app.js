@@ -10,7 +10,6 @@ const testColor = '#a3490c';
 const fitColor = '#6040ae';
 let generated;
 let sourceCurve;
-let activeSettings;
 let results = [];
 let selectedDegree;
 let worker;
@@ -53,19 +52,34 @@ function stopFit() {
   for (const button of fitting.querySelectorAll('button[type=submit]')) button.disabled = false;
 }
 
+function generationError(message) {
+  const output = byId('generation-error');
+  output.textContent = message;
+  output.hidden = !message;
+}
+
 function generate() {
+  generationError('');
+  const settings = readSettings();
+  let next;
+  try {
+    next = model.generate(settings);
+  } catch (error) {
+    generationError(error.message);
+    return false;
+  }
   stopFit();
-  activeSettings = readSettings();
-  generated = model.generate(activeSettings);
+  generated = next;
   sourceCurve = Array.from({ length: 401 }, (_, i) => {
     const x = i / 200 - 1;
-    return [x, model.sourceValue(x, activeSettings.source)];
+    return [x, model.sourceValue(x, settings.source)];
   });
   results = [];
   selectedDegree = undefined;
   revealed = false;
-  runStatus = '';
+  runStatus = ' · New data ready';
   renderResults();
+  return true;
 }
 
 function fit(degree, sweep) {
@@ -83,6 +97,7 @@ function fit(degree, sweep) {
   selectedDegree = undefined;
   runStatus = ` · Fitting 0 / ${degrees.length}`;
   renderResults();
+  byId('no-fits').hidden = true;
 
   const workerSource = `
     const model = (${createModel.toString()})();
@@ -99,7 +114,7 @@ function fit(degree, sweep) {
   try {
     worker = new Worker(url);
   } catch (error) {
-    setMessage(error.message, true);
+    showFitError(error.message);
     return;
   } finally {
     URL.revokeObjectURL(url);
@@ -108,8 +123,7 @@ function fit(degree, sweep) {
   currentWorker.onmessage = ({ data }) => {
     if (worker !== currentWorker) return;
     if (data.error) {
-      stopFit();
-      setMessage(data.error, true);
+      showFitError(data.error);
     } else if (data.result) {
       results.push(data.result);
       selectedDegree = data.result.degree;
@@ -123,12 +137,18 @@ function fit(degree, sweep) {
   };
   currentWorker.onerror = event => {
     if (worker !== currentWorker) return;
-    stopFit();
-    setMessage(event.message || 'The browser could not start the calculation worker.', true);
+    showFitError(event.message || 'The browser could not start the calculation worker.');
   };
   currentWorker.postMessage({ training: generated.training, test: generated.test, degrees });
   byId('stop').hidden = false;
   for (const button of fitting.querySelectorAll('button[type=submit]')) button.disabled = true;
+}
+
+function showFitError(message) {
+  stopFit();
+  runStatus = '';
+  renderResults();
+  setMessage(message, true);
 }
 
 function plot(canvas, xDomain, yDomain, xLabel, yLabel, xTicks, yTicks, yFormat = format) {
@@ -283,6 +303,7 @@ function selectDegree(degree) {
 }
 
 function renderResults() {
+  byId('no-fits').hidden = results.length > 0 || worker != null;
   byId('reveal').setAttribute('aria-pressed', String(revealed));
   byId('reveal').textContent = revealed ? 'Hide test results' : 'Reveal test results';
   byId('test-key').hidden = !revealed;
@@ -307,6 +328,11 @@ experiment.addEventListener('submit', event => {
   event.preventDefault();
   generate();
 });
+experiment.addEventListener('invalid', event => {
+  const field = event.target.labels?.[0]?.textContent.trim() || 'Experiment setting';
+  generationError(`Check “${field}”. ${event.target.validationMessage}`);
+}, true);
+experiment.addEventListener('input', () => generationError(''));
 experiment.elements.noise.addEventListener('change', event => {
   const kind = event.target.value;
   const labels = { gaussian: 'Std. dev.', uniform: 'Half-width', exponential: 'Scale', cauchy: 'Scale', none: 'Scale' };
@@ -324,7 +350,7 @@ fitting.addEventListener('submit', event => {
 byId('stop').addEventListener('click', () => {
   stopFit();
   runStatus = ' · Fit cancelled';
-  updateStatus();
+  renderResults();
 });
 byId('reveal').addEventListener('click', () => {
   revealed = !revealed;
@@ -341,9 +367,9 @@ byId('error-plot').addEventListener('click', event => {
   selectDegree(closest.degree);
 });
 new ResizeObserver(() => {
+  if (!generated) return;
   drawData();
   drawErrors();
 }).observe(document.querySelector('.results'));
 
-generate();
-fit(fitting.elements.degree.valueAsNumber, true);
+if (generate()) fit(fitting.elements.degree.valueAsNumber, true);
