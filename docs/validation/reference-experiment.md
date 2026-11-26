@@ -23,3 +23,9 @@ Use the same fixed sample, degree and working precision for two fits with limite
 - **Sample generation.** Use a deterministic sine source and zero measurement noise. Compare each y with the source evaluated at its sampled x under the documented sampling convention. Keep x settings and seed fixed when changing only the noise scale. Verify the x positions stay fixed and the noisy y values reproduce on a repeat run.
 - **Training and test isolation.** In the hand exercise, replace the held-out points with (−2, 2) and (2, 2). The same constant and quadratic must retain their coefficients and training errors. Their new test MSEs are 0 and 100 respectively.
 - **Save and reopen.** Open the saved generated experiment in a fresh process, verify the source settings, realized coordinates, sample roles, degrees and precision settings, and recompute both errors for each candidate. Compare with the pre-save table using the same numerical tolerances.
+
+## Classroom evidence for the modeling outcome
+
+Use the hand exercise to check a visible prediction. At x = 2 the constant baseline predicts 2, the observation is 12, and the signed residual is +10. Its squared contribution is 100. The quadratic predicts 12 and contributes 0. Confirm that the values displayed in the point inspection and error table agree.
+
+In a generated experiment, ask a student to name the prediction task, choose a degree before revealing test responses, and explain the result against the baseline using one point on the plot and the test MSEs. Repeat with training x positions concentrated near the center and a test sample covering the full range. Ask where the data support the conclusion. If a student revises their model after seeing test results, draw a fresh independent test sample to evaluate that revised choice.
