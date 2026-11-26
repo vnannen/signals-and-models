@@ -8,7 +8,7 @@ Students design a data-generating process, choose where to sample it along x and
 
 ## Project status
 
-Planning the first browser experiment. The historical baseline is the training and test error demonstration on slides 9–15 of *The Paradox of Overfitting*.
+The first numerical checkpoint runs the hand-calculated exercise for degrees 0 through 2. The historical baseline is the training and test error demonstration on slides 9–15 of *The Paradox of Overfitting*.
 
 | To find | Read |
 | --- | --- |
@@ -17,3 +17,11 @@ Planning the first browser experiment. The historical baseline is the training a
 | How a fit reaches the screen | [Architecture sketch](docs/architecture.md) |
 | What to compare and under which conditions | [Reference experiment](docs/validation/reference-experiment.md) |
 | Why we made a decision | [Project journal](docs/project-journal.md) |
+
+## Run the reference exercise
+
+From this directory, run the following command with Python 3.9 or newer. It prints the training and test mean squared errors and checks the fitted coefficients and predictions against the hand calculation.
+
+```sh
+python3 reference_experiment.py
+```

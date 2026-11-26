@@ -4,7 +4,19 @@
 
 Use training points (−1, 3), (0, 0), (1, 3). Reserve (−2, 12) and (2, 12) for testing. Before calculating, predict how a constant and a quadratic will compare on the two samples. Fit each using training points alone.
 
-The least-squares constant is the mean, 2. Its training mean squared error is (1 + 4 + 1) / 3 = 2. Its test error is 100. The quadratic 3x² has zero error on both samples. This is a control where increasing degree helps on both samples. A future implementation should reproduce these values; they are analytically derived expectations.
+The least-squares constant is the mean, 2. Its training mean squared error is (1 + 4 + 1) / 3 = 2. Its test error is 100. The quadratic 3x² has zero error on both samples. This is a control where increasing degree helps on both samples. The runnable reference reproduces these hand-calculated values exactly.
+
+## First coding checkpoint
+
+Run `python3 reference_experiment.py` from the development repository. The reference uses Python's standard-library fractions to solve the normal equations exactly for this fixture. Prediction uses Horner's method and the error calculation squares residuals directly.
+
+| Degree | Training MSE | Test MSE for held-out y = 12 | Test MSE for held-out y = 2 |
+| --- | ---: | ---: | ---: |
+| 0 | 2 | 100 | 0 |
+| 1 | 2 | 100 | 0 |
+| 2 | 0 | 0 | 100 |
+
+The command checks both runs against exact coefficients, held-out predictions, and errors. The degree-100 and historical MAPM rounding comparisons remain part of the reference milestone.
 
 ## Historical classroom case
 
