@@ -29,3 +29,9 @@ Use the same fixed sample, degree and working precision for two fits with limite
 Use the hand exercise to check a visible prediction. At x = 2 the constant baseline predicts 2, the observation is 12, and the signed residual is +10. Its squared contribution is 100. The quadratic predicts 12 and contributes 0. Confirm that the values displayed in the point inspection and error table agree.
 
 In a generated experiment, ask a student to name the prediction task, choose a degree before revealing test responses, and explain the result against the baseline using one point on the plot and the test MSEs. Repeat with training x positions concentrated near the center and a test sample covering the full range. Ask where the data support the conclusion. If a student revises their model after seeing test results, draw a fresh independent test sample to evaluate that revised choice.
+
+## Coverage, splits and complexity curves
+
+- Configure a sampling gap and verify that the generated dataset contains no observations in it. Separately, generate observations across the domain and reserve an interior band for testing. Verify that its observed points remain available for scoring and every observation belongs to exactly one role. Repeat with a band at the edge of the sampled range.
+- Partition 100 fixed observations with a seeded 20% test split. Check for 20 held-out and 80 training observations, disjoint membership, and identical membership when repeating the split with the same seed.
+- Sweep degrees 0 through 2 on the hand exercise. At parameter counts 1, 2 and 3, the expected training MSEs are 2, 2 and 0. The expected test MSEs are 100, 100 and 0. Verify that each plotted pair agrees with a single fit of that degree on the same split.

@@ -13,11 +13,11 @@ Given a prepared predictor and response, students fit candidate polynomial degre
 
 ## Experiment workflow
 
-1. Choose and configure the source, such as a sine wave or a step function. Generate the underlying process over its x range.
-2. Configure each sample. The x distribution determines where observations are taken. The y measurement-noise distribution determines deviations from the source at those locations. For stochastic processes, system noise also affects the source trajectory itself.
-3. Draw samples from the same realized source and designate their training and test roles. Each sample has its own size, sampling settings and seed.
-4. Choose a polynomial degree or a model-selection method. Fit using the training sample and evaluate the resulting polynomial on each sample. Display both mean squared errors.
-5. Change one experimental choice and repeat. For example, hold the source and test sample fixed and concentrate the training observations in one region of x.
+1. Choose a source curve independently of the fitted model family. Start with a sine wave or a polynomial with student-specified coefficients. Other source processes include the step function.
+2. Choose where observations occur along x. Support uniform coverage, clusters, sparse regions and intervals with zero sampling probability. At each sampled x, add a draw from the selected y measurement-noise distribution to the source value. Expose parameters appropriate to each law, including Gaussian spread, uniform bounds, the rate of the original symmetric exponential noise, and Cauchy scale.
+3. Select training and test data. Students can draw two independent samples from the same realized source, randomly partition one sample by fraction or count, or reserve one or more x intervals for testing and train on the complement. Show the roles on the data plot and preserve the assignment across fits.
+4. Choose a parametric model family, initially polynomials. Fit one degree using the training observations and inspect its curve, predictions, training MSE and held-out MSE.
+5. Fit every degree in a chosen range on the same split. Plot training and test MSE against the number of fitted parameters, with degree also identified. Degree d has d + 1 coefficients, so the constant baseline appears at one parameter. Apply the classroom test-result reveal to both the graph and table.
 
 ## People and use cases
 
