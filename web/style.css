@@ -42,6 +42,7 @@ button:disabled { opacity: .55; cursor: default; }
 .legend .train-key::before { width: 8px; height: 8px; border: 0; border-radius: 50%; background: #1162b6; }
 .legend .fit-key::before { border-color: #6040ae; }
 .legend .test-key::before { width: 7px; height: 7px; border: 2px solid #a3490c; transform: rotate(45deg); }
+.legend .band-key::before { height: 10px; border: 1px solid #ad713b; background: #ffead6; }
 .legend .test-line::before { border-top: 3px dashed #a3490c; }
 canvas { width: 100%; display: block; }
 #data-plot { height: clamp(235px, 34vh, 360px); }

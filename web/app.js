@@ -16,6 +16,7 @@ let worker;
 let revealed = false;
 let errorX;
 let runStatus = '';
+let splitProblem = '';
 
 function readSettings() {
   const data = new FormData(experiment);
@@ -45,11 +46,34 @@ function format(value) {
   return Number(value.toPrecision(4)).toString();
 }
 
+function updateFitControls() {
+  byId('stop').hidden = !worker;
+  for (const button of fitting.querySelectorAll('button[type=submit]')) {
+    button.disabled = Boolean(worker || splitProblem);
+  }
+}
+
 function stopFit() {
   if (worker) worker.terminate();
   worker = null;
-  byId('stop').hidden = true;
-  for (const button of fitting.querySelectorAll('button[type=submit]')) button.disabled = false;
+  updateFitControls();
+}
+
+function describeSplitProblem(sample, settings) {
+  if (!sample.test.length) {
+    if (settings.coverage === 'gap' && settings.split === 'middle') {
+      return 'The shaded test band sits inside the sampling gap, so it has no observations. '
+        + 'Switch to Uniform sampling or hold out the right edge, then generate data again.';
+    }
+    if (sample.band) {
+      return 'No observations landed in the shaded test band. Increase Observations or use a random split, then generate data again.';
+    }
+    return 'The test percentage gave zero test observations for this sample size. Increase the percentage or Observations, then generate data again.';
+  }
+  if (!sample.training.length) {
+    return 'All observations were assigned to the test set. Change the split to leave some for training, then generate data again.';
+  }
+  return '';
 }
 
 function generationError(message) {
@@ -68,8 +92,9 @@ function generate() {
     generationError(error.message);
     return false;
   }
-  stopFit();
   generated = next;
+  splitProblem = describeSplitProblem(next, settings);
+  stopFit();
   sourceCurve = Array.from({ length: 401 }, (_, i) => {
     const x = i / 200 - 1;
     return [x, model.sourceValue(x, settings.source)];
@@ -77,20 +102,18 @@ function generate() {
   results = [];
   selectedDegree = undefined;
   revealed = false;
-  runStatus = ' · New data ready';
+  runStatus = splitProblem ? '' : ' · New data ready';
   renderResults();
   return true;
 }
 
 function fit(degree, sweep) {
+  if (splitProblem) return;
   stopFit();
   const degrees = sweep ? Array.from({ length: degree + 1 }, (_, i) => i)
     : degree === 0 ? [0] : [0, degree];
-  if (new Set(generated.training.map(([x]) => x)).size <= degree || !generated.test.length) {
-    const problem = generated.test.length
-      ? `Degree ${degree} needs at least ${degree + 1} distinct training observations.`
-      : 'There are no test observations. Change the split or sampling coverage and generate again.';
-    setMessage(problem, true);
+  if (new Set(generated.training.map(([x]) => x)).size <= degree) {
+    setMessage(`Degree ${degree} needs at least ${degree + 1} distinct training observations.`, true);
     return;
   }
   results = [];
@@ -140,8 +163,7 @@ function fit(degree, sweep) {
     showFitError(event.message || 'The browser could not start the calculation worker.');
   };
   currentWorker.postMessage({ training: generated.training, test: generated.test, degrees });
-  byId('stop').hidden = false;
-  for (const button of fitting.querySelectorAll('button[type=submit]')) button.disabled = true;
+  updateFitControls();
 }
 
 function showFitError(message) {
@@ -303,7 +325,12 @@ function selectDegree(degree) {
 }
 
 function renderResults() {
-  byId('no-fits').hidden = results.length > 0 || worker != null;
+  const splitNotice = byId('split-problem');
+  splitNotice.textContent = splitProblem;
+  splitNotice.hidden = !splitProblem;
+  byId('band-key').hidden = !generated.band;
+  byId('reveal').disabled = !generated.test.length;
+  byId('no-fits').hidden = Boolean(splitProblem || results.length || worker);
   byId('reveal').setAttribute('aria-pressed', String(revealed));
   byId('reveal').textContent = revealed ? 'Hide test results' : 'Reveal test results';
   byId('test-key').hidden = !revealed;

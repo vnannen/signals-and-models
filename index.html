@@ -55,6 +55,7 @@
           <button class="primary" name="mode" value="single" type="submit">Fit degree</button>
           <button name="mode" value="sweep" type="submit">Fit 0 to degree</button>
         </div>
+        <p id="split-problem" class="status error" role="status" hidden></p>
         <button id="stop" type="button" hidden>Cancel fit</button>
       </form>
     </aside>
@@ -65,7 +66,7 @@
           <button id="reveal" type="button" aria-pressed="false">Reveal test results</button>
         </div>
         <div class="legend" aria-label="Plot legend">
-          <span class="source-key">Source</span><span class="train-key">Training</span><span class="fit-key">Fit <span id="fit-degree"></span></span><span class="test-key" id="test-key" hidden>Test</span>
+          <span class="source-key">Source</span><span class="train-key">Training</span><span class="fit-key">Fit <span id="fit-degree"></span></span><span class="test-key" id="test-key" hidden>Test</span><span class="band-key" id="band-key" hidden>Test band</span>
         </div>
         <canvas id="data-plot" role="img" aria-label="Source curve, observations and fitted polynomial"></canvas>
         <p id="message" class="status" role="status"></p>
