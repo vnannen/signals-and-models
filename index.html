@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Statistical Data Viewer</title>
+  <link rel="stylesheet" href="web/style.css">
+  <script defer src="web/model.js"></script>
+  <script defer src="web/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame heading">
+      <h1>Statistical Data Viewer</h1>
+      <p>Fit a model. See how well it predicts new observations.</p>
+    </div>
+  </header>
+  <main class="frame workspace">
+    <aside aria-label="Experiment settings">
+      <form id="experiment" class="panel">
+        <h2>Experiment</h2>
+        <fieldset>
+          <legend>Generate observations</legend>
+          <label>Source curve
+            <select name="source"><option value="sine">Sine waves</option><option value="polynomial">Cubic polynomial</option><option value="step">Step function</option></select>
+          </label>
+          <label>Sampling along x
+            <select name="coverage"><option value="uniform">Uniform</option><option value="clustered">Clustered near the center</option><option value="gap">Gap in the center</option></select>
+          </label>
+          <div class="paired">
+            <label>Y noise
+              <select name="noise"><option value="gaussian">Gaussian</option><option value="uniform">Uniform</option><option value="exponential">Symmetric exponential</option><option value="cauchy">Cauchy</option><option value="none">None</option></select>
+            </label>
+            <label><span id="scale-label">Std. dev.</span><input name="scale" type="number" min="0" max="10" step="any" value="0.2" required></label>
+          </div>
+          <div class="paired">
+            <label>Observations<input name="count" type="number" min="4" max="5000" value="80" required></label>
+            <label>Seed<input name="seed" type="number" min="0" max="4294967295" value="23" required></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Choose training and test</legend>
+          <label>Split method
+            <select name="split"><option value="random">Random split</option><option value="middle">Hold out the center band</option><option value="edge">Hold out the right edge</option></select>
+          </label>
+          <label id="fraction-field">Test percentage<input name="fraction" type="number" min="1" max="99" value="30" required></label>
+        </fieldset>
+        <button class="primary" type="submit">Generate data</button>
+      </form>
+      <form id="fitting" class="panel">
+        <h2>Polynomial models</h2>
+        <label>Degree<input name="degree" type="number" min="0" max="100" value="12" required></label>
+        <div class="actions">
+          <button class="primary" name="mode" value="single" type="submit">Fit degree</button>
+          <button name="mode" value="sweep" type="submit">Fit 0 to degree</button>
+        </div>
+        <button id="stop" type="button" hidden>Cancel fit</button>
+      </form>
+    </aside>
+    <section class="results" aria-label="Experiment results">
+      <section class="panel plot-panel">
+        <div class="panel-title">
+          <h2>Observations and fit</h2>
+          <button id="reveal" type="button" aria-pressed="false">Reveal test results</button>
+        </div>
+        <div class="legend" aria-label="Plot legend">
+          <span class="source-key">Source</span><span class="train-key">Training</span><span class="fit-key">Fit <span id="fit-degree"></span></span><span class="test-key" id="test-key" hidden>Test</span>
+        </div>
+        <canvas id="data-plot" role="img" aria-label="Source curve, observations and fitted polynomial"></canvas>
+        <p id="message" class="status" role="status"></p>
+      </section>
+      <section class="panel plot-panel">
+        <div class="panel-title">
+          <h2>Error by model complexity</h2>
+          <label class="scale-choice"><input id="log-scale" type="checkbox" checked> Log MSE</label>
+        </div>
+        <div class="legend">
+          <span class="train-line">Training MSE</span><span class="test-line" id="test-line" hidden>Test MSE</span>
+        </div>
+        <canvas id="error-plot" role="img" aria-label="Mean squared error against fitted parameter count"></canvas>
+        <details>
+          <summary>Error table and fit selection</summary>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th scope="col">Degree</th><th scope="col">Parameters</th><th scope="col">Training MSE</th><th scope="col">Test MSE</th></tr></thead>
+              <tbody id="scores"></tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

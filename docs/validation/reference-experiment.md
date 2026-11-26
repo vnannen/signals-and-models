@@ -47,3 +47,9 @@ In a generated experiment, ask a student to name the prediction task, choose a d
 - Configure a sampling gap and verify that the generated dataset contains no observations in it. Separately, generate observations across the domain and reserve an interior band for testing. Verify that its observed points remain available for scoring and every observation belongs to exactly one role. Repeat with a band at the edge of the sampled range.
 - Partition 100 fixed observations with a seeded 20% test split. Check for 20 held-out and 80 training observations, disjoint membership, and identical membership when repeating the split with the same seed.
 - Sweep degrees 0 through 2 on the hand exercise. At parameter counts 1, 2 and 3, the expected training MSEs are 2, 2 and 0. The expected test MSEs are 100, 100 and 0. Verify that each plotted pair agrees with a single fit of that degree on the same split.
+
+## Browser prototype checks
+
+Run `node --test tests/browser-model.test.cjs`. The browser calculation reproduces the small fixture's errors within absolute error 1e-12. Its fixed-point elimination can produce tiny residuals where the exact rational reference gives zero. The test also checks seeded assignment and a degree-100 fit to a known cubic with exactly representable inputs. The cubic checks high-degree arithmetic on a controlled case. The comparison with the historical MAPM results is pending.
+
+In Chrome over localhost, the default sweep showed 56 training and 24 test points. Revealing the test results showed degree-12 training MSE 0.04095 and test MSE 0.216. Changing to the center-band split and fitting degree 12 showed 70 training and 10 test points, training MSE 0.03936 and test MSE 3.35. The high test error makes the held-out band a concrete example of predicting across a gap in training coverage.

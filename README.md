@@ -6,9 +6,13 @@ After feature engineering, the modeling question is which candidate will predict
 
 Students design a data-generating process, choose where to sample it along x and how much measurement noise to add along y, and draw separate training and test samples. They fit a polynomial to the training data and measure its error on each sample. If a higher-degree polynomial fits the observations more closely, will it predict new observations more accurately? This browser-based restoration of Volker Nannen’s Statistical Data Viewer will let a class investigate that question using the same samples and compare their conclusions.
 
-## Project status
+## Open the viewer
 
-The first numerical checkpoint runs the hand-calculated exercise for degrees 0 through 2. The historical baseline is the training and test error demonstration on slides 9–15 of *The Paradox of Overfitting*.
+Open `index.html` in Chrome. The page starts with a seeded experiment and a sweep through degree 12. Select **Reveal test results** to compare the errors. Click a point on the error graph or a degree in the error table to inspect that fit. Change the source, sampling, noise or split, then select **Generate data** before fitting again.
+
+To serve the same page locally, run `python3 -m http.server 8765 --bind 127.0.0.1` from this directory and open [the local viewer](http://127.0.0.1:8765/).
+
+The prototype runs the fit in a browser worker using BigInt fixed-point arithmetic. The historical slides remain the reference for the MAPM comparison.
 
 | To find | Read |
 | --- | --- |
@@ -25,3 +29,5 @@ From this directory, run the following command with Python 3.9 or newer. It prin
 ```sh
 python3 reference_experiment.py
 ```
+
+Run the browser model checks with `node --test tests/browser-model.test.cjs`.

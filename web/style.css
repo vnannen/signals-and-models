@@ -1,0 +1,62 @@
+:root {
+  font-family: "Inter", "Instrument Sans", system-ui, sans-serif;
+  color: #202a40;
+  background: #f1f4f9;
+  font-synthesis: none;
+  font-size: 16px;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+[hidden] { display: none !important; }
+.frame { max-width: 1390px; margin: 0 auto; padding-inline: clamp(16px, 4vw, 56px); }
+.masthead { background: #102342; color: #fff; border-bottom: 4px solid #6da8fa; }
+.heading { padding-block: 24px; }
+h1 { font-size: clamp(1.85rem, 4vw, 2.65rem); margin: 0; letter-spacing: -0.045em; }
+.heading p { margin: 7px 0 0; color: #c7d7ed; }
+.workspace { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); gap: 18px; padding-block: 20px 36px; }
+aside, .results { display: grid; align-content: start; gap: 16px; min-width: 0; }
+.panel { border: 1px solid #d9e1ed; background: white; border-radius: 12px; padding: 17px; box-shadow: 0 2px 6px #14264709; }
+h2 { margin: 0; font-size: 1.125rem; letter-spacing: -0.018em; }
+fieldset { margin: 15px 0; border: 0; border-top: 1px solid #e1e7f0; padding: 9px 0 0; min-width: 0; }
+legend { font-weight: 650; font-size: .875rem; padding: 0 7px 0 0; color: #4c5e78; }
+label { display: block; font-size: .875rem; font-weight: 600; margin-block: 7px; }
+input, select, button { font: inherit; }
+input[type=number], select { width: 100%; height: 36px; margin-top: 4px; border: 1px solid #aebdd1; background-color: #fbfcff; padding: 4px 8px; border-radius: 6px; color: #142c4b; }
+select { appearance: none; padding-right: 23px; background-image: linear-gradient(45deg, transparent 50%, #435773 50%), linear-gradient(135deg, #435773 50%, transparent 50%); background-position: calc(100% - 13px) 15px, calc(100% - 8px) 15px; background-size: 5px 5px; background-repeat: no-repeat; }
+.paired, .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
+.paired > * { min-width: 0; }
+button { border: 1px solid #acbed8; background: #f4f8ff; color: #1b437a; padding: 7px 11px; border-radius: 7px; font-size: .875rem; font-weight: 650; cursor: pointer; }
+button:hover { background: #e0edff; }
+button[aria-pressed=true] { background: #ddeaff; }
+button:disabled { opacity: .55; cursor: default; }
+.primary { background: #164e9b; color: #fff; border-color: #164e9b; }
+.primary:hover { background: #113c78; }
+#experiment > button { width: 100%; }
+#stop { margin-top: 8px; }
+:focus-visible { outline: 2px solid #175acc; outline-offset: 2px; }
+.plot-panel { padding-inline: clamp(12px, 2vw, 22px); }
+.panel-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0 3px; font-size: .875rem; color: #415069; }
+.legend > span::before { content: ""; display: inline-block; margin-right: 6px; width: 16px; vertical-align: middle; border-top: 3px solid #1162b6; }
+.legend .source-key::before { border-top: 2px dashed #657690; }
+.legend .train-key::before { width: 8px; height: 8px; border: 0; border-radius: 50%; background: #1162b6; }
+.legend .fit-key::before { border-color: #6040ae; }
+.legend .test-key::before { width: 7px; height: 7px; border: 2px solid #a3490c; transform: rotate(45deg); }
+.legend .test-line::before { border-top: 3px dashed #a3490c; }
+canvas { width: 100%; display: block; }
+#data-plot { height: clamp(235px, 34vh, 360px); }
+#error-plot { height: 235px; }
+.status { min-height: 1.3em; margin: 6px 0 0; font-size: .875rem; color: #415069; }
+.status.error { color: #982b2b; }
+.scale-choice { white-space: nowrap; }
+details { border-top: 1px solid #e3e9f1; padding-top: 9px; font-size: .875rem; }
+summary { cursor: pointer; color: #204c85; font-weight: 650; }
+.table-wrap { max-height: 18rem; overflow: auto; margin-top: 8px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 6px 8px; text-align: right; border-bottom: 1px solid #e3e9f1; }
+th { background: #f4f7fb; position: sticky; top: 0; }
+td button { padding: 3px 12px; }
+@media (max-width: 780px) {
+  .workspace { grid-template-columns: 1fr; }
+  aside { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); align-items: start; }
+}
