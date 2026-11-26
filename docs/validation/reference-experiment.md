@@ -1,0 +1,25 @@
+# Reference experiment
+
+## First exercise by hand
+
+Use training points (−1, 3), (0, 0), (1, 3). Reserve (−2, 12) and (2, 12) for testing. Before calculating, predict how a constant and a quadratic will compare on the two samples. Fit each using training points alone.
+
+The least-squares constant is the mean, 2. Its training mean squared error is (1 + 4 + 1) / 3 = 2. Its test error is 100. The quadratic 3x² has zero error on both samples. This is a control where increasing degree helps on both samples. A future implementation should reproduce these values; they are analytically derived expectations.
+
+## Historical classroom case
+
+Use slides 9–15 as the published baseline. Establish provenance of the 300 training points and 3,000 test points, or freeze a labeled reconstruction. Record dataset identity, degree, working precision, per-coefficient rounding settings, and independent reference implementation. Before comparing implementations, record expected predictions, training and test errors, tolerances and their rationale.
+
+Fit degrees 6, 17, 43 and 100 on the same training data. Compare predictions at selected inputs and mean squared errors against the independent reference. If the historical coordinates are available, also compare to the slides at the precision shown. Record the revision, actual differences, device, time for degree 100 and the resulting decision.
+
+Status: protocol drafted. Browser and numerical port trials are pending.
+
+## Rounding check before choosing a solver
+
+Use the same fixed sample, degree and working precision for two fits with limited coefficient precision. In the historical method, round each coefficient as it is obtained, then use it to calculate the remaining coefficients. In the comparison method, round the completed coefficient vector. Choose a case with nonzero off-diagonal terms and coefficients that actually change on rounding. Record the coefficient vectors and both sample errors. Section 3.4 of the printed manual reports a substantial advantage for early rounding in its experiments. Its magnitude is an observation to investigate.
+
+## First prototype acceptance checks
+
+- **Sample generation.** Use a deterministic sine source and zero measurement noise. Compare each y with the source evaluated at its sampled x under the documented sampling convention. Keep x settings and seed fixed when changing only the noise scale. Verify the x positions stay fixed and the noisy y values reproduce on a repeat run.
+- **Training and test isolation.** In the hand exercise, replace the held-out points with (−2, 2) and (2, 2). The same constant and quadratic must retain their coefficients and training errors. Their new test MSEs are 0 and 100 respectively.
+- **Save and reopen.** Open the saved generated experiment in a fresh process, verify the source settings, realized coordinates, sample roles, degrees and precision settings, and recompute both errors for each candidate. Compare with the pre-save table using the same numerical tolerances.
