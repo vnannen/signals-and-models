@@ -6,13 +6,15 @@
   <title>Statistical Data Viewer</title>
   <link rel="stylesheet" href="web/style.css">
   <script defer src="web/model.js"></script>
+  <script defer src="web/curve-models.js"></script>
+  <script defer src="web/plot.js"></script>
   <script defer src="web/app.js"></script>
 </head>
 <body>
   <header class="masthead">
     <div class="frame heading">
       <h1>Statistical Data Viewer</h1>
-      <p>Fit a model. See how well it predicts new observations.</p>
+      <nav aria-label="Exercises"><a href="index.html" aria-current="page">Curve fitting</a><a href="forecast.html">Time-series forecasting</a></nav>
     </div>
   </header>
   <main class="frame workspace">
@@ -49,11 +51,16 @@
         <p id="generation-error" class="status error" role="alert" hidden></p>
       </form>
       <form id="fitting" class="panel">
-        <h2>Polynomial models</h2>
-        <label>Degree<input name="degree" type="number" min="0" max="100" value="12" required></label>
+        <h2>Fit a model</h2>
+        <label>Model family
+          <select name="family"><option value="polynomial">Polynomial</option><option value="spline">Natural cubic spline</option><option value="trigonometric">Trigonometric regression</option><option value="tree">Regression tree</option></select>
+        </label>
+        <p id="spline-note" class="status" hidden>Boundary knots at the training extremes. Straight-line extrapolation beyond them.</p>
+        <label id="period-field" hidden>Period<input name="period" type="number" min="0.05" max="20" step="any" value="2" required disabled></label>
+        <label><span id="complexity-label">Degree</span><input name="degree" type="number" min="0" max="100" value="12" required></label>
         <div class="actions">
-          <button class="primary" name="mode" value="single" type="submit">Fit degree</button>
-          <button name="mode" value="sweep" type="submit">Fit 0 to degree</button>
+          <button id="fit-single" class="primary" name="mode" value="single" type="submit">Fit degree</button>
+          <button id="fit-sweep" name="mode" value="sweep" type="submit">Fit 0 to degree</button>
         </div>
         <p id="split-problem" class="status error" role="status" hidden></p>
         <button id="stop" type="button" hidden>Cancel fit</button>
@@ -68,7 +75,7 @@
         <div class="legend" aria-label="Plot legend">
           <span class="source-key">Source</span><span class="train-key">Training</span><span class="fit-key">Fit <span id="fit-degree"></span></span><span class="test-key" id="test-key" hidden>Test</span><span class="band-key" id="band-key" hidden>Test band</span>
         </div>
-        <canvas id="data-plot" role="img" aria-label="Source curve, observations and fitted polynomial"></canvas>
+        <canvas id="data-plot" role="img" aria-label="Source curve, observations and fitted model"></canvas>
         <p id="message" class="status" role="status"></p>
       </section>
       <section class="panel plot-panel">
@@ -80,16 +87,25 @@
           <span class="train-line">Training MSE</span><span class="test-line" id="test-line" hidden>Test MSE</span>
         </div>
         <canvas id="error-plot" role="img" aria-label="Mean squared error against fitted parameter count"></canvas>
-        <p id="no-fits" class="status" hidden>Fit a degree or sweep several degrees to see their errors here.</p>
+        <p id="no-fits" class="status" hidden>Fit a model or sweep several levels of complexity to see their errors here.</p>
         <details>
           <summary>Error table and fit selection</summary>
           <div class="table-wrap">
             <table>
-              <thead><tr><th scope="col">Degree</th><th scope="col">Parameters</th><th scope="col">Training MSE</th><th scope="col">Test MSE</th></tr></thead>
+              <thead><tr><th id="complexity-column" scope="col">Degree</th><th id="parameters-column" scope="col">Parameters</th><th scope="col">Training MSE</th><th scope="col">Test MSE</th></tr></thead>
               <tbody id="scores"></tbody>
             </table>
           </div>
         </details>
+      </section>
+      <section id="comparison" class="panel" hidden>
+        <h2>Selected fits on the same split</h2>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Family</th><th scope="col">Training MSE</th><th scope="col">Test MSE</th></tr></thead>
+            <tbody id="comparison-scores"></tbody>
+          </table>
+        </div>
       </section>
     </section>
   </main>

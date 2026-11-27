@@ -1,0 +1,91 @@
+'use strict';
+
+function format(value) {
+  if (value === 0) return '0';
+  if (Math.abs(value) >= 10000 || Math.abs(value) < 0.001) return value.toExponential(2);
+  return Number(value.toPrecision(4)).toString();
+}
+
+function plot(canvas, xDomain, yDomain, xLabel, yLabel, xTicks, yTicks, yFormat = format) {
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  canvas.width = width * ratio;
+  canvas.height = height * ratio;
+  const context = canvas.getContext('2d');
+  context.scale(ratio, ratio);
+  const area = { left: 66, right: width - 14, top: 12, bottom: height - 44 };
+  const x = value => area.left + (value - xDomain[0]) / (xDomain[1] - xDomain[0]) * (area.right - area.left);
+  const y = value => area.bottom - (value - yDomain[0]) / (yDomain[1] - yDomain[0]) * (area.bottom - area.top);
+  context.font = '13px system-ui, sans-serif';
+  context.fillStyle = '#465875';
+  context.strokeStyle = '#e3ebf4';
+  context.lineWidth = 1;
+
+  for (const value of yTicks) {
+    context.beginPath();
+    context.moveTo(area.left, y(value));
+    context.lineTo(area.right, y(value));
+    context.stroke();
+    context.textAlign = 'right';
+    context.fillText(yFormat(value), area.left - 7, y(value) + 4);
+  }
+  context.strokeStyle = '#9badc3';
+  context.strokeRect(area.left, area.top, area.right - area.left, area.bottom - area.top);
+  context.textAlign = 'center';
+  for (const value of xTicks) context.fillText(format(value), x(value), area.bottom + 17);
+  context.fillText(xLabel, (area.right + area.left) / 2, height - 7);
+  context.save();
+  context.translate(13, (area.top + area.bottom) / 2);
+  context.rotate(-Math.PI / 2);
+  context.fillText(yLabel, 0, 0);
+  context.restore();
+  context.beginPath();
+  context.rect(area.left, area.top, area.right - area.left, area.bottom - area.top);
+  context.clip();
+  return { context, x, y, area };
+}
+
+function path({ context, x, y }, points, color, dashed = false) {
+  context.beginPath();
+  context.strokeStyle = color;
+  context.lineWidth = 2.2;
+  context.setLineDash(dashed ? [7, 4] : []);
+  points.forEach(([a, b], i) => {
+    if (i === 0) context.moveTo(x(a), y(b));
+    else context.lineTo(x(a), y(b));
+  });
+  context.stroke();
+  context.setLineDash([]);
+}
+
+function dots({ context, x, y }, points, color, diamond = false) {
+  context.strokeStyle = color;
+  context.fillStyle = color;
+  context.lineWidth = 1.4;
+  for (const [a, b] of points) {
+    const px = x(a);
+    const py = y(b);
+    context.beginPath();
+    if (diamond) {
+      context.moveTo(px, py - 4.5);
+      context.lineTo(px + 4.5, py);
+      context.lineTo(px, py + 4.5);
+      context.lineTo(px - 4.5, py);
+      context.closePath();
+      context.stroke();
+    } else {
+      context.arc(px, py, 3.25, 0, 2 * Math.PI);
+      context.fill();
+    }
+  }
+}
+
+function linearTicks(min, max) {
+  const rough = (max - min) / 4;
+  const factor = 10 ** Math.floor(Math.log10(rough));
+  const step = ([1, 2, 2.5, 5, 10].find(n => n * factor >= rough) || 10) * factor;
+  const start = Math.floor(min / step);
+  const end = Math.ceil(max / step);
+  return Array.from({ length: end - start + 1 }, (_, i) => (start + i) * step);
+}

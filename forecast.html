@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Time-series forecasting · Statistical Data Viewer</title>
+  <link rel="stylesheet" href="web/style.css">
+  <script defer src="web/model.js"></script>
+  <script defer src="web/plot.js"></script>
+  <script defer src="web/forecast-models.js"></script>
+  <script defer src="web/forecast.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame heading">
+      <h1>Statistical Data Viewer</h1>
+      <nav aria-label="Exercises"><a href="index.html">Curve fitting</a><a href="forecast.html" aria-current="page">Time-series forecasting</a></nav>
+    </div>
+  </header>
+  <main class="frame workspace">
+    <aside aria-label="Forecast settings">
+      <form id="forecast-settings" class="panel">
+        <h2>Forecast experiment</h2>
+        <fieldset>
+          <legend>Generate a time series</legend>
+          <label>Source process
+            <select name="source"><option value="arma">ARMA(1,1)</option><option value="ar">AR(1)</option></select>
+          </label>
+          <div class="paired">
+            <label>AR coefficient φ<input name="phi" type="number" min="-0.95" max="0.95" step="any" value="0.8" required></label>
+            <label>MA coefficient θ<input name="theta" type="number" min="-0.95" max="0.95" step="any" value="0.5" required></label>
+          </div>
+          <div class="paired">
+            <label>Shock std. dev.<input name="scale" type="number" min="0.01" max="10" step="any" value="1" required></label>
+            <label>Seed<input name="seed" type="number" min="0" max="4294967295" value="23" required></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Choose the training cutoff</legend>
+          <div class="paired">
+            <label>Training steps<input name="training" type="number" min="20" max="500" value="100" required></label>
+            <label>Test steps<input name="horizon" type="number" min="1" max="200" value="15" required></label>
+          </div>
+          <p class="status">All forecasts start after the last training observation.</p>
+        </fieldset>
+        <button type="submit" class="primary">Generate and forecast</button>
+        <p id="forecast-error" class="status error" role="alert" hidden></p>
+      </form>
+    </aside>
+    <section class="results" aria-label="Forecast results">
+      <section class="panel plot-panel">
+        <div class="panel-title">
+          <h2>Series and forecasts</h2>
+          <button id="forecast-reveal" type="button" aria-pressed="false">Reveal test results</button>
+        </div>
+        <div class="legend" aria-label="Plot legend">
+          <span class="train-key">Training</span><span class="band-key">Forecast window</span>
+          <span class="fit-key">Selected forecast</span><span id="forecast-test-key" class="test-key" hidden>Test</span>
+        </div>
+        <canvas id="forecast-plot" role="img" aria-label="Observed time series and forecast from the training cutoff"></canvas>
+        <p id="forecast-status" class="status" role="status"></p>
+      </section>
+      <section class="panel plot-panel">
+        <h2>Forecast comparison</h2>
+        <p class="status">Training MSE uses fitted one-step predictions. Test MSE uses the forecast from the training cutoff.</p>
+        <div class="table-wrap">
+          <table class="model-table">
+            <thead><tr><th scope="col">Model</th><th scope="col">Fitted φ</th><th scope="col">Fitted θ</th><th scope="col">Training MSE</th><th scope="col">Test MSE</th></tr></thead>
+            <tbody id="forecast-scores"></tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+  </main>
+</body>
+</html>

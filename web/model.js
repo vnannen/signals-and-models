@@ -146,7 +146,7 @@ function createModel() {
     }
   }
 
-  return { generate, sourceValue, fitModels };
+  return { generate, sourceValue, fitModels, randomSequence };
 }
 
 if (typeof module !== 'undefined') module.exports = { createModel };

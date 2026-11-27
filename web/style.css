@@ -61,3 +61,9 @@ td button { padding: 3px 12px; }
   .workspace { grid-template-columns: 1fr; }
   aside { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); align-items: start; }
 }
+.heading nav { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 10px; }
+.heading nav a { color: #c7d7ed; font-size: .925rem; padding-block: 4px; text-underline-offset: 4px; }
+.heading nav a[aria-current=page] { color: #fff; font-weight: 650; }
+.heading nav a:focus-visible { outline-color: #fff; }
+#forecast-plot { height: clamp(270px, 45vh, 470px); }
+.model-table th:first-child, .model-table td:first-child { text-align: left; }

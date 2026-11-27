@@ -4,6 +4,15 @@ const model = createModel();
 const byId = id => document.getElementById(id);
 const experiment = byId('experiment');
 const fitting = byId('fitting');
+const families = {
+  polynomial: { name: 'Polynomial', label: 'Degree', max: 100, initial: 12, first: 0, baseline: 0 },
+  spline: { name: 'Natural cubic spline', label: 'Interior knots', max: 12, initial: 4, first: 0, baseline: -1 },
+  trigonometric: { name: 'Trigonometric', label: 'Harmonics', max: 16, initial: 5, first: 0, baseline: 0 },
+  tree: { name: 'Regression tree', label: 'Maximum leaves', max: 20, initial: 6, first: 1, baseline: 1 },
+};
+let family = 'polynomial';
+const previousFits = new Map();
+let fittedPeriod;
 const scoreTable = byId('scores');
 const trainColor = '#1162b6';
 const testColor = '#a3490c';
@@ -11,7 +20,7 @@ const fitColor = '#6040ae';
 let generated;
 let sourceCurve;
 let results = [];
-let selectedDegree;
+let selectedLevel;
 let worker;
 let revealed = false;
 let errorX;
@@ -34,16 +43,10 @@ function setMessage(message, isError = false) {
 
 function updateStatus() {
   const count = `${generated.training.length} training · ${generated.test.length} test`;
-  const fit = results.find(result => result.degree === selectedDegree);
+  const fit = results.find(result => result.level === selectedLevel);
   const training = fit ? ` · Training MSE ${format(fit.trainingMse)}` : '';
   const test = fit && revealed ? ` · Test MSE ${format(fit.testMse)}` : '';
   setMessage(count + training + test + runStatus);
-}
-
-function format(value) {
-  if (value === 0) return '0';
-  if (Math.abs(value) >= 10000 || Math.abs(value) < 0.001) return value.toExponential(2);
-  return Number(value.toPrecision(4)).toString();
 }
 
 function updateFitControls() {
@@ -99,34 +102,47 @@ function generate() {
     const x = i / 200 - 1;
     return [x, model.sourceValue(x, settings.source)];
   });
+  previousFits.clear();
   results = [];
-  selectedDegree = undefined;
+  selectedLevel = undefined;
   revealed = false;
   runStatus = splitProblem ? '' : ' · New data ready';
   renderResults();
   return true;
 }
 
-function fit(degree, sweep) {
+function fit(level, sweep) {
   if (splitProblem) return;
   stopFit();
-  const degrees = sweep ? Array.from({ length: degree + 1 }, (_, i) => i)
-    : degree === 0 ? [0] : [0, degree];
-  if (new Set(generated.training.map(([x]) => x)).size <= degree) {
-    setMessage(`Degree ${degree} needs at least ${degree + 1} distinct training observations.`, true);
+  const spec = families[family];
+  const levels = sweep ? Array.from({ length: level - spec.first + 1 }, (_, i) => i + spec.first) : [level];
+  if (!levels.includes(spec.baseline)) levels.unshift(spec.baseline);
+  const period = fitting.elements.period.valueAsNumber;
+  if (family === 'polynomial' && new Set(generated.training.map(([x]) => x)).size <= level) {
+    setMessage(`Degree ${level} needs at least ${level + 1} distinct training observations.`, true);
     return;
   }
+  fittedPeriod = family === 'trigonometric' ? period : undefined;
+  previousFits.delete(comparisonKey());
   results = [];
-  selectedDegree = undefined;
-  runStatus = ` · Fitting 0 / ${degrees.length}`;
+  selectedLevel = undefined;
+  runStatus = ` · Fitting 0 / ${levels.length}`;
   renderResults();
   byId('no-fits').hidden = true;
 
   const workerSource = `
     const model = (${createModel.toString()})();
+    const curves = (${createCurveModels.toString()})();
     onmessage = event => {
       try {
-        model.fitModels(event.data, result => postMessage({ result }));
+        const input = event.data;
+        if (input.family === 'polynomial') {
+          model.fitModels({ ...input, degrees: input.levels }, ({ degree, ...result }) => {
+            postMessage({ result: { ...result, level: degree, parameters: degree + 1 } });
+          });
+        } else {
+          curves.fitCurveModels(input, result => postMessage({ result }));
+        }
         postMessage({ done: true });
       } catch (error) {
         postMessage({ error: error.message });
@@ -149,8 +165,8 @@ function fit(degree, sweep) {
       showFitError(data.error);
     } else if (data.result) {
       results.push(data.result);
-      selectedDegree = data.result.degree;
-      runStatus = ` · Fitting ${results.length} / ${degrees.length}`;
+      selectedLevel = data.result.level;
+      runStatus = ` · Fitting ${results.length} / ${levels.length}`;
       renderResults();
     } else if (data.done) {
       stopFit();
@@ -162,7 +178,7 @@ function fit(degree, sweep) {
     if (worker !== currentWorker) return;
     showFitError(event.message || 'The browser could not start the calculation worker.');
   };
-  currentWorker.postMessage({ training: generated.training, test: generated.test, degrees });
+  currentWorker.postMessage({ training: generated.training, test: generated.test, levels, family, period });
   updateFitControls();
 }
 
@@ -171,90 +187,6 @@ function showFitError(message) {
   runStatus = '';
   renderResults();
   setMessage(message, true);
-}
-
-function plot(canvas, xDomain, yDomain, xLabel, yLabel, xTicks, yTicks, yFormat = format) {
-  const width = canvas.clientWidth;
-  const height = canvas.clientHeight;
-  const ratio = window.devicePixelRatio || 1;
-  canvas.width = width * ratio;
-  canvas.height = height * ratio;
-  const context = canvas.getContext('2d');
-  context.scale(ratio, ratio);
-  const area = { left: 66, right: width - 14, top: 12, bottom: height - 44 };
-  const x = value => area.left + (value - xDomain[0]) / (xDomain[1] - xDomain[0]) * (area.right - area.left);
-  const y = value => area.bottom - (value - yDomain[0]) / (yDomain[1] - yDomain[0]) * (area.bottom - area.top);
-  context.font = '13px system-ui, sans-serif';
-  context.fillStyle = '#465875';
-  context.strokeStyle = '#e3ebf4';
-  context.lineWidth = 1;
-
-  for (const value of yTicks) {
-    context.beginPath();
-    context.moveTo(area.left, y(value));
-    context.lineTo(area.right, y(value));
-    context.stroke();
-    context.textAlign = 'right';
-    context.fillText(yFormat(value), area.left - 7, y(value) + 4);
-  }
-  context.strokeStyle = '#9badc3';
-  context.strokeRect(area.left, area.top, area.right - area.left, area.bottom - area.top);
-  context.textAlign = 'center';
-  for (const value of xTicks) context.fillText(format(value), x(value), area.bottom + 17);
-  context.fillText(xLabel, (area.right + area.left) / 2, height - 7);
-  context.save();
-  context.translate(13, (area.top + area.bottom) / 2);
-  context.rotate(-Math.PI / 2);
-  context.fillText(yLabel, 0, 0);
-  context.restore();
-  context.beginPath();
-  context.rect(area.left, area.top, area.right - area.left, area.bottom - area.top);
-  context.clip();
-  return { context, x, y, area };
-}
-
-function path({ context, x, y }, points, color, dashed = false) {
-  context.beginPath();
-  context.strokeStyle = color;
-  context.lineWidth = 2.2;
-  context.setLineDash(dashed ? [7, 4] : []);
-  points.forEach(([a, b], i) => {
-    if (i === 0) context.moveTo(x(a), y(b));
-    else context.lineTo(x(a), y(b));
-  });
-  context.stroke();
-  context.setLineDash([]);
-}
-
-function dots({ context, x, y }, points, color, diamond = false) {
-  context.strokeStyle = color;
-  context.fillStyle = color;
-  context.lineWidth = 1.4;
-  for (const [a, b] of points) {
-    const px = x(a);
-    const py = y(b);
-    context.beginPath();
-    if (diamond) {
-      context.moveTo(px, py - 4.5);
-      context.lineTo(px + 4.5, py);
-      context.lineTo(px, py + 4.5);
-      context.lineTo(px - 4.5, py);
-      context.closePath();
-      context.stroke();
-    } else {
-      context.arc(px, py, 3.25, 0, 2 * Math.PI);
-      context.fill();
-    }
-  }
-}
-
-function linearTicks(min, max) {
-  const rough = (max - min) / 4;
-  const factor = 10 ** Math.floor(Math.log10(rough));
-  const step = ([1, 2, 2.5, 5, 10].find(n => n * factor >= rough) || 10) * factor;
-  const start = Math.floor(min / step);
-  const end = Math.ceil(max / step);
-  return Array.from({ length: end - start + 1 }, (_, i) => (start + i) * step);
 }
 
 function drawData() {
@@ -268,16 +200,20 @@ function drawData() {
     context.fillRect(x(generated.band[0]), area.top, x(generated.band[1]) - x(generated.band[0]), area.bottom - area.top);
   }
   path(graph, sourceCurve, '#657690', true);
-  const fit = results.find(result => result.degree === selectedDegree);
+  const fit = results.find(result => result.level === selectedLevel);
   if (fit) path(graph, fit.curve, fitColor);
   dots(graph, generated.training, trainColor);
   if (revealed) dots(graph, generated.test, testColor, true);
 }
 
+function complexity(fit) {
+  return family === 'tree' ? fit.level : fit.parameters;
+}
+
 function drawErrors() {
   const log = byId('log-scale').checked;
-  const training = results.map(fit => [fit.degree + 1, fit.trainingMse]);
-  const test = revealed ? results.map(fit => [fit.degree + 1, fit.testMse]) : [];
+  const training = results.map(fit => [complexity(fit), fit.trainingMse]);
+  const test = revealed ? results.map(fit => [complexity(fit), fit.testMse]) : [];
   const values = [...training, ...test].map(point => point[1]).filter(Number.isFinite);
   const maxCount = Math.max(2, ...training.map(point => point[0]));
   const xStep = Math.ceil((maxCount - 1) / 5);
@@ -293,12 +229,13 @@ function drawErrors() {
   const logTicks = Array.from({ length: Math.floor((high - low) / exponentStep) + 1 }, (_, i) => low + i * exponentStep);
   const yTicks = log ? logTicks : linearTicks(0, Math.max(0, ...values) || 1);
   const graph = plot(byId('error-plot'), [1, maxCount], [yTicks[0], log ? high : yTicks.at(-1)],
-    'Fitted parameters', log ? 'MSE (log)' : 'MSE', xTicks, yTicks,
+    family === 'tree' ? 'Maximum leaves' : 'Fitted parameters', log ? 'MSE (log)' : 'MSE', xTicks, yTicks,
     log ? value => format(10 ** value) : format);
   const formatSeries = points => points.filter(([, value]) => Number.isFinite(value))
     .map(([count, value]) => [count, log ? transform(value) : value]);
-  const selectedX = graph.x(selectedDegree + 1);
-  if (selectedDegree !== undefined) {
+  const selected = results.find(fit => fit.level === selectedLevel);
+  if (selected) {
+    const selectedX = graph.x(complexity(selected));
     graph.context.strokeStyle = '#ccd7ea';
     graph.context.beginPath();
     graph.context.moveTo(selectedX, graph.area.top);
@@ -312,12 +249,41 @@ function drawErrors() {
   errorX = graph.x;
 }
 
-function selectDegree(degree) {
-  selectedDegree = degree;
-  byId('fit-degree').textContent = selectedDegree === undefined ? '' : `(degree ${selectedDegree})`;
-  document.querySelector('.fit-key').hidden = selectedDegree === undefined;
+function fitLabel(level) {
+  if (level < 0) return 'Training mean';
+  if (family === 'spline' && level === 0) return 'Line';
+  return `${families[family].label.toLowerCase()} ${level}`;
+}
+
+function comparisonKey() {
+  return fittedPeriod === undefined ? family : `${family}-${fittedPeriod}`;
+}
+
+function renderComparison() {
+  const rows = byId('comparison-scores');
+  rows.replaceChildren();
+  for (const fit of previousFits.values()) {
+    const row = rows.insertRow();
+    row.insertCell().textContent = fit.name;
+    row.insertCell().textContent = format(fit.trainingMse);
+    row.insertCell().textContent = revealed ? format(fit.testMse) : 'Hidden';
+  }
+  byId('comparison').hidden = rows.rows.length < 2;
+}
+
+function selectLevel(level) {
+  selectedLevel = level;
+  const selected = results.find(fit => fit.level === level);
+  if (selected) {
+    const period = fittedPeriod === undefined ? '' : `, period ${format(fittedPeriod)}`;
+    const name = `${families[family].name}, ${fitLabel(level)}${period}`;
+    previousFits.set(comparisonKey(), { name, trainingMse: selected.trainingMse, testMse: selected.testMse });
+  }
+  byId('fit-degree').textContent = selected ? `(${fitLabel(level)})` : '';
+  renderComparison();
+  document.querySelector('.fit-key').hidden = selectedLevel === undefined;
   for (const button of scoreTable.querySelectorAll('button')) {
-    button.setAttribute('aria-pressed', String(Number(button.dataset.degree) === degree));
+    button.setAttribute('aria-pressed', String(Number(button.dataset.level) === level));
   }
   drawData();
   drawErrors();
@@ -336,19 +302,21 @@ function renderResults() {
   byId('test-key').hidden = !revealed;
   byId('test-line').hidden = !revealed;
   scoreTable.replaceChildren();
-  for (const { degree, trainingMse, testMse } of results) {
+  byId('complexity-column').textContent = families[family].label;
+  byId('parameters-column').textContent = family === 'tree' ? 'Leaves fitted' : 'Parameters';
+  for (const { level, parameters, trainingMse, testMse } of results) {
     const row = scoreTable.insertRow();
     const button = document.createElement('button');
     button.type = 'button';
-    button.dataset.degree = degree;
-    button.textContent = degree;
-    button.setAttribute('aria-label', `Show degree ${degree} fit`);
+    button.dataset.level = level;
+    button.textContent = level < 0 ? 'Mean' : level;
+    button.setAttribute('aria-label', `Show ${fitLabel(level)} fit`);
     row.insertCell().append(button);
-    row.insertCell().textContent = degree + 1;
+    row.insertCell().textContent = parameters;
     row.insertCell().textContent = format(trainingMse);
     row.insertCell().textContent = revealed ? format(testMse) : 'Hidden';
   }
-  selectDegree(selectedDegree);
+  selectLevel(selectedLevel);
 }
 
 experiment.addEventListener('submit', event => {
@@ -370,6 +338,25 @@ experiment.elements.split.addEventListener('change', event => {
   byId('fraction-field').hidden = event.target.value !== 'random';
   experiment.elements.fraction.disabled = event.target.value !== 'random';
 });
+fitting.elements.family.addEventListener('change', () => {
+  stopFit();
+  family = fitting.elements.family.value;
+  const spec = families[family];
+  const input = fitting.elements.degree;
+  input.min = spec.first;
+  input.max = spec.max;
+  input.value = spec.initial;
+  byId('complexity-label').textContent = spec.label;
+  byId('period-field').hidden = family !== 'trigonometric';
+  fitting.elements.period.disabled = family !== 'trigonometric';
+  byId('fit-single').textContent = family === 'polynomial' ? 'Fit degree' : 'Fit model';
+  byId('fit-sweep').textContent = family === 'polynomial' ? 'Fit 0 to degree' : 'Sweep fits';
+  byId('spline-note').hidden = family !== 'spline';
+  results = [];
+  selectedLevel = undefined;
+  runStatus = '';
+  renderResults();
+});
 fitting.addEventListener('submit', event => {
   event.preventDefault();
   fit(fitting.elements.degree.valueAsNumber, event.submitter?.value === 'sweep');
@@ -385,13 +372,13 @@ byId('reveal').addEventListener('click', () => {
 });
 byId('log-scale').addEventListener('change', drawErrors);
 scoreTable.addEventListener('click', event => {
-  if (event.target.matches('button[data-degree]')) selectDegree(Number(event.target.dataset.degree));
+  if (event.target.matches('button[data-level]')) selectLevel(Number(event.target.dataset.level));
 });
 byId('error-plot').addEventListener('click', event => {
   if (!results.length) return;
   const closest = results.reduce((a, b) =>
-    Math.abs(errorX(a.degree + 1) - event.offsetX) <= Math.abs(errorX(b.degree + 1) - event.offsetX) ? a : b);
-  selectDegree(closest.degree);
+    Math.abs(errorX(complexity(a)) - event.offsetX) <= Math.abs(errorX(complexity(b)) - event.offsetX) ? a : b);
+  selectLevel(closest.level);
 });
 new ResizeObserver(() => {
   if (!generated) return;

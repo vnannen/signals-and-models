@@ -10,9 +10,13 @@ Students design a data-generating process, choose where to sample it along x and
 
 Open `index.html` in Chrome. The page starts with a seeded experiment and a sweep through degree 12. Select **Reveal test results** to compare the errors. Click a point on the error graph or a degree in the error table to inspect that fit. Change the source, sampling, noise or split, then select **Generate data** before fitting again.
 
+Choose **Natural cubic spline**, **Trigonometric regression**, or **Regression tree** under Model family. Fit one model or sweep the family’s complexity. The comparison table keeps the selected fits on the current split, including different periods for trigonometric regression. The natural spline continues as a straight line past each training boundary.
+
+Open **Time-series forecasting** to generate an evenly spaced AR or ARMA series. AR(1), ARMA(1,1), the training mean, and the last value all forecast the same future block. Click a model in the table to see its forecast and reveal the test observations to compare errors. The AR and ARMA prototype uses a bounded search over conditional sum of squares with an initial residual of zero.
+
 To serve the same page locally, run `python3 -m http.server 8765 --bind 127.0.0.1` from this directory and open [the local viewer](http://127.0.0.1:8765/). Keep that terminal command running while using the localhost URL.
 
-The prototype runs the fit in a browser worker using BigInt fixed-point arithmetic. The historical slides remain the reference for the MAPM comparison.
+Polynomial fits run in a browser worker using BigInt fixed-point arithmetic. The other families use double precision. The historical slides remain the reference for the MAPM comparison.
 
 | To find | Read |
 | --- | --- |
@@ -30,4 +34,4 @@ From this directory, run the following command with Python 3.9 or newer. It prin
 python3 reference_experiment.py
 ```
 
-Run the browser model checks with `node --test tests/browser-model.test.cjs`.
+Run the browser model checks with `node --test tests/*.test.cjs`.
