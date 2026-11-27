@@ -10,7 +10,7 @@ Students design a data-generating process, choose where to sample it along x and
 
 Open `index.html` in Chrome. The page starts with a seeded experiment and a sweep through degree 12. Select **Reveal test results** to compare the errors. Click a point on the error graph or a degree in the error table to inspect that fit. Change the source, sampling, noise or split, then select **Generate data** before fitting again.
 
-Choose **Natural cubic spline**, **Trigonometric regression**, or **Regression tree** under Model family. Fit one model or sweep the family’s complexity. The comparison table keeps the selected fits on the current split, including different periods for trigonometric regression. The natural spline continues as a straight line past each training boundary.
+Choose **Natural cubic spline**, **Trigonometric regression**, or **Regression tree** under Model family. Fit one model or sweep the family’s complexity. The comparison table keeps the selected fits on the current split, including different periods for trigonometric regression. The natural spline continues as a straight line past each training boundary. Its maximum number of interior knots is the number of distinct training x values minus two.
 
 Open **Time-series forecasting** to generate an evenly spaced AR or ARMA series. AR(1), ARMA(1,1), the training mean, and the last value all forecast the same future block. Click a model in the table to see its forecast and reveal the test observations to compare errors. The AR and ARMA prototype uses a bounded search over conditional sum of squares with an initial residual of zero.
 

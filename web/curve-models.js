@@ -37,27 +37,119 @@ function createCurveModels() {
     return coefficients;
   }
 
-  function splineBasis(training, interiors) {
-    if (interiors < 0) return () => [1];
-    if (interiors === 0) return x => [1, x];
-    const xs = [...new Set(training.map(([x]) => x))].sort((a, b) => a - b);
-    if (xs.length < interiors + 2) {
-      throw new Error('Use fewer knots or generate more distinct training observations.');
+  function fitNaturalSpline(points, xs, interiors) {
+    const count = interiors + 2;
+    if (xs.length < count) {
+      throw new Error(`Use at most ${Math.max(0, xs.length - 2)} interior knots with ${xs.length} distinct training x values.`);
     }
     const left = xs[0];
-    const width = xs.at(-1) - left;
-    const knots = Array.from({ length: interiors + 1 }, (_, i) =>
-      (xs[Math.floor(i * (xs.length - 1) / (interiors + 1))] - left) / width);
-    const last = knots.at(-1);
-    const cube = x => Math.max(x, 0) ** 3;
-    const term = (x, knot) => (cube(x - knot) - cube(x - 1)) / (1 - knot);
+    const right = xs.at(-1);
+    const knots = [
+      left, left, left, left,
+      ...Array.from({ length: interiors }, (_, i) =>
+        xs[Math.floor((i + 1) * (xs.length - 1) / (interiors + 1))]),
+      right, right, right, right,
+    ];
+    const lastSpan = count + 1;
+    const leftRatio = (knots[4] - left) / (knots[5] - left);
+    const rightRatio = (right - knots[lastSpan]) / (right - knots[lastSpan - 1]);
+    const weights = new Float64Array(4);
+
+    function localBasis(x) {
+      let low = 3;
+      let high = lastSpan;
+      while (low < high) {
+        const mid = Math.ceil((low + high) / 2);
+        if (x < knots[mid]) high = mid - 1;
+        else low = mid;
+      }
+      const span = low;
+
+      // Compute the four nonzero cubic B-splines on this knot span.
+      weights[0] = 1;
+      for (let degree = 1; degree <= 3; degree++) {
+        let carry = 0;
+        for (let i = 0; i < degree; i++) {
+          const lower = x - knots[span + 1 - degree + i];
+          const upper = knots[span + 1 + i] - x;
+          const part = weights[i] / (lower + upper);
+          weights[i] = carry + upper * part;
+          carry = lower * part;
+        }
+        weights[degree] = carry;
+      }
+
+      // Match the two nearest derivative coefficients at each boundary,
+      // which imposes zero second derivative there.
+      if (span === 3) {
+        weights[1] += (1 + leftRatio) * weights[0];
+        weights[2] -= leftRatio * weights[0];
+        weights[0] = 0;
+      }
+      if (span === lastSpan) {
+        weights[2] += (1 + rightRatio) * weights[3];
+        weights[1] -= rightRatio * weights[3];
+        weights[3] = 0;
+      }
+      return span - 4;
+    }
+
+    const upper = Array.from({ length: count }, () => new Float64Array(4));
+    const target = new Float64Array(count);
+    for (const [x, y] of points) {
+      // Sorted x values give rows whose support moves right. Givens rotations
+      // update just those columns, keeping the QR factor banded.
+      const offset = localBasis(x);
+      const end = Math.min(count, offset + 4);
+      let response = y;
+      for (let j = Math.max(0, offset); j < end; j++) {
+        const value = weights[j - offset];
+        if (value === 0) continue;
+        const row = upper[j];
+        const norm = Math.hypot(row[0], value);
+        const cosine = row[0] / norm;
+        const sine = value / norm;
+        row[0] = norm;
+        for (let k = j + 1; k < end; k++) {
+          const previous = row[k - j];
+          row[k - j] = cosine * previous + sine * weights[k - offset];
+          weights[k - offset] = cosine * weights[k - offset] - sine * previous;
+        }
+        const previous = target[j];
+        target[j] = cosine * previous + sine * response;
+        response = cosine * response - sine * previous;
+      }
+    }
+
+    const tolerance = Math.max(...upper.map(row => row[0])) * 1e-10;
+    const coefficients = new Float64Array(count);
+    for (let j = count - 1; j >= 0; j--) {
+      const row = upper[j];
+      if (row[0] <= tolerance) {
+        throw new Error(`The spline with ${interiors} interior knots is numerically unreliable for these training x values. Try fewer knots.`);
+      }
+      let remainder = target[j];
+      for (let k = j + 1; k < Math.min(j + 4, count); k++) {
+        remainder -= row[k - j] * coefficients[k];
+      }
+      coefficients[j] = remainder / row[0];
+    }
+
+    const leftDelta = coefficients[1] - coefficients[0];
+    const rightDelta = coefficients.at(-1) - coefficients.at(-2);
+    const leftValue = coefficients[0] - leftRatio * leftDelta;
+    const rightValue = coefficients.at(-1) + rightRatio * rightDelta;
+    const leftSlope = 3 * leftDelta / (knots[5] - left);
+    const rightSlope = 3 * rightDelta / (right - knots[lastSpan - 1]);
     return x => {
-      const t = (x - left) / width;
-      // Evaluate the linear continuation explicitly to avoid cancellation.
-      const curved = knots.slice(0, -1).map(knot => t >= 1
-        ? (last - knot) * (2 - knot - last + 3 * (t - 1))
-        : term(t, knot) - term(t, last));
-      return [1, t, ...curved];
+      if (x <= left) return leftValue + (x - left) * leftSlope;
+      if (x >= right) return rightValue + (x - right) * rightSlope;
+      const offset = localBasis(x);
+      let value = 0;
+      for (let j = Math.max(0, offset); j < Math.min(count, offset + 4); j++) {
+        value += weights[j - offset] * coefficients[j];
+      }
+      return value;
     };
   }
 
@@ -139,12 +231,23 @@ function createCurveModels() {
       fitTree(training, Math.max(...levels), report);
       return;
     }
+    if (family === 'spline') {
+      const points = training.slice().sort(([a], [b]) => a - b);
+      const xs = [...new Set(points.map(([x]) => x))];
+      const mean = responses.reduce((sum, y) => sum + y, 0) / responses.length;
+      for (const level of levels) {
+        const predict = level < 0 ? () => mean : fitNaturalSpline(points, xs, level);
+        report(level, level + 2, predict);
+      }
+      return;
+    }
+
     if (family === 'trigonometric' && !(period > 0 && Number.isFinite(period))) {
       throw new Error('Enter a positive period.');
     }
 
     for (const level of levels) {
-      const basis = family === 'spline' ? splineBasis(training, level) : trigonometricBasis(level, period);
+      const basis = trigonometricBasis(level, period);
       const coefficients = leastSquares(training.map(([x]) => basis(x)), responses);
       const predict = x => basis(x).reduce((sum, feature, i) => sum + feature * coefficients[i], 0);
       report(level, coefficients.length, predict);

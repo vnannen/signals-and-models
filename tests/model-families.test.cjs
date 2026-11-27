@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const test = require('node:test');
 const { createCurveModels } = require('../web/curve-models.js');
 const { generateSeries, compareForecasts } = require('../web/forecast-models.js');
-const { randomSequence, sourceValue } = require('../web/model.js').createModel();
+const { generate, randomSequence, sourceValue } = require('../web/model.js').createModel();
 const { fitCurveModels } = createCurveModels();
 
 function fit(options) {
@@ -26,6 +26,28 @@ test('the natural spline reproduces a cubic spline with linear tails', () => {
   assert.equal(model.parameters, 3);
   assert.ok(model.curve.every(([x, y]) => Math.abs(y - signal(x)) < 1e-12));
   assert.ok(model.testMse < 1e-24);
+});
+
+test('a 300-observation spline sweep fits up to the training sample limit', () => {
+  const { training, test: heldOut } = generate({
+    count: 300, seed: 23, coverage: 'uniform', source: 'sine',
+    noise: 'gaussian', scale: 0.2, split: 'random', fraction: 30,
+  });
+  const maxKnots = new Set(training.map(([x]) => x)).size - 2;
+  assert.equal(maxKnots, 208);
+  const models = fit({
+    training, test: heldOut, family: 'spline',
+    levels: Array.from({ length: maxKnots + 2 }, (_, i) => i - 1),
+  });
+  const interpolating = models.at(-1);
+  assert.equal(models.length, 210);
+  assert.equal(interpolating.level, 208);
+  assert.equal(interpolating.parameters, 210);
+  assert.ok(interpolating.trainingMse < 1e-24);
+  assert.ok(Number.isFinite(interpolating.testMse));
+  assert.throws(() => fit({
+    training: [...training, training[0]], test: heldOut, family: 'spline', levels: [209],
+  }), /at most 208 interior knots with 210 distinct training x values/);
 });
 
 test('the sine source is recovered at the matching period', () => {

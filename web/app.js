@@ -6,7 +6,7 @@ const experiment = byId('experiment');
 const fitting = byId('fitting');
 const families = {
   polynomial: { name: 'Polynomial', label: 'Degree', max: 100, initial: 12, first: 0, baseline: 0 },
-  spline: { name: 'Natural cubic spline', label: 'Interior knots', max: 12, initial: 4, first: 0, baseline: -1 },
+  spline: { name: 'Natural cubic spline', label: 'Interior knots', initial: 4, first: 0, baseline: -1 },
   trigonometric: { name: 'Trigonometric', label: 'Harmonics', max: 16, initial: 5, first: 0, baseline: 0 },
   tree: { name: 'Regression tree', label: 'Maximum leaves', max: 20, initial: 6, first: 1, baseline: 1 },
 };
@@ -25,6 +25,8 @@ let worker;
 let revealed = false;
 let errorX;
 let runStatus = '';
+let distinctTrainingX = 0;
+let pendingRender = 0;
 let splitProblem = '';
 
 function readSettings() {
@@ -49,14 +51,27 @@ function updateStatus() {
   setMessage(count + training + test + runStatus);
 }
 
+function updateSplineLimit() {
+  if (family !== 'spline') return;
+  const input = fitting.elements.degree;
+  const maxKnots = Math.max(0, distinctTrainingX - 2);
+  input.max = maxKnots;
+  if (input.valueAsNumber > maxKnots) input.value = maxKnots;
+  byId('spline-limit').textContent = distinctTrainingX < 2
+    ? 'A spline needs at least two distinct training x values.'
+    : `Maximum ${maxKnots} interior knots for ${distinctTrainingX} distinct training x values.`;
+}
+
 function updateFitControls() {
   byId('stop').hidden = !worker;
   for (const button of fitting.querySelectorAll('button[type=submit]')) {
-    button.disabled = Boolean(worker || splitProblem);
+    button.disabled = Boolean(worker || splitProblem || (family === 'spline' && distinctTrainingX < 2));
   }
 }
 
 function stopFit() {
+  cancelAnimationFrame(pendingRender);
+  pendingRender = 0;
   if (worker) worker.terminate();
   worker = null;
   updateFitControls();
@@ -96,6 +111,8 @@ function generate() {
     return false;
   }
   generated = next;
+  distinctTrainingX = new Set(next.training.map(([x]) => x)).size;
+  updateSplineLimit();
   splitProblem = describeSplitProblem(next, settings);
   stopFit();
   sourceCurve = Array.from({ length: 401 }, (_, i) => {
@@ -112,13 +129,13 @@ function generate() {
 }
 
 function fit(level, sweep) {
-  if (splitProblem) return;
+  if (splitProblem || (family === 'spline' && distinctTrainingX < 2)) return;
   stopFit();
   const spec = families[family];
   const levels = sweep ? Array.from({ length: level - spec.first + 1 }, (_, i) => i + spec.first) : [level];
   if (!levels.includes(spec.baseline)) levels.unshift(spec.baseline);
   const period = fitting.elements.period.valueAsNumber;
-  if (family === 'polynomial' && new Set(generated.training.map(([x]) => x)).size <= level) {
+  if (family === 'polynomial' && distinctTrainingX <= level) {
     setMessage(`Degree ${level} needs at least ${level + 1} distinct training observations.`, true);
     return;
   }
@@ -167,11 +184,16 @@ function fit(level, sweep) {
       results.push(data.result);
       selectedLevel = data.result.level;
       runStatus = ` · Fitting ${results.length} / ${levels.length}`;
-      renderResults();
+      if (!pendingRender) {
+        pendingRender = requestAnimationFrame(() => {
+          pendingRender = 0;
+          renderResults();
+        });
+      }
     } else if (data.done) {
       stopFit();
       runStatus = '';
-      updateStatus();
+      renderResults();
     }
   };
   currentWorker.onerror = event => {
@@ -344,7 +366,7 @@ fitting.elements.family.addEventListener('change', () => {
   const spec = families[family];
   const input = fitting.elements.degree;
   input.min = spec.first;
-  input.max = spec.max;
+  input.max = spec.max ?? '';
   input.value = spec.initial;
   byId('complexity-label').textContent = spec.label;
   byId('period-field').hidden = family !== 'trigonometric';
@@ -352,6 +374,11 @@ fitting.elements.family.addEventListener('change', () => {
   byId('fit-single').textContent = family === 'polynomial' ? 'Fit degree' : 'Fit model';
   byId('fit-sweep').textContent = family === 'polynomial' ? 'Fit 0 to degree' : 'Sweep fits';
   byId('spline-note').hidden = family !== 'spline';
+  byId('spline-limit').hidden = family !== 'spline';
+  if (family === 'spline') input.setAttribute('aria-describedby', 'spline-limit');
+  else input.removeAttribute('aria-describedby');
+  updateSplineLimit();
+  updateFitControls();
   results = [];
   selectedLevel = undefined;
   runStatus = '';

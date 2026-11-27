@@ -58,6 +58,7 @@
         <p id="spline-note" class="status" hidden>Boundary knots at the training extremes. Straight-line extrapolation beyond them.</p>
         <label id="period-field" hidden>Period<input name="period" type="number" min="0.05" max="20" step="any" value="2" required disabled></label>
         <label><span id="complexity-label">Degree</span><input name="degree" type="number" min="0" max="100" value="12" required></label>
+        <p id="spline-limit" class="status" hidden></p>
         <div class="actions">
           <button id="fit-single" class="primary" name="mode" value="single" type="submit">Fit degree</button>
           <button id="fit-sweep" name="mode" value="sweep" type="submit">Fit 0 to degree</button>
