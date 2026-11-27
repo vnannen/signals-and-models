@@ -6,7 +6,7 @@ function format(value) {
   return Number(value.toPrecision(4)).toString();
 }
 
-function plot(canvas, xDomain, yDomain, xLabel, yLabel, xTicks, yTicks, yFormat = format) {
+function plot(canvas, xDomain, yDomain, xLabel, yLabel, xTicks, yTicks, yFormat = format, xFormat = format) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   const ratio = window.devicePixelRatio || 1;
@@ -33,7 +33,7 @@ function plot(canvas, xDomain, yDomain, xLabel, yLabel, xTicks, yTicks, yFormat 
   context.strokeStyle = '#9badc3';
   context.strokeRect(area.left, area.top, area.right - area.left, area.bottom - area.top);
   context.textAlign = 'center';
-  for (const value of xTicks) context.fillText(format(value), x(value), area.bottom + 17);
+  for (const value of xTicks) context.fillText(xFormat(value), x(value), area.bottom + 17);
   context.fillText(xLabel, (area.right + area.left) / 2, height - 7);
   context.save();
   context.translate(13, (area.top + area.bottom) / 2);

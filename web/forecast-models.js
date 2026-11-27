@@ -14,9 +14,12 @@ function generateSeries({ count, phi, theta, scale }, uniform) {
   return values;
 }
 
-function compareForecasts(training, heldOut) {
+function compareForecasts(training, heldOut, period = 0) {
   if (training.length < 20 || !heldOut.length) {
     throw new Error('Use at least 20 training observations and one forecast step.');
+  }
+  if (period !== 0 && (!Number.isInteger(period) || period < 2 || period * 2 > training.length)) {
+    throw new Error('Choose a cycle of at least two steps and include at least two complete cycles in training, or enter 0.');
   }
   const center = training.reduce((sum, value) => sum + value, 0) / training.length;
   const values = training.map(value => value - center);
@@ -93,9 +96,34 @@ function compareForecasts(training, heldOut) {
     { name: 'AR(1)', ...makeFit(false) },
     { name: 'ARMA(1,1)', ...makeFit(true) },
   ];
+  if (period > 0) {
+    const averages = Array(period).fill(0);
+    const counts = Array(period).fill(0);
+    training.forEach((value, i) => {
+      averages[i % period] += value;
+      counts[i % period]++;
+    });
+    for (let i = 0; i < period; i++) averages[i] /= counts[i];
+    const fromCutoff = (profile, offset = 0) =>
+      Array.from({ length: horizon }, (_, i) => profile[(i + offset) % period]);
+    models.push(
+      {
+        name: 'Repeat last cycle',
+        fitted: Array(period - 1).concat(training.slice(0, -period)),
+        forecast: fromCutoff(training.slice(-period)),
+      },
+      {
+        name: 'Seasonal average',
+        fitted: Array.from({ length: count }, (_, i) => averages[(i + 1) % period]),
+        forecast: fromCutoff(averages, training.length % period),
+      },
+    );
+  }
+  const firstScored = period || 1;
+  const scoredTraining = training.slice(firstScored);
   return models.map(({ fitted, ...model }) => ({
     ...model,
-    trainingMse: mse(training.slice(1), fitted),
+    trainingMse: mse(scoredTraining, fitted.slice(firstScored - 1)),
     testMse: mse(heldOut, model.forecast),
   }));
 }

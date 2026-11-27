@@ -14,6 +14,8 @@ Choose **Natural cubic spline**, **Trigonometric regression**, or **Regression t
 
 Open **Time-series forecasting** to generate an evenly spaced AR or ARMA series. AR(1), ARMA(1,1), the training mean, and the last value all forecast the same future block. Click a model in the table to see its forecast and reveal the test observations to compare errors. The AR and ARMA prototype uses a bounded search over conditional sum of squares with an initial residual of zero.
 
+For observed data, select **CSV file** in the forecast exercise. Use a two-column `date,value` file with ISO dates or timestamps, numeric values, and regular spacing. The file is read in the browser. Choose how many steps to train and test on. With a seasonal cycle of 24 steps for hourly data, **Repeat last cycle** copies yesterday’s sequence and **Seasonal average** averages each hour across the training days. Use 168 steps for a weekly cycle.
+
 To serve the same page locally, run `python3 -m http.server 8765 --bind 127.0.0.1` from this directory and open [the local viewer](http://127.0.0.1:8765/). Keep that terminal command running while using the localhost URL.
 
 Polynomial fits run in a browser worker using BigInt fixed-point arithmetic. The other families use double precision. The historical slides remain the reference for the MAPM comparison.

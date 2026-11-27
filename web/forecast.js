@@ -3,6 +3,11 @@
 const settings = document.getElementById('forecast-settings');
 const scores = document.getElementById('forecast-scores');
 const reveal = document.getElementById('forecast-reveal');
+const csvMode = () => settings.elements.mode.value === 'csv';
+const calendarLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const hourLabel = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
+let imported;
+let forecastDates;
 let training;
 let testSample;
 let forecasts;
@@ -15,14 +20,18 @@ function drawForecast() {
   const visible = revealed ? [...training, ...testSample] : training;
   const estimates = forecasts[selection].forecast;
   const values = [...visible, ...estimates];
-  const ticks = linearTicks(Math.min(...values) - 0.01, Math.max(...values) + 0.01);
+  const extent = values.reduce(([min, max], value) =>
+    [Math.min(min, value), Math.max(max, value)], [Infinity, -Infinity]);
+  const ticks = linearTicks(extent[0] - 0.01, extent[1] + 0.01);
   const lastStep = cutoff + horizon;
   const timeStep = Math.ceil(lastStep / 5);
   const times = [1];
   for (let t = timeStep; t < lastStep - timeStep / 3; t += timeStep) times.push(t);
   times.push(lastStep);
+  const label = forecastDates && forecastDates.at(-1) - forecastDates[0] < 86400000 ? hourLabel : calendarLabel;
+  const stepLabel = forecastDates ? step => label.format(forecastDates[step - 1]) : format;
   const graph = plot(document.getElementById('forecast-plot'), [0.5, lastStep + 0.5], [ticks[0], ticks.at(-1)],
-    'Time step', 'Value', times, ticks);
+    forecastDates ? 'Date' : 'Time step', 'Value', times, ticks, format, stepLabel);
   const { context, x, area } = graph;
   context.fillStyle = '#ffead6';
   context.fillRect(x(cutoff + 0.5), area.top, area.right - x(cutoff + 0.5), area.bottom - area.top);
@@ -40,8 +49,9 @@ function selectForecast(index) {
   }
   const { name } = forecasts[selection];
   const testSteps = testSample.length === 1 ? '1 test step' : `${testSample.length} test steps`;
+  const cutoff = forecastDates ? ` · Test starts ${displayTimestamp(forecastDates[training.length])}` : '';
   document.getElementById('forecast-status').textContent =
-    `${training.length} training steps · ${testSteps} · Showing ${name}`;
+    `${training.length} training steps · ${testSteps}${cutoff} · Showing ${name}`;
   drawForecast();
 }
 
@@ -65,30 +75,95 @@ function renderForecasts() {
   selectForecast(selection);
 }
 
+function displayTimestamp(time) {
+  const iso = new Date(time).toISOString();
+  return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso.slice(0, 16).replace('T', ' ');
+}
+
+function showForecastError(message = '') {
+  const output = document.getElementById('forecast-error');
+  output.textContent = message;
+  output.hidden = !message;
+}
+
+function updateCutoff() {
+  const { training: inSample, horizon } = settings.elements;
+  const steps = inSample.valueAsNumber;
+  const count = csvMode() && imported ? imported.values.length : 0;
+  inSample.max = count ? count - 1 : 500;
+  horizon.max = count && Number.isInteger(steps) && steps < count ? count - steps : 200;
+  const testStart = count ? imported.times[steps] : undefined;
+  document.getElementById('cutoff-note').textContent = testStart === undefined
+    ? 'All forecasts start after the last training observation.'
+    : `Test starts ${displayTimestamp(testStart)}. All models forecast from this cutoff.`;
+}
+
+async function readCsv() {
+  showForecastError();
+  const fileInput = settings.elements.series;
+  const file = fileInput.files[0];
+  const notice = document.getElementById('import-status');
+  const button = document.getElementById('forecast-submit');
+  imported = undefined;
+  notice.hidden = true;
+  button.disabled = true;
+  if (!file) return;
+  try {
+    const data = parseSeriesCsv(await file.text());
+    if (!csvMode() || file !== fileInput.files[0]) return;
+    imported = data;
+    const length = data.values.length;
+    const cutoff = Math.max(20, Math.floor(length * 0.8));
+    settings.elements.training.value = cutoff;
+    settings.elements.horizon.value = length - cutoff;
+    const hourly = data.cadence === 3600000;
+    const daily = data.cadence === 86400000;
+    settings.elements.period.value = hourly && cutoff >= 336 ? 168
+      : hourly && cutoff >= 48 ? 24
+      : daily ? 7 : 0;
+    notice.textContent = `${length} observations · ${data.cadence / 60000} minutes per step`;
+    notice.hidden = false;
+    updateCutoff();
+  } catch (error) {
+    if (csvMode() && file === fileInput.files[0]) showForecastError(error.message);
+  } finally {
+    button.disabled = csvMode() && !imported;
+  }
+}
+
 function runForecasts() {
-  const errorNotice = document.getElementById('forecast-error');
-  errorNotice.hidden = true;
+  showForecastError();
   const data = new FormData(settings);
   const cutoff = Number(data.get('training'));
   const horizon = Number(data.get('horizon'));
   try {
-    const uniform = createModel().randomSequence(Number(data.get('seed')));
-    const series = generateSeries({
-      count: cutoff + horizon, phi: Number(data.get('phi')),
-      theta: data.get('source') === 'ar' ? 0 : Number(data.get('theta')),
-      scale: Number(data.get('scale')),
-    }, uniform);
+    let series;
+    if (csvMode()) {
+      if (!imported) throw new Error('Choose a valid series CSV.');
+      if (cutoff + horizon > imported.values.length) {
+        throw new Error(`Only ${imported.values.length - cutoff} observations follow this training cutoff. Shorten the test window.`);
+      }
+      series = imported.values;
+    } else {
+      const uniform = createModel().randomSequence(Number(data.get('seed')));
+      series = generateSeries({
+        count: cutoff + horizon, phi: Number(data.get('phi')),
+        theta: data.get('source') === 'ar' ? 0 : Number(data.get('theta')),
+        scale: Number(data.get('scale')),
+      }, uniform);
+    }
     const nextTraining = series.slice(0, cutoff);
-    const nextTest = series.slice(cutoff);
-    const nextForecasts = compareForecasts(nextTraining, nextTest);
+    const nextTest = series.slice(cutoff, cutoff + horizon);
+    const nextForecasts = compareForecasts(nextTraining, nextTest, Number(data.get('period')));
     training = nextTraining;
     testSample = nextTest;
     forecasts = nextForecasts;
+    forecastDates = csvMode() ? imported.times.slice(0, cutoff + horizon) : undefined;
+    selection = csvMode() && forecasts.length > 4 ? forecasts.length - 1 : 3;
     revealed = false;
     renderForecasts();
   } catch (error) {
-    errorNotice.textContent = error.message;
-    errorNotice.hidden = false;
+    showForecastError(error.message);
   }
 }
 
@@ -96,6 +171,27 @@ settings.addEventListener('submit', event => {
   event.preventDefault();
   runForecasts();
 });
+settings.elements.mode.addEventListener('change', () => {
+  showForecastError();
+  const csv = csvMode();
+  const fileFields = document.getElementById('csv-fields');
+  const simulation = document.getElementById('simulation-fields');
+  const button = document.getElementById('forecast-submit');
+  fileFields.disabled = fileFields.hidden = !csv;
+  simulation.disabled = simulation.hidden = csv;
+  button.textContent = csv ? 'Fit and forecast' : 'Generate and forecast';
+  if (csv) {
+    readCsv();
+  } else {
+    button.disabled = false;
+    settings.elements.training.value = Math.min(500, settings.elements.training.valueAsNumber || 100);
+    settings.elements.horizon.value = Math.min(200, settings.elements.horizon.valueAsNumber || 15);
+    settings.elements.period.value = 0;
+    updateCutoff();
+  }
+});
+settings.elements.series.addEventListener('change', readCsv);
+settings.elements.training.addEventListener('input', updateCutoff);
 settings.elements.source.addEventListener('change', () => {
   settings.elements.theta.disabled = settings.elements.source.value === 'ar';
 });
