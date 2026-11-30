@@ -25,3 +25,7 @@ JS
 ```
 
 **Interpretation.** A hidden sensor reading includes its particular noise draw. A clean-source score asks how well a reconstruction recovered the signal. The observed 0.0619984 describes this finite sample. A band that was never sampled can still support the clean-source comparison in a simulation. A score against hidden measurements requires actual readings.
+
+## 30 November 2026 — How close is a held-out reading to the training set?
+
+On one 1,000-reading sine sample, held-out positions from a random 30% split had median distance 0.000965 to the nearest training point. Holding out [−0.3, 0.3] instead left 295 test readings and increased that distance to 0.1622. The same degree-seven model specification gave test MSE 0.0770 and 0.7017 respectively. The random split tested predictions within dense coverage. The regional split tested predictions across a contiguous interval. Which split is informative depends on where the student expects to predict. [Settings and measured scores](validation/viewer-iterations.md#measure-once-and-try-both-splits)

@@ -23,3 +23,9 @@ The exact reference (`1994b43`) and browser exercise (`69d1ef7`) gave us checks 
 The earlier page opened on a finished polynomial sweep. We kept that demonstration one click away and made the clean source the starting point for the missing-data lesson. A student can make a prediction about a curve before seeing any observations. Accepting it establishes which signal is being measured. Trying an edit can be reversed while keeping the current measurements and fits.
 
 The cubic trial used the same source, x positions and split for a noise-free and a noisy measurement. It gives the instructor a repeatable way to ask what changed when the measured test error rose. The next checkpoint will reuse a measured sample when students change which readings to hide. [Worked trial](validation/viewer-iterations.md#design-and-measure-a-source) · [Missing-data lesson](../ROADMAP.md#complete-the-missing-data-lesson)
+
+## 30 November 2026 — Measuring before choosing a split
+
+The instructor wanted students to try two ways of dividing a sample they could already see. We moved the split after measurement generation. A fresh seed makes each ordinary draw a new experiment, and the displayed seed lets classmates reproduce one another’s examples. We gave all four missing-data patterns the same total width so the class can vary the arrangement of gaps while controlling how much of the domain is unmeasured.
+
+Two independent reveals preserve the distinction between the response a sensor recorded and the simulated source in a place the sensor never visited. We kept results for the same model across both splits and included the distance to the nearest training reading to help students explain why the test errors differ. [Chrome trial and comparison](validation/viewer-iterations.md#measure-once-and-try-both-splits)

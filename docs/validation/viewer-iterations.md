@@ -2,11 +2,43 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Measure once and try both splits
+
+**30 November 2026.** Codex opened `index.html` in Google Chrome over localhost from a clean Git export of `252965ec42f53f4adf551afd81013767dbc9799d`. The exercise tests what a random split of a dense sample tells students about predicting in a whole interval. The unit of observation is one reading (x, y).
+
+1. Accept the default two-wave source. Set **Missing data** to **None**, Gaussian standard deviation to 0.2 and **Observations** to 1,000. Open **Use a specific seed**, enter 23 and select **Generate with this seed**. The page shows the 1,000 measured points and offers to split them.
+2. Apply **Random split** with 30% for testing. Select polynomial degree 7 and **Fit degree**. Reveal test results.
+3. Keep the measurements. Select **Select an x-region**, enter −0.3 and 0.3, and apply the split. Fit degree 7 again. Reveal test results and inspect **Same model, two splits**.
+
+| Test assignment | Training / test readings | Median distance in x to nearest training reading | Training MSE | Test MSE |
+| --- | ---: | ---: | ---: | ---: |
+| Random 30% | 700 / 300 | 0.000965 | 0.07468 | 0.07700 |
+| x in [−0.3, 0.3] | 705 / 295 | 0.1622 | 0.05328 | 0.7017 |
+
+Both scores compare predictions with measured responses. Each fit used only its own training subset. The regional test readings were typically farther from a training reading, and this fit had about nine times the held-out MSE. The data, model family and degree were identical across splits. The fitted coefficients depended on which readings were assigned to training.
+
+### Reveal the source in a genuine gap
+
+Repeat the two splits with **Three smaller gaps**, seed 23 and the other settings above. The plot marks all three unsampled intervals. On the random split, revealing just the source gave gap MSE 0.09698. Hiding it again and revealing just the test readings gave test MSE 0.05487. After switching to the regional holdout and refitting, the two reveals can be shown together.
+
+![Three hatched gaps contain no readings. The test interval overlaps the middle gap. The revealed source and the degree-seven fit continue through all three gaps.](missing-data-gaps.jpg)
+
+The 960 × 565 pixel capture shows the results panel with both reveals. The 727 training and 273 test readings give training MSE 0.05269 and measured test MSE 0.4436. Source MSE 0.07847 averages squared differences between the model and the clean source at 600 fixed positions across the three gaps. The two evaluation targets and their locations differ.
+
+### Boundary and regression checks
+
+- With **One large center gap** and the test region [−0.25, 0.25], all 1,000 readings went to training. The test result read “No readings to score”. Degree 7 still fitted, with training MSE 0.06643 and source MSE in the gap 0.2349. Holding out [−1, 1] instead left zero training readings and disabled fitting.
+- Two successive **Generate data** clicks produced distinct seeds. A blank replay field also drew a seed. Entering 0 and 999999 worked, and entering 1000000 left the current sample intact. Applying either split preserved the displayed measurement seed. Regenerating cleared both previous fits and their comparison.
+- Dragging the test region updated both numeric limits. Entering equal limits left the applied split intact. The original seed-23 worked example still reported 0.04095 training and 0.216 held-out MSE at degree 12. On its [0.58, 1] regional holdout, Chrome indicated a clipped fit and allowed the full y range.
+- All 21 automated tests and the exact Python reference passed from the clean export. Numerical checks cover the missing intervals, replay, preservation of every measured point, nearest-training distances, empty test sets and independent scoring targets for all four fitted families. A classroom pilot remains open. [Missing-data checks](../../tests/missing-data.test.cjs) · [Exact reference](reference-experiment.md)
+
 ## Design and measure a source
 
 **30 November 2026.** Codex walked through the curve-fitting page in Google Chrome on macOS 27.2.1. The trial used `index.html` served on localhost from a clean Git export of `5d528734113c79293aa35d8e59c39dbed0e4e2ac`. The target was to predict values of a source before sampling it and then take two measurements of that same source. A direct-from-disk launch and a student pilot remain to be checked.
 
 ### Reproduce the cubic experiment
+
+In the current viewer, use **Missing data → None** and **Generate with this seed** for each measurement in this historical recipe, then apply the 30% random split. The ordinary **Generate data** button now selects a new seed.
 
 1. Open the viewer and choose **Polynomial**. Set the degree to 1 and enter 1 for the constant and 2 for x. The preview of `1 + 2x` gives −1, 1 and 3 at x = −1, 0 and 1.
 2. Increase the source degree to 3. In ascending powers enter **1, −2, 0, 3**. The displayed equation is `1 − 2x + 3x³`. Substitution gives 0, 1 and 2 at the same positions, as shown below. All three values were visible before generating any data.

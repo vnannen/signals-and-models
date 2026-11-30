@@ -1,10 +1,14 @@
 # Restoration roadmap
 
+## Missing regions and split comparison milestone
+
+Students now generate measurements, apply a random or regional split to that sample, then fit a model. Each new draw displays a fresh short seed. The four gap patterns leave the same fraction of x unmeasured. The two reveals answer different questions about held-out readings and recovery of the simulated source in those gaps. [Reproduce the two-split experiment](docs/validation/viewer-iterations.md#measure-once-and-try-both-splits)
+
+**Next milestone.** Add straight-line interpolation between neighboring training readings. For an interior gap, let students inspect the two observations used, the predicted value and one residual at a held-out reading. Specify how the baseline handles an edge without a neighbor on both sides. A later selection exercise will reserve independent final readings before students compare candidate models.
+
 ## Source design and preview milestone
 
 Students can now design a sum of sine waves or a polynomial, preview it on its own and accept it before taking measurements. The step preset is also available. In the Chrome trial on 30 November 2026, the cubic `1 − 2x + 3x³` had preview values 0, 1 and 2 at x = −1, 0 and 1. Changing the noise and resampling kept those values fixed. [Repeat the exercise](docs/validation/viewer-iterations.md#design-and-measure-a-source)
-
-**Next milestone.** Let students take measurements once and hide responses afterward. They should be able to change from a random mask to an interior gap and inspect exactly the same recorded points. Sampling coverage and optional error in the recorded x position are separate controls. The first two steps below specify the acceptance checks.
 
 ## Browser model comparison milestone
 
@@ -16,8 +20,8 @@ Use the playbooks to record changes between checkpoints and review the evidence 
 
 After feature engineering and the introduction to missing values in pandas, students will first reconstruct missing readings inside an observed range. Forecasting beyond the observed range comes later.
 
-1. **Measure the accepted source.** Choose the observation count and x sampling pattern, including dense clusters, sparse regions and an interval with no coverage. Choose and parameterize y noise, including Gaussian, uniform, symmetric exponential and Cauchy noise, or take noise-free readings. For optional x measurement error, choose its distribution and scale separately from sampling density. Draw the true position, evaluate the source there, then retain both the true and recorded positions when adding location error. Students can repeat the measurement with different noise on the same source.
-2. **Hide readings after measurement.** Keep x visible and hide the y values for a random fraction or a band of existing readings. Use an interior band for interpolation and an edge band for extrapolation. Changing the mask reuses the original measurements. Also try sampling a source that has a genuine gap. With 80 observations, a center sampling gap and a center holdout, students should still be able to fit the 80 available points and inspect the reconstruction. The score against measurements in the empty band should say “No readings to score.”
+1. **Measure the accepted source.** The current exercise offers full coverage, missing edges, a large center gap, three smaller gaps and ten very small gaps. The seed can reproduce all observed positions and noisy responses. Future location-error experiments need separate true and recorded x positions.
+2. **Hold out readings after measurement.** The current exercise supports random and user-selected x regions. Students can change the split on the same measurements, compare both versions of a fit and reveal clean-source recovery inside real gaps. A test region that falls wholly inside a gap permits a training fit and displays “No readings to score” for measured test error.
 3. **Fit and choose a model.** For an interior gap, start with straight-line interpolation between the nearest visible observations on either side. Include the training mean as a baseline. Fit one candidate or sweep a family's complexity using the same training and validation observations throughout. Plot both errors. Let the instructor hide the source during fitting. Students can use the validation results to revise their choice, then commit to one model before the final reveal.
 4. **Evaluate the chosen model.** For prediction of missing readings, compare it with untouched noisy measurements in the target region, reserved in advance or drawn independently from the same source. For recovery of the simulated curve, compare it with the clean source on a fixed, evenly spaced grid throughout that region, including unsampled locations. Label the two mean squared errors separately. Let students inspect one prediction, its target and its signed residual. On real data, an instructor can mask known readings to evaluate a reconstruction.
 
@@ -25,8 +29,8 @@ After feature engineering and the introduction to missing values in pandas, stud
 
 ## Browser issues found in review
 
-- **Resolved in the source milestone.** Edits to sampling, noise and split settings now identify the settings that produced the displayed results. The Chrome trial changed a right-edge holdout to a center gap and center holdout and checked the counts before and after applying the change. Fitting when there are zero measured test responses remains part of the missing-data lesson. [Trial record](docs/validation/viewer-iterations.md#design-and-measure-a-source)
-- **Show off-scale predictions.** With the sine preset, 80 uniformly sampled observations, Gaussian standard deviation 0.2, seed 23 and the right edge held out, the degree-12 fit predicts about −10,566 at x = 1. Mark where the curve leaves the plot and offer a full-fit view so students can inspect that prediction.
+- **Pending edits and empty holdouts.** Measurement and split edits identify what produced the displayed graph. The Chrome trial also verified a fit with all 1,000 readings in training and zero readings in the test interval. [Trial record](docs/validation/viewer-iterations.md#measure-once-and-try-both-splits)
+- **Off-scale predictions.** The degree-12 right-edge example now reports that part of the fit lies outside the plot and offers its full y range. Marking the exact exit locations remains a refinement.
 - **Repair the simulated forecast for a valid seed.** Seed `2463401483` can feed zero into the logarithm used for Gaussian innovations. Before using the forecasting exercise in class, check that this seed produces a reproducible, finite series and finite scores for every forecast model.
 
 ## Thesis restoration and follow-up exercises
