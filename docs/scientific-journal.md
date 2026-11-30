@@ -1,0 +1,27 @@
+# Scientific journal
+
+Record what an experiment shows about the data or the model. Give the inputs, observation, interpretation and limits. Follow-up investigations belong in the [technical roadmap](technical-roadmap.md). Decisions about the application belong in the [project journal](project-journal.md).
+
+## 30 November 2026 — What is the error of the true source?
+
+**Question.** If a model reproduced the source exactly, what would its score be on the default 24 held-out observations?
+
+**Observation.** With seed 23, the sine preset and Gaussian noise of standard deviation 0.2, using the exact source as the prediction gave a mean squared error of **0.0619984** against the measured responses. With zero noise on the same x positions, the result was **0**. The source curve has zero error against itself at all these positions. To repeat the calculation, run it from the development repository at the revision recorded in the [browser milestone](validation/viewer-iterations.md#browser-model-comparison).
+
+```sh
+node - <<'JS'
+const { generate, sourceValue } = require('./web/model.js').createModel();
+const settings = {
+  source: 'sine', coverage: 'uniform', count: 80, seed: 23,
+  noise: 'gaussian', split: 'random', fraction: 30,
+};
+for (const scale of [0.2, 0]) {
+  const { test } = generate({ ...settings, scale });
+  const squaredErrors = test.map(([x, y]) => (sourceValue(x, settings.source) - y) ** 2);
+  const mse = squaredErrors.reduce((sum, value) => sum + value, 0) / test.length;
+  console.log(scale, test.length, mse);
+}
+JS
+```
+
+**Interpretation.** A hidden sensor reading includes its particular noise draw. A clean-source score asks how well a reconstruction recovered the signal. The observed 0.0619984 describes this finite sample. A band that was never sampled can still support the clean-source comparison in a simulation. A score against hidden measurements requires actual readings.

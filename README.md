@@ -4,7 +4,7 @@
 
 After feature engineering, the modeling question is which candidate will predict new observations most accurately. Students compare polynomial degrees on the same training and test samples and use both errors to explain their conclusions.
 
-Students design a data-generating process, choose where to sample it along x and how much measurement noise to add along y, and draw separate training and test samples. They fit a polynomial to the training data and measure its error on each sample. If a higher-degree polynomial fits the observations more closely, will it predict new observations more accurately? This browser-based restoration of Volker Nannen’s Statistical Data Viewer will let a class investigate that question using the same samples and compare their conclusions.
+In this browser restoration of Volker Nannen’s Statistical Data Viewer, students choose a source preset, sample x positions, add y noise, and partition the resulting observations. They can fit different models to the same training points and reveal their errors on the same held-out points. The next exercise will let students design a source and investigate missing readings. [Development roadmap](ROADMAP.md)
 
 ## Open the viewer
 
@@ -20,13 +20,17 @@ To serve the same page locally, run `python3 -m http.server 8765 --bind 127.0.0.
 
 Polynomial fits run in a browser worker using BigInt fixed-point arithmetic. The other families use double precision. The historical slides remain the reference for the MAPM comparison.
 
+## Project documentation
+
 | To find | Read |
 | --- | --- |
 | Who uses the viewer and what counts as success | [Requirements](docs/requirements.md) |
-| What to demonstrate next | [Roadmap](ROADMAP.md) |
-| How a fit reaches the screen | [Architecture sketch](docs/architecture.md) |
-| What to compare and under which conditions | [Reference experiment](docs/validation/reference-experiment.md) |
-| Why we made a decision | [Project journal](docs/project-journal.md) |
+| Which student capability comes next | [Development roadmap](ROADMAP.md) |
+| How the current app works and where the next lesson changes it | [Architecture](docs/architecture.md) |
+| How to reproduce a browser trial or verify a calculation | [Browser trial log](docs/validation/viewer-iterations.md) · [Reference experiment](docs/validation/reference-experiment.md) |
+| What experiments have shown and which scientific questions are open | [Scientific journal](docs/scientific-journal.md) · [Technical roadmap](docs/technical-roadmap.md) |
+| Why a requirement, design or priority changed | [Project journal](docs/project-journal.md) |
+| What to record with a change or at a tested checkpoint | [Commit playbook](docs/commit-playbook.md) · [Milestone playbook](docs/milestone-playbook.md) |
 
 ## Run the reference exercise
 

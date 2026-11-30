@@ -1,8 +1,16 @@
-# Proposed architecture
+# Architecture
 
-Generate the chosen source trajectory once. For each sample, draw x positions over its support and add measurement noise to the corresponding source values. For independently drawn samples, retain both sets of observations and their generation settings. For a partition of one sample, retain the original observations, split settings and assignment of each observation. Single fits and degree sweeps consume the same assignment. The student assigns their training and test roles and selects a degree. A background worker receives training coordinates and the fitting settings and returns coefficients. An evaluator uses those coefficients to calculate predictions and mean squared errors on each sample. The interface displays the training results immediately and reveals the test results when requested.
+## Tested browser prototype
 
-Keep coefficients at the required precision through evaluation. Convert predictions to screen coordinates at the plotting boundary. The historical solver sets working precision from the degree, while its back-substitution rounds individual coefficients according to separate settings. A reference calculation must specify both.
+The two HTML pages load JavaScript and CSS directly. On the curve page, a source preset supplies y at each drawn x. Separate seeded random streams control x sampling, y noise and random partitioning. A split assigns every generated point to training or test. The browser worker takes both samples, estimates a model using training observations, then reports the curve and the two mean squared errors. The page controls the test reveal. [Generator and polynomial solver](../web/model.js) · [Other curve families](../web/curve-models.js) · [Page and worker](../web/app.js)
+
+Polynomial fitting and error evaluation use degree-dependent BigInt fixed-point arithmetic. The other curve families use double precision. The time-series page fits models on observations before a fixed cutoff and compares their forecasts on the following block. [Forecast models](../web/forecast-models.js) · [Verified browser workflow](validation/viewer-iterations.md#browser-model-comparison)
+
+## Planned source and measurement workflow
+
+Retain the accepted source parameters, realized measurements and subsequent mask or split as separate parts of the experiment. Resampling uses the accepted source. Changing a mask reassigns existing measurements. Fit each candidate on the visible training data. Evaluate the chosen model against reserved readings and against a fixed clean-source grid in the region of interest. [Requirements](requirements.md#missing-data-exercise)
+
+For the thesis comparison, keep coefficients at the required precision through evaluation. The historical solver sets working precision from the degree, while its back-substitution rounds individual coefficients according to separate settings. A reference calculation must specify both.
 
 A C++ core compiled to WebAssembly is a candidate. Choose the implementation after it reproduces the [reference experiment](validation/reference-experiment.md) and its degree-100 timing has been measured on a student device.
 

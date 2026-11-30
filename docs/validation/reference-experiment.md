@@ -16,7 +16,7 @@ Run `python3 reference_experiment.py` from the development repository. The refer
 | 1 | 2 | 100 | 0 |
 | 2 | 0 | 0 | 100 |
 
-The command checks both runs against exact coefficients, held-out predictions, and errors. The degree-100 and historical MAPM rounding comparisons remain part of the reference milestone.
+The command checks both runs against exact coefficients, held-out predictions, and errors. The historical degree-100 results and MAPM rounding comparison remain open.
 
 ## Historical classroom case
 
@@ -24,7 +24,7 @@ Use slides 9–15 as the published baseline. Establish provenance of the 300 tra
 
 Fit degrees 6, 17, 43 and 100 on the same training data. Compare predictions at selected inputs and mean squared errors against the independent reference. If the historical coordinates are available, also compare to the slides at the precision shown. Record the revision, actual differences, device, time for degree 100 and the resulting decision.
 
-Status: protocol drafted. Browser and numerical port trials are pending.
+The historical comparison is pending. The first browser milestone verified a seeded classroom exercise and the hand calculation. [Milestone evidence](viewer-iterations.md#browser-model-comparison)
 
 ## Rounding check before choosing a solver
 

@@ -1,5 +1,11 @@
 # Restoration roadmap
 
+## Browser model comparison milestone
+
+On 30 November 2026 the seeded comparison of degrees 0 through 12 was verified in Chrome. A student can reveal the held-out errors and select a degree to inspect. The trial record identifies the tested app, exact settings, scores, screenshot and open issues. The source editor below is the next milestone. [Reproduce the comparison](docs/validation/viewer-iterations.md#browser-model-comparison)
+
+Use the playbooks to record what changes between checkpoints and to review the evidence when a capability is ready. [Commit playbook](docs/commit-playbook.md) · [Milestone playbook](docs/milestone-playbook.md)
+
 ## Next coding session — design and preview the source
 
 After feature engineering and the introduction to missing values in pandas, students will first reconstruct missing readings inside an observed range. Forecasting beyond the observed range comes later.

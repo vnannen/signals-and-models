@@ -4,6 +4,8 @@
 
 Given a prepared predictor and response, students fit candidate polynomial degrees on a common training sample, predict which will generalize best, and check that prediction on a common held-out sample. They identify which candidate has the lowest observed test mean squared error and explain where the training-error ranking agrees or differs.
 
+For the next lesson after feature engineering and missing values in pandas, students reconstruct missing readings inside an observed range. They explain how accurately a fit predicted hidden measurements and how accurately it recovered the simulated curve across the gap. The source editor is the first deliverable for that lesson. [Development roadmap](../ROADMAP.md) · [Tested browser baseline](validation/viewer-iterations.md#browser-model-comparison)
+
 ## What students must demonstrate
 
 - State the prediction task. Identify the available input x, the response y, and the population or range of x for which the prediction is intended. Explain one assumption behind the chosen model. In a simulation, the source is known to the experimenter. The learner fits its coefficients from the training observations.
@@ -13,11 +15,17 @@ Given a prepared predictor and response, students fit candidate polynomial degre
 
 ## Experiment workflow
 
-1. Choose a source curve independently of the fitted model family. Start with a sine wave or a polynomial with student-specified coefficients. Other source processes include the step function.
+1. Choose a source independently of the fitted model family. Set the number and settings of sinusoidal components or the degree and coefficients of a polynomial. Preview the clean curve on its own, revise it, then accept one realization for subsequent measurements. Keep the step preset available.
 2. Choose where observations occur along x. Support uniform coverage, clusters, sparse regions and intervals with zero sampling probability. At each sampled x, add a draw from the selected y measurement-noise distribution to the source value. Expose parameters appropriate to each law, including Gaussian spread, uniform bounds, the rate of the original symmetric exponential noise, and Cauchy scale.
 3. Select training and test data. Students can draw two independent samples from the same realized source, randomly partition one sample by fraction or count, or reserve one or more x intervals for testing and train on the complement. Show the roles on the data plot and preserve the assignment across fits.
 4. Choose a parametric model family, initially polynomials. Fit one degree using the training observations and inspect its curve, predictions, training MSE and held-out MSE.
 5. Fit every degree in a chosen range on the same split. Plot training and test MSE against the number of fitted parameters, with degree also identified. Degree d has d + 1 coefficients, so the constant baseline appears at one parameter. Apply the classroom test-result reveal to both the graph and table.
+
+## Missing-data exercise
+
+- Generate the measurements before masking y values. Preserve the recorded x, y and role of each point so students can change the mask on the same data. Optional x measurement error needs its own distribution and the true and recorded positions. Sampling density describes where observations occur.
+- Support a random mask, an interior band and a held-out edge. In an interior band, compare a fitted model with straight-line interpolation between the visible neighbors. A region with zero sampling coverage still permits fitting elsewhere and scoring against the simulated curve in the gap.
+- Keep candidate comparisons on the same training and validation observations. Allow the instructor to hide the source during selection. After the student commits to a model, score its prediction against untouched readings from the target region where available. Separately report recovery error against the clean source on a fixed grid in that region.
 
 ## People and use cases
 
