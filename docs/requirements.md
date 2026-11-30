@@ -4,7 +4,7 @@
 
 Given a prepared predictor and response, students fit candidate polynomial degrees on a common training sample, predict which will generalize best, and check that prediction on a common held-out sample. They identify which candidate has the lowest observed test mean squared error and explain where the training-error ranking agrees or differs.
 
-For the next lesson after feature engineering and missing values in pandas, students reconstruct missing readings inside an observed range. They explain how accurately a fit predicted hidden measurements and how accurately it recovered the simulated curve across the gap. The source editor is the first deliverable for that lesson. [Development roadmap](../ROADMAP.md) · [Tested browser baseline](validation/viewer-iterations.md#browser-model-comparison)
+For the next lesson after feature engineering and missing values in pandas, students reconstruct missing readings inside an observed range. They explain how accurately a fit predicted hidden measurements and how accurately it recovered the simulated curve across the gap. The first delivered part is designing and accepting the source before sampling it. [Development roadmap](../ROADMAP.md) · [Verified source exercise](validation/viewer-iterations.md#design-and-measure-a-source)
 
 ## What students must demonstrate
 

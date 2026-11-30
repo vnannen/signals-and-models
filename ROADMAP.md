@@ -1,20 +1,20 @@
 # Restoration roadmap
 
+## Source design and preview milestone
+
+Students can now design a sum of sine waves or a polynomial, preview it on its own and accept it before taking measurements. The step preset is also available. In the Chrome trial on 30 November 2026, the cubic `1 − 2x + 3x³` had preview values 0, 1 and 2 at x = −1, 0 and 1. Changing the noise and resampling kept those values fixed. [Repeat the exercise](docs/validation/viewer-iterations.md#design-and-measure-a-source)
+
+**Next milestone.** Let students take measurements once and hide responses afterward. They should be able to change from a random mask to an interior gap and inspect exactly the same recorded points. Sampling coverage and optional error in the recorded x position are separate controls. The first two steps below specify the acceptance checks.
+
 ## Browser model comparison milestone
 
-On 30 November 2026 the seeded comparison of degrees 0 through 12 was verified in Chrome. A student can reveal the held-out errors and select a degree to inspect. The trial record identifies the tested app, exact settings, scores, screenshot and open issues. The source editor below is the next milestone. [Reproduce the comparison](docs/validation/viewer-iterations.md#browser-model-comparison)
+The earlier Chrome trial verified a sweep of degrees 0 through 12. Students can reopen it with **Open worked example**. On seed 23, degree 7 has a lower held-out error than degree 12. [Reproduce the comparison](docs/validation/viewer-iterations.md#browser-model-comparison)
 
-Use the playbooks to record what changes between checkpoints and to review the evidence when a capability is ready. [Commit playbook](docs/commit-playbook.md) · [Milestone playbook](docs/milestone-playbook.md)
-
-## Next coding session — design and preview the source
-
-After feature engineering and the introduction to missing values in pandas, students will first reconstruct missing readings inside an observed range. Forecasting beyond the observed range comes later.
-
-Let students build a sum of sinusoids by choosing the number of frequencies and adjusting their frequencies, amplitudes and phases. For a polynomial source, let them choose its degree and coefficients. Keep the step function as a preset. Students generate and preview the clean curve on its own, revise it, then accept one source for the experiment. Store its realized parameters so every later sample comes from that same curve.
-
-**Acceptance check.** Preview one and three frequencies, then a line and a cubic, before generating any observations. Accept one curve and reproduce its preview from the recorded parameters at the same x positions.
+Use the playbooks to record changes between checkpoints and review the evidence when a capability is ready. [Commit playbook](docs/commit-playbook.md) · [Milestone playbook](docs/milestone-playbook.md)
 
 ## Complete the missing-data lesson
+
+After feature engineering and the introduction to missing values in pandas, students will first reconstruct missing readings inside an observed range. Forecasting beyond the observed range comes later.
 
 1. **Measure the accepted source.** Choose the observation count and x sampling pattern, including dense clusters, sparse regions and an interval with no coverage. Choose and parameterize y noise, including Gaussian, uniform, symmetric exponential and Cauchy noise, or take noise-free readings. For optional x measurement error, choose its distribution and scale separately from sampling density. Draw the true position, evaluate the source there, then retain both the true and recorded positions when adding location error. Students can repeat the measurement with different noise on the same source.
 2. **Hide readings after measurement.** Keep x visible and hide the y values for a random fraction or a band of existing readings. Use an interior band for interpolation and an edge band for extrapolation. Changing the mask reuses the original measurements. Also try sampling a source that has a genuine gap. With 80 observations, a center sampling gap and a center holdout, students should still be able to fit the 80 available points and inspect the reconstruction. The score against measurements in the empty band should say “No readings to score.”
@@ -25,7 +25,7 @@ Let students build a sum of sinusoids by choosing the number of frequencies and 
 
 ## Browser issues found in review
 
-- **Make pending edits visible.** After fitting a right-edge holdout, switch the controls to a center gap and center holdout. Mark the edits as pending and identify which settings produced the displayed results. Applying the new settings should show the new counts before the next fit.
+- **Resolved in the source milestone.** Edits to sampling, noise and split settings now identify the settings that produced the displayed results. The Chrome trial changed a right-edge holdout to a center gap and center holdout and checked the counts before and after applying the change. Fitting when there are zero measured test responses remains part of the missing-data lesson. [Trial record](docs/validation/viewer-iterations.md#design-and-measure-a-source)
 - **Show off-scale predictions.** With the sine preset, 80 uniformly sampled observations, Gaussian standard deviation 0.2, seed 23 and the right edge held out, the degree-12 fit predicts about −10,566 at x = 1. Mark where the curve leaves the plot and offer a full-fit view so students can inspect that prediction.
 - **Repair the simulated forecast for a valid seed.** Seed `2463401483` can feed zero into the logarithm used for Gaussian innovations. Before using the forecasting exercise in class, check that this seed produces a reproducible, finite series and finite scores for every forecast model.
 
