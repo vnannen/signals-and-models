@@ -57,18 +57,57 @@ function createModel() {
     });
   }
 
-  function generate(settings) {
+  function freshSeed(used, draw = Math.random) {
+    const limit = 1000000;
+    if (used.size === limit) used.clear();
+    let seed;
+    do {
+      seed = Math.floor(draw() * limit);
+    } while (used.has(seed));
+    return seed;
+  }
+
+  function missingRegions(pattern = 'none') {
+    if (pattern === 'none') return [];
+    if (pattern === 'edges') return [[-1, -0.75], [0.75, 1]];
+    const count = { center: 1, three: 3, ten: 10 }[pattern];
+    if (!count) throw new Error('Choose a missing-data pattern.');
+    // Every pattern leaves one quarter of [-1, 1] unmeasured.
+    return Array.from({ length: count }, (_, i) =>
+      [-1 + (2 * i + 0.75) / count, -1 + (2 * i + 1.25) / count]);
+  }
+
+  function inRegion(x, [from, to]) {
+    return x >= from && x <= to;
+  }
+
+  function gapReference(source, regions) {
+    // Midpoints on a fixed grid, independent of measurements, seed and split.
+    // All bands within each preset have equal width.
+    return regions.flatMap(([from, to]) => {
+      const count = 600 / regions.length;
+      return Array.from({ length: count }, (_, i) => {
+        const x = from + (i + 0.5) * (to - from) / count;
+        return [x, sourceValue(x, source)];
+      });
+    });
+  }
+
+  function measure(settings) {
     if (!Number.isFinite(settings.scale) || settings.scale < 0 || settings.scale > 10) {
       throw new Error('Enter a noise value from 0 to 10.');
     }
     const xDraw = randomSequence(settings.seed);
     const noiseDraw = randomSequence(settings.seed ^ 0x9e3779b9);
-    const splitDraw = randomSequence(settings.seed ^ 0x85ebca6b);
-    const points = Array.from({ length: settings.count }, () => {
-      const u = xDraw();
-      let x = 2 * u - 1;
-      if (settings.coverage === 'gap') x = (x < 0 ? -1 : 1) * (0.25 + 0.75 * Math.abs(x));
-      if (settings.coverage === 'clustered' && xDraw() < 0.8) x *= 0.3;
+    const regions = missingRegions(settings.missing);
+    const observations = Array.from({ length: settings.count }, () => {
+      let x;
+      do {
+        x = 2 * xDraw() - 1;
+        // Older named sampling recipes retain their original seeded samples.
+        if (settings.coverage === 'gap') x = (x < 0 ? -1 : 1) * (0.25 + 0.75 * Math.abs(x));
+        if (settings.coverage === 'clustered' && xDraw() < 0.8) x *= 0.3;
+      } while (regions.some(region => inRegion(x, region)));
 
       // The half-unit offset keeps the inverse CDFs away from their endpoints.
       const v = (noiseDraw() * 4294967296 + 0.5) / 4294967296;
@@ -83,14 +122,26 @@ function createModel() {
       if (settings.noise === 'cauchy') noise = Math.tan(Math.PI * (v - 0.5));
       return [x, sourceValue(x, settings.source) + settings.scale * noise];
     });
+    return { observations, regions };
+  }
 
+  function splitObservations(observations, settings) {
     if (settings.split !== 'random') {
-      const band = settings.split === 'middle' ? [-0.24, 0.24] : [0.58, 1];
-      const inBand = ([x]) => x >= band[0] && x <= band[1];
-      return { training: points.filter(point => !inBand(point)), test: points.filter(inBand), band };
+      const band = settings.band ?? (settings.split === 'middle' ? [-0.24, 0.24] : [0.58, 1]);
+      const [from, to] = band;
+      if (!(Number.isFinite(from) && Number.isFinite(to) && -1 <= from && from < to && to <= 1)) {
+        throw new Error('Choose a test region from a smaller x to a larger x within −1 and 1.');
+      }
+      const training = [];
+      const test = [];
+      for (const point of observations) (inRegion(point[0], band) ? test : training).push(point);
+      return { training, test, band };
     }
 
-    const testCount = Math.round(points.length * settings.fraction / 100);
+    if (!(settings.fraction > 0 && settings.fraction < 100)) throw new Error('Choose a test percentage between 0 and 100.');
+    const points = observations.slice();
+    const testCount = Math.max(1, Math.min(points.length - 1, Math.round(points.length * settings.fraction / 100)));
+    const splitDraw = randomSequence(settings.seed ^ 0x85ebca6b);
     for (let i = points.length - 1; i > 0; i--) {
       const j = Math.floor(splitDraw() * (i + 1));
       [points[i], points[j]] = [points[j], points[i]];
@@ -98,9 +149,26 @@ function createModel() {
     return { training: points.slice(testCount), test: points.slice(0, testCount), band: null };
   }
 
-  function fitModels({ training, test, degrees }, onFit = () => {}) {
+  function generate(settings) {
+    return splitObservations(measure(settings).observations, settings);
+  }
+
+  function medianTrainingDistance(training, test) {
+    if (!training.length || !test.length) return null;
+    const positions = points => points.map(([x]) => x).sort((a, b) => a - b);
+    const trainX = positions(training);
+    let nearest = 0;
+    const distances = positions(test).map(x => {
+      while (nearest + 1 < trainX.length && Math.abs(x - trainX[nearest + 1]) <= Math.abs(x - trainX[nearest])) nearest++;
+      return Math.abs(x - trainX[nearest]);
+    }).sort((a, b) => a - b);
+    const middle = Math.floor(distances.length / 2);
+    return (distances[middle] + distances[Math.floor((distances.length - 1) / 2)]) / 2;
+  }
+
+  function fitModels({ training, test, gapTargets = [], degrees }, onFit = () => {}) {
     const maxDegree = Math.max(...degrees);
-    if (!test.length) throw new Error('There are no test observations. Change the split or sampling coverage.');
+    if (!training.length) throw new Error('The split needs at least one training observation.');
     if (new Set(training.map(([x]) => x)).size <= maxDegree) {
       throw new Error(`Degree ${maxDegree} requires at least ${maxDegree + 1} distinct training observations.`);
     }
@@ -132,9 +200,13 @@ function createModel() {
     const decimal = value => Number(`${value}e-${digits}`);
     const scaledTraining = training.map(([x, y]) => [fixed(x), fixed(y)]);
     // A finer grid for held-out responses affects scoring alone.
-    const testDigits = Math.max(digits, placesFor(test));
-    const testUnit = 10n ** BigInt(testDigits);
-    const scaledTest = test.map(([x, y]) => [fixed(x), fixed(y, testUnit)]);
+    function evaluationSet(points) {
+      const places = Math.max(digits, placesFor(points));
+      const scale = 10n ** BigInt(places);
+      return { points: points.map(([x, y]) => [fixed(x), fixed(y, scale)]), places };
+    }
+    const testSet = evaluationSet(test);
+    const gapSet = evaluationSet(gapTargets);
     const xSums = Array(2 * maxDegree + 1).fill(0n);
     const xySums = Array(maxDegree + 1).fill(0n);
     for (const [x, y] of scaledTraining) {
@@ -156,6 +228,7 @@ function createModel() {
       return y;
     }
     function mse(coefficients, sample, places = digits) {
+      if (!sample.length) return null;
       const scoreScale = 10n ** BigInt(places - digits);
       let squaredError = 0n;
       for (const [x, y] of sample) {
@@ -192,12 +265,14 @@ function createModel() {
       });
       onFit({
         degree: pivot, curve, trainingMse: mse(coefficients, scaledTraining),
-        testMse: mse(coefficients, scaledTest, testDigits),
+        testMse: mse(coefficients, testSet.points, testSet.places),
+        gapMse: mse(coefficients, gapSet.points, gapSet.places),
       });
     }
   }
 
-  return { generate, sourceValue, sourcePreset, sourcePoints, fitModels, randomSequence };
+  return { generate, measure, missingRegions, gapReference, splitObservations, medianTrainingDistance, freshSeed,
+    sourceValue, sourcePreset, sourcePoints, fitModels, randomSequence };
 }
 
 if (typeof module !== 'undefined') module.exports = { createModel };

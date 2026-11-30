@@ -64,12 +64,15 @@
         <div class="panel-title"><h2 id="accepted-heading" tabindex="-1">Accepted source</h2><button type="button" id="edit-source">Edit source</button></div>
         <p id="accepted-name" class="status"></p>
       </section>
-      <form id="experiment" class="panel">
-        <h2>Experiment</h2>
-        <fieldset>
-          <legend>Generate observations</legend>
-          <label>Sampling along x
-            <select name="coverage"><option value="uniform">Uniform</option><option value="clustered">Clustered near the center</option><option value="gap">Gap in the center</option></select>
+      <section class="panel" aria-labelledby="measure-heading">
+        <h2 id="measure-heading">Generate measurements</h2>
+        <form id="experiment">
+          <label>Missing data
+            <select name="missing">
+              <option value="none">None</option><option value="edges">Both edges</option>
+              <option value="center">One large center gap</option><option value="three">Three smaller gaps</option>
+              <option value="ten">Ten very small gaps</option>
+            </select>
           </label>
           <div class="paired">
             <label>Y noise
@@ -77,21 +80,37 @@
             </label>
             <label><span id="scale-label">Std. dev.</span><input name="scale" type="number" min="0" max="10" step="any" value="0.2" required></label>
           </div>
+          <label>Observations<input name="count" type="number" min="4" max="5000" value="80" required></label>
+          <button class="primary" type="submit">Generate data</button>
+          <p id="seed-display" class="field-hint" aria-live="polite">Each draw uses a new random seed.</p>
+          <p id="generation-error" class="status error" role="alert" hidden></p>
+          <p id="pending-settings" class="status pending" role="status" hidden></p>
+        </form>
+        <details class="seed-replay"><summary>Use a specific seed</summary>
+          <form id="replay-form">
+            <label>Seed (0–999999)<input name="seed" type="number" min="0" max="999999" step="1" placeholder="Blank for a new seed"></label>
+            <button type="submit">Generate with this seed</button>
+          </form>
+        </details>
+      </section>
+      <form id="splitting" class="panel" hidden>
+        <h2>Split the measurements</h2>
+        <label>Split method
+          <select name="split"><option value="random">Random split</option><option value="region">Select an x-region</option></select>
+        </label>
+        <label id="fraction-field">Test percentage<input name="fraction" type="number" min="1" max="99" value="30" required></label>
+        <fieldset id="region-fields" hidden disabled>
+          <legend>Test region</legend>
+          <p class="field-hint">Drag across the plot or enter the two ends of the interval.</p>
           <div class="paired">
-            <label>Observations<input name="count" type="number" min="4" max="5000" value="80" required></label>
-            <label>Seed<input name="seed" type="number" min="0" max="4294967295" value="23" required></label>
+            <label>From x<input name="from" type="number" min="-1" max="1" step="any" value="-0.25" required></label>
+            <label>To x<input name="to" type="number" min="-1" max="1" step="any" value="0.25" required></label>
           </div>
         </fieldset>
-        <fieldset>
-          <legend>Choose training and test</legend>
-          <label>Split method
-            <select name="split"><option value="random">Random split</option><option value="middle">Hold out the center band</option><option value="edge">Hold out the right edge</option></select>
-          </label>
-          <label id="fraction-field">Test percentage<input name="fraction" type="number" min="1" max="99" value="30" required></label>
-        </fieldset>
-        <button class="primary" type="submit">Generate data</button>
-        <p id="generation-error" class="status error" role="alert" hidden></p>
-        <p id="pending-settings" class="status" role="status" hidden></p>
+        <button id="apply-split" class="primary" type="submit">Apply split</button>
+        <p id="split-draft" class="status pending" role="status" hidden></p>
+        <p id="split-problem" class="status" role="status" hidden></p>
+        <p id="split-lesson" class="field-hint">Try both splits on these same measurements. Where are the nearest training points for each test reading?</p>
       </form>
       <form id="fitting" class="panel">
         <h2>Fit a model</h2>
@@ -106,7 +125,6 @@
           <button id="fit-single" class="primary" name="mode" value="single" type="submit">Fit degree</button>
           <button id="fit-sweep" name="mode" value="sweep" type="submit">Fit 0 to degree</button>
         </div>
-        <p id="split-problem" class="status error" role="status" hidden></p>
         <button id="stop" type="button" hidden>Cancel fit</button>
       </form>
     </aside>
@@ -114,13 +132,18 @@
       <section class="panel plot-panel">
         <div class="panel-title">
           <h2 id="data-title">Observations and fit</h2>
-          <button id="reveal" type="button" aria-pressed="false">Reveal test results</button>
+          <div class="reveals">
+            <button id="reveal" type="button" aria-pressed="false" hidden>Reveal test results</button>
+            <button id="reveal-gaps" type="button" aria-pressed="false" hidden>Reveal source in gaps</button>
+          </div>
         </div>
         <div class="legend" aria-label="Plot legend">
-          <span class="source-key">Source</span><span class="train-key" id="train-key">Training</span><span class="fit-key">Fit <span id="fit-degree"></span></span><span class="test-key" id="test-key" hidden>Test</span><span class="band-key" id="band-key" hidden>Test band</span>
+          <span class="source-key">Source</span><span class="measured-key" id="measured-key" hidden>Measured</span><span class="train-key" id="train-key" hidden>Training</span><span class="fit-key">Fit <span id="fit-degree"></span></span><span class="test-key" id="test-key" hidden>Test</span><span class="rug-key" id="rug-key" hidden>Test x positions</span><span class="band-key" id="band-key" hidden>Test region</span><span class="draft-key" id="draft-key" hidden>Proposed test region</span><span class="gap-key" id="gap-key" hidden>No measurements</span><span class="gap-source-key" id="gap-source-key" hidden>Source in gaps</span>
         </div>
         <canvas id="data-plot" role="img" aria-label="Source curve, observations and fitted model"></canvas>
         <p id="message" class="status" role="status"></p>
+        <p id="gap-info" class="field-hint" hidden></p>
+        <label id="full-fit-field" class="scale-choice" hidden><input id="full-fit" type="checkbox"> Include full fit in y range <span id="fit-range-note" class="field-hint" hidden>· Part of the fit is outside the plot.</span></label>
       </section>
       <section class="panel plot-panel" id="error-panel">
         <div class="panel-title">
@@ -128,7 +151,7 @@
           <label class="scale-choice"><input id="log-scale" type="checkbox" checked> Log MSE</label>
         </div>
         <div class="legend">
-          <span class="train-line">Training MSE</span><span class="test-line" id="test-line" hidden>Test MSE</span>
+          <span class="train-line">Training MSE</span><span class="test-line" id="test-line" hidden>Test MSE</span><span class="gap-source-key" id="gap-line" hidden>Source MSE in gaps</span>
         </div>
         <canvas id="error-plot" role="img" aria-label="Mean squared error against fitted parameter count"></canvas>
         <p id="no-fits" class="status" hidden>Fit a model or sweep several levels of complexity to see their errors here.</p>
@@ -136,17 +159,27 @@
           <summary>Error table and fit selection</summary>
           <div class="table-wrap">
             <table>
-              <thead><tr><th id="complexity-column" scope="col">Degree</th><th id="parameters-column" scope="col">Parameters</th><th scope="col">Training MSE</th><th scope="col">Test MSE</th></tr></thead>
+              <thead><tr><th id="complexity-column" scope="col">Degree</th><th id="parameters-column" scope="col">Parameters</th><th scope="col">Training MSE</th><th scope="col">Test MSE</th><th id="gap-column" scope="col" hidden>Source MSE in gaps</th></tr></thead>
               <tbody id="scores"></tbody>
             </table>
           </div>
         </details>
       </section>
+      <section id="split-comparison" class="panel" hidden>
+        <h2>Same model, two splits</h2>
+        <p id="split-model" class="field-hint"></p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Split</th><th scope="col">Training / test</th><th scope="col">Median x distance to nearest training point</th><th scope="col">Training MSE</th><th scope="col">Test MSE</th></tr></thead>
+            <tbody id="split-scores"></tbody>
+          </table>
+        </div>
+      </section>
       <section id="comparison" class="panel" hidden>
         <h2>Selected fits on the same split</h2>
         <div class="table-wrap">
           <table>
-            <thead><tr><th scope="col">Family</th><th scope="col">Training MSE</th><th scope="col">Test MSE</th></tr></thead>
+            <thead><tr><th scope="col">Family</th><th scope="col">Training MSE</th><th scope="col">Test MSE</th><th id="family-gap-column" scope="col" hidden>Source MSE in gaps</th></tr></thead>
             <tbody id="comparison-scores"></tbody>
           </table>
         </div>

@@ -91,7 +91,7 @@ function linearTicks(min, max) {
 }
 
 function sourcePlot(canvas, curve, observations = []) {
-  const values = [...curve, ...observations].map(point => point[1]);
+  const values = [...curve, ...observations].map(point => point[1]).filter(Number.isFinite);
   const min = Math.min(...values);
   const max = Math.max(...values);
   const magnitude = Math.max(Math.abs(min), Math.abs(max));
@@ -100,4 +100,38 @@ function sourcePlot(canvas, curve, observations = []) {
   const margin = magnitude === 0 ? 1 : Math.max(padding, Number.MIN_VALUE);
   const ticks = linearTicks(min - margin, max + margin);
   return plot(canvas, [-1, 1], [ticks[0], ticks.at(-1)], 'x', 'y', [-1, -0.5, 0, 0.5, 1], ticks);
+}
+
+function shadeGaps({ context, x, area }, regions) {
+  for (const [from, to] of regions) {
+    const left = x(from);
+    const right = x(to);
+    context.save();
+    context.beginPath();
+    context.rect(left, area.top, right - left, area.bottom - area.top);
+    context.clip();
+    context.fillStyle = '#e5f1ef';
+    context.fillRect(left, area.top, right - left, area.bottom - area.top);
+    context.strokeStyle = '#c9dfdb';
+    context.lineWidth = 1;
+    context.beginPath();
+    const height = area.bottom - area.top;
+    for (let px = left - height; px < right; px += 12) {
+      context.moveTo(px, area.bottom);
+      context.lineTo(px + height, area.top);
+    }
+    context.stroke();
+    context.restore();
+  }
+}
+
+function sourceWithin(graph, curve, from, to, color) {
+  if (from >= to) return;
+  const { context, x, area } = graph;
+  context.save();
+  context.beginPath();
+  context.rect(x(from), area.top, x(to) - x(from), area.bottom - area.top);
+  context.clip();
+  path(graph, curve, color, true);
+  context.restore();
 }

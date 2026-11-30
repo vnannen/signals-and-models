@@ -4,15 +4,18 @@
 
 After feature engineering, the modeling question is which candidate will predict new observations most accurately. Students compare polynomial degrees on the same training and test samples and use both errors to explain their conclusions.
 
-In this browser restoration of Volker Nannen’s Statistical Data Viewer, students design a clean source curve, choose where to measure it and add noise to the readings. They can fit different models to the same training points and reveal their errors on the same held-out points. The next exercise builds on this to investigate missing readings. [Development roadmap](ROADMAP.md)
+In this browser restoration of Volker Nannen’s Statistical Data Viewer, students design a clean source curve, measure it, split the observations, then fit a model. They can compare predictions for held-out readings with recovery of the underlying curve where no measurements were taken. [Development roadmap](ROADMAP.md)
 
 ## Open the viewer
 
 Open `index.html` in Chrome, keeping the `web` folder beside it. The first page lets you design a clean source.
 
 1. Choose **Sine waves** and set the frequency, amplitude and phase for each wave. Frequencies are in cycles per unit of x and phases are in degrees. For **Polynomial**, set the source degree and each coefficient, starting with the constant. **Step function** gives a jump at x = 0. Watch the preview on [−1, 1] and check the three values beneath it as you edit.
-2. Select **Use this source**. Choose x sampling, y noise, the observation count, seed and training/test split. Select **Generate data** to take the first readings. Change the noise and generate again to measure the same curve. Keeping the seed, sampling and split fixed also keeps the sampled x positions and their assignments fixed.
-3. Choose a model family and fit one model or sweep its complexity. Select **Reveal test results** to see how it predicts the held-out readings. Click a point on the error graph or an entry in the error table to inspect a fit.
+2. Select **Use this source**. Under **Missing data**, choose full coverage, missing edges, one large center gap, three smaller gaps or ten very small gaps. Each gap pattern leaves the same 25% of the x range empty. Choose the observation count and y noise. **Generate data** draws all requested readings outside the hatched gaps. Each click draws and displays a fresh seed of at most six digits. To repeat a sample, open **Use a specific seed**, enter the displayed seed and choose **Generate with this seed** with the same source and settings.
+3. Use **Split the measurements** to assign existing readings to training and test. Choose **Random split** and a test percentage, or **Select an x-region** and drag across the plot or enter its two x limits. Choose **Apply split**. Training readings remain visible. Short marks on the x axis locate the held-out readings. Changing the split reuses every measured value.
+4. Choose a model family and fit one model or sweep its complexity. **Reveal test results** shows the held-out readings and their errors. **Reveal source in gaps** independently shows the clean curve in the hatched regions and, after a fit, its recovery error there. Click the error graph or table to inspect a fit. **Include full fit in y range** shows predictions that continue beyond the plot.
+
+Try a random split and a regional split on the same large sample, fitting the same model each time. **Same model, two splits** compares both scores and the median x distance from a test point to its nearest training point. A random split of dense data often leaves a close neighbor for each test reading. Holding out an entire interval tests prediction across a wider distance.
 
 **Edit source** reopens your parameters. **Keep current experiment** returns to the measurements and fits. Accepting a changed source starts a fresh experiment. Source settings are held for the current page session.
 

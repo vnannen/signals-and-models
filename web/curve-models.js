@@ -165,6 +165,7 @@ function createCurveModels() {
   }
 
   function meanSquaredError(sample, predict) {
+    if (!sample.length) return null;
     return sample.reduce((sum, [x, y]) => sum + (y - predict(x)) ** 2, 0) / sample.length;
   }
 
@@ -212,8 +213,8 @@ function createCurveModels() {
     }
   }
 
-  function fitCurveModels({ training, test, levels, family, period }, onFit) {
-    if (!training.length || !test.length) throw new Error('Generate training and test observations first.');
+  function fitCurveModels({ training, test, gapTargets = [], levels, family, period }, onFit) {
+    if (!training.length) throw new Error('The split needs at least one training observation.');
     const requested = new Set(levels);
     const responses = training.map(([, y]) => y);
     const grid = Array.from({ length: 401 }, (_, i) => i / 200 - 1);
@@ -224,6 +225,7 @@ function createCurveModels() {
         level, parameters, curve: steps ?? grid.map(x => [x, predict(x)]),
         trainingMse: meanSquaredError(training, predict),
         testMse: meanSquaredError(test, predict),
+        gapMse: meanSquaredError(gapTargets, predict),
       });
     }
 
