@@ -36,6 +36,7 @@ button:disabled { opacity: .55; cursor: default; }
 :focus-visible { outline: 2px solid #175acc; outline-offset: 2px; }
 .plot-panel { padding-inline: clamp(12px, 2vw, 22px); }
 .panel-title { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+.plot-heading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 10px 0 3px; font-size: .875rem; color: #415069; }
 .legend > span::before { content: ""; display: inline-block; margin-right: 6px; width: 16px; vertical-align: middle; border-top: 3px solid #1162b6; }
 .legend .source-key::before { border-top: 2px dashed #657690; }

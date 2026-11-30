@@ -542,6 +542,8 @@ function renderResults() {
     byId('missing-count').textContent = `${total} measured · ${total - available} missing · ${available} available`;
   }
   byId('seed-display').textContent = measurement ? `Sample seed ${measurement.seed} · Generate data draws a new seed.` : 'Each draw uses a new random seed.';
+  byId('plot-seed').hidden = !measurement;
+  byId('plot-seed').textContent = measurement ? `Measurement seed ${measurement.seed}` : '';
   byId('train-key').hidden = byId('reveal').hidden = !activeSplit;
   byId('measured-key').hidden = !measurement || Boolean(activeSplit);
   byId('data-title').textContent = activeSplit ? 'Observations and fit' : missingData?.regions.length
