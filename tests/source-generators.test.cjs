@@ -118,15 +118,28 @@ test('all four historical trajectories follow the compiled C++ updates and inter
 test('measurement draws and gap scores share one fixed process realization', () => {
   for (const type of Object.keys(originalRuns)) {
     const source = sourcePreset(type);
-    const settings = { source, count: 40, missing: 'center', seed: 23, noise: 'none', scale: 0 };
-    const clean = model.measure(settings);
+    const settings = { source, count: 40, seed: 23, noise: 'none', scale: 0 };
+    const visible = recipe => model.applyMissingData(model.measure(recipe).observations, 'center');
+    const clean = visible(settings);
     const targets = model.gapReference(source, clean.regions);
     for (const [x, y] of [...clean.observations, ...targets]) assert.equal(y, sourceValue(x, source));
-    const noisy = model.measure({ ...settings, noise: 'gaussian', scale: 0.3 });
+    const noisy = visible({ ...settings, noise: 'gaussian', scale: 0.3 });
     assert.deepEqual(noisy.observations.map(p => p[0]), clean.observations.map(p => p[0]));
     assert.notDeepEqual(noisy.observations, clean.observations);
-    assert.notDeepEqual(model.measure({ ...settings, seed: 42 }).observations, clean.observations);
+    assert.notDeepEqual(visible({ ...settings, seed: 42 }).observations, clean.observations);
     assert.deepEqual(model.gapReference(source, noisy.regions), targets);
+  }
+});
+
+test('editing each physical or autoregressive parameter changes the seeded trajectory', () => {
+  for (const type of Object.keys(originalRuns)) {
+    const source = sourcePreset(type);
+    const original = sourcePoints(source);
+    for (const key of Object.keys(source).filter(key => !['type', 'intervals', 'seed'].includes(key))) {
+      const edited = { ...source, [key]: source[key] + 0.01 };
+      assert.notDeepEqual(sourcePoints(edited), original, type + ' ' + key);
+    }
+    assert.deepEqual(sourcePoints(source), original);
   }
 });
 

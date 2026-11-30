@@ -5,6 +5,10 @@ const byId = id => document.getElementById(id);
 const experiment = byId('experiment');
 const splitting = byId('splitting');
 const fitting = byId('fitting');
+const sourcePanel = byId('source-panel');
+const splitPanel = byId('split-panel');
+const missingPattern = byId('missing-pattern');
+const regionSizing = byId('region-sizing');
 const sourceStage = byId('source-stage');
 const experimentStage = byId('experiment-stage');
 const families = {
@@ -24,6 +28,7 @@ const testColor = '#a3490c';
 const fitColor = '#6040ae';
 const gapColor = '#08766b';
 let measurement;
+let missingData;
 let activeSplit;
 let pendingSettings = false;
 let pendingSplit = false;
@@ -43,7 +48,7 @@ let pendingRender = 0;
 function readSettings() {
   const data = new FormData(experiment);
   return {
-    source: acceptedSource, missing: data.get('missing'), noise: data.get('noise'),
+    source: acceptedSource, noise: data.get('noise'),
     count: Number(data.get('count')), scale: Number(data.get('scale')),
   };
 }
@@ -70,11 +75,14 @@ function setMessage(message, isError = false) {
 
 function updateStatus() {
   if (!measurement) {
-    setMessage('Choose missing regions and measurement noise, then generate data.');
+    setMessage('Choose the number of readings and the measurement noise, then generate data.');
     return;
   }
   if (!activeSplit) {
-    setMessage(`${measurement.observations.length} measurements · Choose a split and apply it before fitting.`);
+    const availableCount = missingData.observations.length;
+    const masked = measurement.observations.length - availableCount;
+    setMessage(`${measurement.observations.length} measured · ${masked} missing · ${availableCount} available`
+      + (availableCount < 2 ? '. Change the missing pattern to make more readings available.' : '. Choose a split before fitting.'));
     return;
   }
   const count = `${activeSplit.training.length} training · ${activeSplit.test.length} test`;
@@ -123,17 +131,33 @@ function updatePendingSettings() {
   pendingSettings = Boolean(measurement && (experiment.matches(':invalid')
     || Object.keys(settings).some(key => settings[key] !== measurement.settings[key])));
   byId('pending-settings').hidden = !pendingSettings;
-  byId('apply-split').disabled = pendingSettings;
+  const noise = experiment.elements.noise;
+  byId('measurement-summary').textContent = noise.selectedOptions[0].text + (pendingSettings ? ' · edited' : '');
   const region = splitting.elements.split.value === 'region';
+  const count = missingData?.observations.length ?? 0;
+  byId('apply-split').disabled = pendingSettings || count < (region ? 1 : 2);
   byId('fraction-field').hidden = splitting.elements.fraction.disabled = region;
   byId('region-fields').hidden = byId('region-fields').disabled = !region;
+  regionSizing.hidden = !region;
+  regionSizing.querySelector('button').disabled = pendingSettings || !count;
   const { from, to } = splitting.elements;
   to.setCustomValidity(region && from.valueAsNumber >= to.valueAsNumber ? 'To x must be greater than From x.' : '');
   pendingSplit = Boolean(activeSplit && (splitting.matches(':invalid')
     || JSON.stringify(readSplit()) !== JSON.stringify(activeSplit.settings)));
+  byId('split-summary').textContent = (region ? 'Region' : 'Random') + (pendingSplit ? ' · edited' : '');
   byId('split-draft').hidden = !pendingSplit;
   if (pendingSplit) byId('split-draft').textContent = `Showing ${splitLabel(activeSplit.settings)}. Apply split to use your edits.`;
-  byId('data-plot').classList.toggle('region-select', Boolean(measurement && region && !pendingSettings));
+  byId('data-plot').classList.toggle('region-select', Boolean(measurement && splitPanel.open && region && !pendingSettings));
+  if (region && missingData) {
+    let message = 'Enter two increasing x values within −1 and 1.';
+    if (splitting.matches(':valid')) {
+      const [left, right] = readSplit().band;
+      const selected = missingData.positions.reduce((sum, x) => sum + Number(x >= left && x <= right), 0);
+      const share = count ? format(100 * selected / count) + '%' : '—';
+      message = `${selected} of ${count} available readings (${share}) · ${format(50 * (right - left))}% of the x range`;
+    }
+    byId('region-share').textContent = message;
+  }
   updateFitControls();
 }
 
@@ -148,35 +172,54 @@ function clearFits() {
   runStatus = '';
 }
 
-function showExperiment() {
-  sourceStage.hidden = true;
-  experimentStage.hidden = false;
-  byId('accepted-name').textContent = sourceName(acceptedSource);
+function showWorkspace() {
+  const editing = sourcePanel.open || !acceptedSource;
+  sourceStage.hidden = !editing;
+  experimentStage.hidden = editing;
+  if (!editing) {
+    const option = byId('source-editor').elements.sourceType.querySelector(`option[value="${acceptedSource.type}"]`);
+    byId('source-summary').textContent = option.text;
+  }
+  updatePendingSettings();
   renderResults();
-  byId('accepted-heading').focus();
 }
 
 function acceptSource(source) {
   if (JSON.stringify(source) !== JSON.stringify(acceptedSource)) {
     acceptedSource = source;
     sourceCurve = model.sourcePoints(source);
-    measurement = activeSplit = undefined;
+    measurement = missingData = activeSplit = undefined;
+    missingPattern.value = 'none';
     splitTrials.clear();
     distinctTrainingX = 0;
     clearFits();
     generationError('');
   }
-  updatePendingSettings();
-  showExperiment();
+  byId('measurement-panel').hidden = false;
+  byId('measurement-panel').open = true;
+  showWorkspace();
+  byId('measurement-panel').querySelector('summary').focus();
 }
 
 const sourceEditor = createSourceEditor(model, acceptSource);
 function editSource() {
-  experimentStage.hidden = true;
-  sourceStage.hidden = false;
   byId('cancel-source').hidden = !acceptedSource;
   byId('open-example').hidden = Boolean(acceptedSource);
-  sourceEditor.open(acceptedSource || model.sourcePreset('sine'), Boolean(measurement));
+  sourceEditor.syncExperiment(acceptedSource, Boolean(measurement));
+  showWorkspace();
+}
+
+function applyMissingPattern() {
+  const selection = model.applyMissingData(measurement.observations, missingPattern.value);
+  missingData = { ...selection, positions: selection.observations.map(([x]) => x).sort((a, b) => a - b),
+    gapTargets: model.gapReference(acceptedSource, selection.regions) };
+  activeSplit = undefined;
+  splitTrials.clear();
+  distinctTrainingX = 0;
+  clearFits();
+  byId('model-panel').open = false;
+  updatePendingSettings();
+  renderResults();
 }
 
 function generate(seed = model.freshSeed(usedSeeds)) {
@@ -191,26 +234,24 @@ function generate(seed = model.freshSeed(usedSeeds)) {
     return false;
   }
   usedSeeds.add(seed);
-  measurement = { ...next, settings, seed, gapTargets: model.gapReference(acceptedSource, next.regions) };
-  activeSplit = undefined;
-  splitTrials.clear();
-  distinctTrainingX = 0;
-  const { missing, noise } = experiment.elements;
+  measurement = { ...next, settings, seed };
+  missingPattern.value = 'none';
+  const { noise } = experiment.elements;
   const noiseLabel = settings.noise === 'none' ? 'no y noise'
     : `${noise.selectedOptions[0].text} y noise (${byId('scale-label').textContent} ${settings.scale})`;
   byId('pending-settings').textContent = `The displayed sample uses seed ${seed}, ${settings.count} observations, `
-    + `${noiseLabel} and missing data set to “${missing.selectedOptions[0].text}”. Generate data to apply your edits.`;
-  clearFits();
-  updatePendingSettings();
-  renderResults();
+    + `${noiseLabel}. Generate data to apply your edits.`;
+  applyMissingPattern();
+  byId('missing-panel').open = true;
+  byId('missing-panel').querySelector('summary').focus();
   return true;
 }
 
 function applySplit() {
-  if (!measurement || pendingSettings || !splitting.reportValidity()) return false;
+  if (!missingData || byId('apply-split').disabled || !splitting.reportValidity()) return false;
   if (activeSplit && !pendingSplit) return true;
   const settings = readSplit();
-  const parts = model.splitObservations(measurement.observations, { ...settings, seed: measurement.seed });
+  const parts = model.splitObservations(missingData.observations, { ...settings, seed: measurement.seed });
   activeSplit = { ...parts, settings, distance: model.medianTrainingDistance(parts.training, parts.test) };
   distinctTrainingX = new Set(parts.training.map(([x]) => x)).size;
   updateSplineLimit();
@@ -292,7 +333,7 @@ function fit(level, sweep) {
     if (worker !== currentWorker) return;
     showFitError(event.message || 'The browser could not start the calculation worker.');
   };
-  currentWorker.postMessage({ training: activeSplit.training, test: activeSplit.test, gapTargets: measurement.gapTargets,
+  currentWorker.postMessage({ training: activeSplit.training, test: activeSplit.test, gapTargets: missingData.gapTargets,
     levels, family, period });
   updateFitControls();
 }
@@ -306,8 +347,8 @@ function showFitError(message) {
 
 function drawData() {
   if (experimentStage.hidden || !acceptedSource) return;
-  const regions = measurement?.regions ?? model.missingRegions(experiment.elements.missing.value);
-  const sample = activeSplit && !revealed ? activeSplit.training : measurement?.observations || [];
+  const regions = missingData?.regions ?? [];
+  const sample = activeSplit && !revealed ? activeSplit.training : missingData?.observations || [];
   const fit = results.find(result => result.level === selectedLevel);
   const visibleSource = measurement && !gapsRevealed && regions.length
     ? sourceCurve.filter(([x]) => !regions.some(([from, to]) => x >= from && x <= to)) : sourceCurve;
@@ -323,7 +364,7 @@ function drawData() {
     context.fillStyle = 'rgba(238, 158, 66, 0.18)';
     context.fillRect(x(from), area.top, x(to) - x(from), area.bottom - area.top);
   }
-  const draft = measurement && splitting.elements.split.value === 'region' && !pendingSettings
+  const draft = measurement && splitPanel.open && splitting.elements.split.value === 'region' && !pendingSettings
     && (!activeSplit || pendingSplit) && splitting.matches(':valid');
   if (draft) {
     const [from, to] = readSplit().band;
@@ -339,7 +380,7 @@ function drawData() {
   gapInfo.hidden = !regions.length;
   if (regions.length) {
     const bands = regions.map(([from, to]) => `[${format(from)}, ${format(to)}]`).join(', ');
-    gapInfo.textContent = `Unsampled intervals cover 25% of x. ${bands}.`
+    gapInfo.textContent = `Masked intervals cover 25% of x. ${bands}.`
       + (gapsRevealed ? ' Recovery error compares the fit with the clean source at 600 positions in these gaps.' : '');
   }
   let start = -1;
@@ -358,7 +399,7 @@ function drawData() {
       for (const [value] of activeSplit.test) context.fillRect(x(value) - 0.6, area.bottom - 6, 1.2, 6);
     }
   } else if (measurement) {
-    dots(graph, measurement.observations, '#485b71');
+    dots(graph, missingData.observations, '#485b71');
   }
 }
 
@@ -491,12 +532,20 @@ function selectLevel(level) {
 }
 
 function renderResults() {
-  splitting.hidden = !measurement;
-  fitting.hidden = byId('error-panel').hidden = !activeSplit;
+  byId('measurement-panel').hidden = !acceptedSource;
+  byId('missing-panel').hidden = splitPanel.hidden = !measurement;
+  byId('model-panel').hidden = byId('error-panel').hidden = !activeSplit;
+  byId('model-summary').textContent = fitting.elements.family.selectedOptions[0].text;
+  byId('missing-summary').textContent = missingPattern.selectedOptions[0].text;
+  if (measurement) {
+    const total = measurement.observations.length, available = missingData.observations.length;
+    byId('missing-count').textContent = `${total} measured · ${total - available} missing · ${available} available`;
+  }
   byId('seed-display').textContent = measurement ? `Sample seed ${measurement.seed} · Generate data draws a new seed.` : 'Each draw uses a new random seed.';
   byId('train-key').hidden = byId('reveal').hidden = !activeSplit;
   byId('measured-key').hidden = !measurement || Boolean(activeSplit);
-  byId('data-title').textContent = activeSplit ? 'Observations and fit' : measurement ? 'Measured observations' : 'Source curve';
+  byId('data-title').textContent = activeSplit ? 'Observations and fit' : missingData?.regions.length
+    ? 'Available observations' : measurement ? 'Measured observations' : 'Source curve';
   const splitNotice = byId('split-problem');
   splitNotice.hidden = !activeSplit || Boolean(activeSplit.training.length && activeSplit.test.length);
   if (!splitNotice.hidden) splitNotice.textContent = activeSplit.training.length
@@ -505,7 +554,7 @@ function renderResults() {
   byId('band-key').hidden = !activeSplit?.band;
   byId('rug-key').hidden = !activeSplit?.test.length || revealed;
   byId('reveal').disabled = !activeSplit;
-  byId('reveal-gaps').hidden = !measurement?.regions.length;
+  byId('reveal-gaps').hidden = !missingData?.regions.length;
   byId('reveal-gaps').setAttribute('aria-pressed', String(gapsRevealed));
   byId('reveal-gaps').textContent = gapsRevealed ? 'Hide source in gaps' : 'Reveal source in gaps';
   byId('gap-source-key').hidden = byId('gap-line').hidden = byId('gap-column').hidden = byId('family-gap-column').hidden = !gapsRevealed;
@@ -559,11 +608,24 @@ experiment.elements.noise.addEventListener('change', event => {
   byId('scale-label').textContent = labels[kind];
   experiment.elements.scale.disabled = kind === 'none';
 });
+missingPattern.addEventListener('change', applyMissingPattern);
+regionSizing.addEventListener('submit', event => {
+  event.preventDefault();
+  if (!missingData?.observations.length || pendingSettings) return;
+  const current = splitting.matches(':valid') ? readSplit().band : [-1, 1];
+  const { percentage, basis } = regionSizing.elements;
+  const band = model.bandForPercentage(missingData.positions, current, percentage.valueAsNumber, basis.value);
+  [splitting.elements.from.value, splitting.elements.to.value] = band;
+  settingsEdited();
+});
 splitting.addEventListener('input', settingsEdited);
 splitting.addEventListener('change', settingsEdited);
 splitting.addEventListener('submit', event => {
   event.preventDefault();
-  applySplit();
+  if (applySplit() && activeSplit.training.length) {
+    byId('model-panel').open = true;
+    byId('model-panel').querySelector('summary').focus();
+  }
 });
 
 const dataPlot = byId('data-plot');
@@ -650,13 +712,25 @@ new ResizeObserver(() => {
   drawErrors();
 }).observe(document.querySelector('.results'));
 
-byId('edit-source').addEventListener('click', () => {
-  editSource();
+sourcePanel.addEventListener('toggle', () => {
+  if (sourcePanel.open) editSource();
+  else showWorkspace();
+});
+splitPanel.addEventListener('toggle', () => { updatePendingSettings(); drawData(); });
+byId('cancel-source').addEventListener('click', () => {
+  sourceEditor.open(acceptedSource, Boolean(measurement));
+  sourcePanel.open = false;
+  showWorkspace();
   byId('source-heading').focus();
 });
-byId('cancel-source').addEventListener('click', showExperiment);
 byId('open-example').addEventListener('click', () => {
-  acceptSource(model.sourcePreset('sine'));
-  if (generate(23) && applySplit()) fit(fitting.elements.degree.valueAsNumber, true);
+  const source = model.sourcePreset('sine');
+  sourceEditor.open(source, false);
+  acceptSource(source);
+  if (generate(23) && applySplit()) {
+    byId('model-panel').open = true;
+    fit(fitting.elements.degree.valueAsNumber, true);
+  }
 });
+sourceEditor.open(model.sourcePreset('sine'), false);
 editSource();

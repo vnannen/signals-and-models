@@ -5,7 +5,7 @@ const seriesDefinitions = {
   pendulum: {
     name: 'Driven pendulum', intervals: 1000,
     description: 'The curve follows the pendulum angle. Each update advances time by 0.1. A random push changes the angular velocity.',
-    parameters: [['damping', 'Damping', 0.2], ['drive', 'Drive amplitude', 0.5], ['frequency', 'Drive angular frequency', 0.67]],
+    parameters: [['damping', 'Damping', 0.2, 0.05], ['drive', 'Drive amplitude', 0.5, 0.1], ['frequency', 'Drive angular frequency', 0.67, 0.01]],
   },
   thom: {
     name: 'Thom map', intervals: 80,
@@ -15,7 +15,7 @@ const seriesDefinitions = {
   lorenz: {
     name: 'Lorenz attractor', intervals: 1000,
     description: 'The graph follows the first of the three Lorenz coordinates over time. Each Euler update advances time by 0.01.',
-    parameters: [['sigma', 'σ (sigma)', 10], ['rho', 'ρ (rho)', 28], ['beta', 'β (beta)', 2.667]],
+    parameters: [['sigma', 'σ (sigma)', 10, 1], ['rho', 'ρ (rho)', 28, 1], ['beta', 'β (beta)', 2.667, 0.01]],
   },
   autoregression: {
     name: 'Autoregressive time series', intervals: 300,

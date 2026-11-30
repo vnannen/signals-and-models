@@ -55,16 +55,55 @@ function createSourceEditor(model, accept) {
   let activeSeries, preview, measuredSource;
   let curve = [];
 
-  function numberInput(label, value, min, max, step = 'any') {
+  function numberInput(label, value, min, max, step = 'any', increment = 0.1) {
     const input = document.createElement('input');
     input.type = 'number';
     input.step = step;
+    if (step === 'any') input.dataset.increment = increment;
     input.required = true;
     input.setAttribute('aria-label', label);
     if (min !== undefined) input.min = min;
     if (max !== undefined) input.max = max;
     input.value = value;
     return input;
+  }
+
+  // Native number arrows cannot step a field with step="any". Keep arbitrary
+  // typed decimals and give the visible arrows and arrow keys the same increment.
+  function nudge(input, direction) {
+    const value = Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : 0;
+    const change = Math.max(Number(input.dataset.increment), Math.abs(value) * Number.EPSILON);
+    const next = Number((value + direction * change).toPrecision(15));
+    input.value = Math.max(input.min === '' ? -Infinity : Number(input.min),
+      Math.min(input.max === '' ? Infinity : Number(input.max), next));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  function addSteppers(input) {
+    input.dataset.increment ||= '0.1';
+    const label = input.parentElement.closest('label');
+    let container = input.parentElement;
+    if (label) {
+      container = document.createElement('div');
+      label.replaceWith(container);
+      container.append(label);
+    }
+    container.classList.add('stepped-field');
+    input.classList.add('stepped-number');
+    const name = input.getAttribute('aria-label') || label.textContent.trim();
+    const controls = document.createElement('span');
+    controls.className = 'number-buttons';
+    for (const [direction, verb] of [[1, 'Increase'], [-1, 'Decrease']]) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.tabIndex = -1;
+      button.className = direction > 0 ? 'number-up' : 'number-down';
+      button.setAttribute('aria-label', verb + ' ' + name);
+      button.title = verb + ' by ' + input.dataset.increment;
+      button.addEventListener('click', () => nudge(input, direction));
+      controls.append(button);
+    }
+    container.append(controls);
   }
 
   function tableRow(table) {
@@ -81,7 +120,7 @@ function createSourceEditor(model, accept) {
     const prefix = 'Wave ' + waves.rows.length + ' ';
     row.insertCell().append(numberInput(prefix + 'frequency', frequency, 0, 100));
     row.insertCell().append(numberInput(prefix + 'amplitude', amplitude, -1e100, 1e100));
-    row.insertCell().append(numberInput(prefix + 'phase', phase));
+    row.insertCell().append(numberInput(prefix + 'phase', phase, undefined, undefined, 'any', 1));
   }
 
   function addCoefficient(value) {
@@ -91,17 +130,22 @@ function createSourceEditor(model, accept) {
   }
 
   function labelCoefficients() {
-    Array.from(coefficients.children).forEach((label, power) => {
+    Array.from(coefficients.querySelectorAll('label')).forEach((label, power) => {
       label.firstChild.textContent = termLabel(power, basis.value);
       const name = basis.value === 'chebyshev' ? 'Weight of T' + power : 'Coefficient of x to power ' + power;
       label.lastChild.setAttribute('aria-label', name);
+      const buttons = label.parentElement.querySelector('.number-buttons');
+      if (label.parentElement.classList.contains('stepped-field') && buttons) {
+        buttons.firstChild.setAttribute('aria-label', 'Increase ' + name);
+        buttons.lastChild.setAttribute('aria-label', 'Decrease ' + name);
+      }
     });
   }
 
   function addJump({ location, delta }) {
     const row = tableRow(jumps);
     const prefix = 'Jump ' + jumps.rows.length + ' ';
-    row.insertCell().append(numberInput(prefix + 'location', location, -1, 1));
+    row.insertCell().append(numberInput(prefix + 'location', location, -1, 1, 'any', 0.01));
     row.insertCell().append(numberInput(prefix + 'change', delta, -1e100, 1e100));
   }
 
@@ -120,7 +164,7 @@ function createSourceEditor(model, accept) {
     // Inactive rows retain unfinished edits if the student raises the count again.
     Array.from(container.children).forEach((row, i) => {
       row.hidden = i >= count;
-      for (const input of row.querySelectorAll('input')) input.disabled = row.hidden;
+      for (const control of row.querySelectorAll('input, button')) control.disabled = row.hidden;
     });
   }
 
@@ -176,14 +220,14 @@ function createSourceEditor(model, accept) {
     if (!type) return;
     const settings = seriesDrafts.get(type) || model.sourcePreset(type);
     const parameters = [
-      ['intervals', 'Time intervals', 1, 5000, '1'], ['processNoise', 'Process noise width', 0, 1e100],
-      ...seriesDefinitions[type].parameters.map(([key, label]) => [key, label, -1e100, 1e100]),
+      ['intervals', 'Time intervals', 1, 5000, '1'], ['processNoise', 'Process noise width', 0, 1e100, 'any', 0.05],
+      ...seriesDefinitions[type].parameters.map(([key, label, , increment]) => [key, label, -1e100, 1e100, 'any', increment ?? 0.05]),
     ];
     seriesFields.replaceChildren();
-    for (const [key, title, min, max, step] of parameters) {
+    for (const [key, title, min, max, step, increment] of parameters) {
       const label = document.createElement('label');
       label.textContent = title;
-      const input = numberInput(title, settings[key], min, max, step);
+      const input = numberInput(title, settings[key], min, max, step, increment);
       input.name = key;
       label.append(input);
       seriesFields.append(label);
@@ -239,6 +283,8 @@ function createSourceEditor(model, accept) {
     showFields('series-fields', !count);
     switchSeries(count ? undefined : type);
     if (count?.validity.valid) updateRows(type, count.valueAsNumber);
+    form.querySelectorAll('input[step="any"]:not(.stepped-number)').forEach(addSteppers);
+    get('source-summary').textContent = sourceType.selectedOptions[0].text;
     get('randomize-source').disabled = !count?.validity.valid;
     const invalid = form.querySelector('input:enabled:invalid:not([name="drawSeed"])');
     let message = '';
@@ -301,10 +347,19 @@ function createSourceEditor(model, accept) {
     refresh();
   });
   form.addEventListener('input', refresh);
+  form.addEventListener('keydown', event => {
+    if (!event.target.classList.contains('stepped-number') || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
+    event.preventDefault();
+    nudge(event.target, event.key === 'ArrowUp' ? 1 : -1);
+  });
   form.addEventListener('submit', event => {
     event.preventDefault();
     if (preview) accept(preview);
   });
   new ResizeObserver(draw).observe(canvas);
-  return { open };
+  function syncExperiment(source, hasMeasurements) {
+    measuredSource = hasMeasurements ? JSON.stringify(source) : undefined;
+    refresh();
+  }
+  return { open, syncExperiment };
 }

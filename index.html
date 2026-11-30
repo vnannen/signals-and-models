@@ -19,100 +19,79 @@
       <nav aria-label="Exercises"><a href="index.html" aria-current="page">Curve fitting</a><a href="forecast.html">Time-series forecasting</a></nav>
     </div>
   </header>
-  <main>
-  <div id="source-stage" class="frame workspace source-workspace">
-    <form id="source-editor" class="panel" aria-labelledby="source-heading" novalidate>
-      <h2 id="source-heading" tabindex="-1">Design a source</h2>
-      <label>Source family
-        <select name="sourceType">
-          <optgroup label="Curves"><option value="sine">Sine waves</option><option value="polynomial">Polynomial</option><option value="step">Step function</option></optgroup>
-          <optgroup label="Time series"><option value="pendulum">Driven pendulum</option><option value="thom">Thom map</option><option value="lorenz">Lorenz attractor</option><option value="autoregression">Autoregressive time series</option></optgroup>
-        </select>
-      </label>
-      <fieldset id="draw-fields">
-        <legend>Source complexity</legend>
-        <label>Number of frequencies<input type="number" name="waveCount" min="1" max="100" step="1" value="2" required></label>
-        <label hidden>Source degree<input type="number" name="sourceDegree" min="0" max="100" step="1" value="3" required disabled></label>
-        <label hidden>Number of jumps<input type="number" name="jumpCount" min="0" max="100" step="1" value="1" required disabled></label>
-        <div class="paired draw-controls">
-          <label>Source seed (optional)<input type="number" name="drawSeed" min="0" max="999999" step="1" placeholder="Random"></label>
-          <button type="button" id="randomize-source">Randomize parameters</button>
-        </div>
-        <p id="draw-status" class="field-hint" aria-live="polite"></p>
-      </fieldset>
-      <fieldset id="sine-fields">
-        <legend>Wave components</legend>
-        <p class="field-hint">Frequency is measured in cycles per unit of x. Phase is in degrees.</p>
-        <div class="source-table-wrap">
-          <table class="source-terms">
-            <thead><tr><th scope="col">Wave</th><th scope="col">Frequency</th><th scope="col">Amplitude</th><th scope="col">Phase (°)</th></tr></thead>
-            <tbody id="wave-terms"></tbody>
-          </table>
-        </div>
-      </fieldset>
-      <fieldset id="polynomial-fields" hidden disabled>
-        <legend>Polynomial coefficients</legend>
-        <label>Coefficient basis<select name="basis"><option value="powers">Powers of x</option><option value="chebyshev">Chebyshev polynomials</option></select></label>
-        <p id="basis-hint" class="field-hint"></p>
-        <div id="coefficient-terms" class="coefficient-terms"></div>
-      </fieldset>
-      <fieldset id="step-fields" hidden disabled>
-        <legend>Step heights and locations</legend>
-        <label>Starting level<input type="number" name="initial" min="-1e100" max="1e100" step="any" value="-0.65" required></label>
-        <p class="field-hint">At each location, add its signed change (Δ) to the current level.</p>
-        <div class="source-table-wrap">
-          <table class="source-terms"><thead><tr><th scope="col">Jump</th><th scope="col">Location (x)</th><th scope="col">Change (Δ)</th></tr></thead><tbody id="jump-terms"></tbody></table>
-        </div>
-      </fieldset>
-      <fieldset id="series-fields" hidden disabled>
-        <legend>Time series parameters</legend>
-        <div id="series-parameters" class="parameter-grid"></div>
-        <div class="paired draw-controls">
-          <label>Source seed<input name="seriesSeed" type="number" min="0" max="999999" step="1" required></label>
-          <button type="button" id="new-realization">New realization</button>
-        </div>
-        <p class="field-hint">A noise width of 0.5 draws each push uniformly from −0.25 to +0.25. The source seed fixes these pushes. Choose measurement noise in the next step.</p>
-        <details><summary>Output scale and offset</summary>
-          <div class="paired">
-            <label>Scale<input name="seriesScale" type="number" step="any" min="-1e100" max="1e100" required></label>
-            <label>Offset<input name="seriesOffset" type="number" step="any" min="-1e100" max="1e100" required></label>
-          </div>
-        </details>
-      </fieldset>
-      <p id="source-error" class="status error" role="status" hidden></p>
-      <p id="replace-source-note" class="field-hint" hidden>Using this edited source will clear the current measurements and fits.</p>
-      <div class="source-actions">
-        <button type="submit" id="use-source" class="primary">Use this source</button>
-        <button type="button" id="cancel-source" hidden>Keep current experiment</button>
-        <button type="button" id="open-example">Open worked example</button>
-      </div>
-    </form>
-    <section class="panel plot-panel source-preview" aria-labelledby="preview-title">
-      <div class="panel-title"><h2 id="preview-title">Source preview</h2><span class="source-name" id="preview-name"></span></div>
-      <p id="source-equation" class="source-equation"></p>
-      <p id="series-axis-note" class="field-hint" hidden>The x axis runs from the first update (−1) to the last (+1). Between updates, the viewer joins the values with straight lines.</p>
-      <canvas id="source-plot" role="img" aria-label="Clean source on the interval from minus one to one"></canvas>
-      <dl id="source-values" class="source-values">
-        <div><dt>f(−1)</dt><dd></dd></div><div><dt>f(0)</dt><dd></dd></div><div><dt>f(1)</dt><dd></dd></div>
-      </dl>
-    </section>
-  </div>
-  <div id="experiment-stage" class="frame workspace" hidden>
+  <main class="frame workspace curve-workspace">
     <aside aria-label="Experiment settings">
-      <section class="panel accepted-source">
-        <div class="panel-title"><h2 id="accepted-heading" tabindex="-1">Accepted source</h2><button type="button" id="edit-source">Edit source</button></div>
-        <p id="accepted-name" class="status"></p>
-      </section>
-      <section class="panel" aria-labelledby="measure-heading">
-        <h2 id="measure-heading">Generate measurements</h2>
-        <form id="experiment">
-          <label>Missing data
-            <select name="missing">
-              <option value="none">None</option><option value="edges">Both edges</option>
-              <option value="center">One large center gap</option><option value="three">Three smaller gaps</option>
-              <option value="ten">Ten very small gaps</option>
+      <details class="panel workflow-step" name="workflow" id="source-panel" open>
+        <summary id="source-heading"><strong>Source:</strong> <span id="source-summary">Sine waves</span></summary>
+        <form id="source-editor" aria-label="Design a source" novalidate>
+          <label>Source family
+            <select name="sourceType">
+              <optgroup label="Curves"><option value="sine">Sine waves</option><option value="polynomial">Polynomial</option><option value="step">Step function</option></optgroup>
+              <optgroup label="Time series"><option value="pendulum">Driven pendulum</option><option value="thom">Thom map</option><option value="lorenz">Lorenz attractor</option><option value="autoregression">Autoregressive time series</option></optgroup>
             </select>
           </label>
+          <fieldset id="draw-fields">
+            <legend>Source complexity</legend>
+            <label>Number of frequencies<input type="number" name="waveCount" min="1" max="100" step="1" value="2" required></label>
+            <label hidden>Source degree<input type="number" name="sourceDegree" min="0" max="100" step="1" value="3" required disabled></label>
+            <label hidden>Number of jumps<input type="number" name="jumpCount" min="0" max="100" step="1" value="1" required disabled></label>
+            <div class="paired draw-controls">
+              <label>Source seed (optional)<input type="number" name="drawSeed" min="0" max="999999" step="1" placeholder="Random"></label>
+              <button type="button" id="randomize-source">Randomize parameters</button>
+            </div>
+            <p id="draw-status" class="field-hint" aria-live="polite"></p>
+          </fieldset>
+          <fieldset id="sine-fields">
+            <legend>Wave components</legend>
+            <p class="field-hint">Frequency is measured in cycles per unit of x. Phase is in degrees.</p>
+            <div class="source-table-wrap">
+              <table class="source-terms">
+                <thead><tr><th scope="col">Wave</th><th scope="col">Frequency</th><th scope="col">Amplitude</th><th scope="col">Phase (°)</th></tr></thead>
+                <tbody id="wave-terms"></tbody>
+              </table>
+            </div>
+          </fieldset>
+          <fieldset id="polynomial-fields" hidden disabled>
+            <legend>Polynomial coefficients</legend>
+            <label>Coefficient basis<select name="basis"><option value="powers">Powers of x</option><option value="chebyshev">Chebyshev polynomials</option></select></label>
+            <p id="basis-hint" class="field-hint"></p>
+            <div id="coefficient-terms" class="coefficient-terms"></div>
+          </fieldset>
+          <fieldset id="step-fields" hidden disabled>
+            <legend>Step heights and locations</legend>
+            <label>Starting level<input type="number" name="initial" min="-1e100" max="1e100" step="any" value="-0.65" required></label>
+            <p class="field-hint">At each location, add its signed change (Δ) to the current level.</p>
+            <div class="source-table-wrap">
+              <table class="source-terms"><thead><tr><th scope="col">Jump</th><th scope="col">Location (x)</th><th scope="col">Change (Δ)</th></tr></thead><tbody id="jump-terms"></tbody></table>
+            </div>
+          </fieldset>
+          <fieldset id="series-fields" hidden disabled>
+            <legend>Time series parameters</legend>
+            <div id="series-parameters" class="parameter-grid"></div>
+            <div class="paired draw-controls">
+              <label>Source seed<input name="seriesSeed" type="number" min="0" max="999999" step="1" required></label>
+              <button type="button" id="new-realization">New realization</button>
+            </div>
+            <p class="field-hint">A noise width of 0.5 draws each push uniformly from −0.25 to +0.25. The source seed fixes these pushes. Choose measurement noise in the next step.</p>
+            <details><summary>Output scale and offset</summary>
+              <div class="paired">
+                <label>Scale<input name="seriesScale" type="number" step="any" min="-1e100" max="1e100" required></label>
+                <label>Offset<input name="seriesOffset" type="number" step="any" min="-1e100" max="1e100" required></label>
+              </div>
+            </details>
+          </fieldset>
+          <p id="source-error" class="status error" role="status" hidden></p>
+          <p id="replace-source-note" class="field-hint" hidden>Using this edited source will clear the current measurements and fits.</p>
+          <div class="source-actions">
+            <button type="submit" id="use-source" class="primary">Use this source</button>
+            <button type="button" id="cancel-source" hidden>Keep current experiment</button>
+            <button type="button" id="open-example">Open worked example</button>
+          </div>
+        </form>
+      </details>
+      <details class="panel workflow-step" name="workflow" id="measurement-panel" hidden>
+        <summary><strong>Measurements:</strong> <span id="measurement-summary">Gaussian</span></summary>
+        <form id="experiment" aria-label="Generate measurements">
           <div class="paired">
             <label>Y noise
               <select name="noise"><option value="gaussian">Gaussian</option><option value="uniform">Uniform</option><option value="exponential">Symmetric exponential</option><option value="cauchy">Cauchy</option><option value="none">None</option></select>
@@ -131,43 +110,76 @@
             <button type="submit">Generate with this seed</button>
           </form>
         </details>
-      </section>
-      <form id="splitting" class="panel" hidden>
-        <h2>Split the measurements</h2>
-        <label>Split method
-          <select name="split"><option value="random">Random split</option><option value="region">Select an x-region</option></select>
+      </details>
+      <details class="panel workflow-step" name="workflow" id="missing-panel" hidden>
+        <summary><strong>Missing data:</strong> <span id="missing-summary">None</span></summary>
+        <label>Missing pattern
+          <select id="missing-pattern">
+            <option value="none">None</option><option value="edges">Both edges</option>
+            <option value="center">One large center gap</option><option value="three">Three smaller gaps</option>
+            <option value="ten">Ten very small gaps</option>
+          </select>
         </label>
-        <label id="fraction-field">Test percentage<input name="fraction" type="number" min="1" max="99" value="30" required></label>
-        <fieldset id="region-fields" hidden disabled>
-          <legend>Test region</legend>
-          <p class="field-hint">Drag across the plot or enter the two ends of the interval.</p>
-          <div class="paired">
-            <label>From x<input name="from" type="number" min="-1" max="1" step="any" value="-0.25" required></label>
-            <label>To x<input name="to" type="number" min="-1" max="1" step="any" value="0.25" required></label>
+        <p id="missing-count" class="status" role="status"></p>
+        <p class="field-hint">Try another pattern on these same measurements. Choose None to restore every reading.</p>
+      </details>
+      <details class="panel workflow-step" name="workflow" id="split-panel" hidden>
+        <summary><strong>Split:</strong> <span id="split-summary">Random</span></summary>
+        <form id="splitting" aria-label="Split the measurements">
+          <label>Split method
+            <select name="split"><option value="random">Random split</option><option value="region">Select an x-region</option></select>
+          </label>
+          <label id="fraction-field">Test percentage<input name="fraction" type="number" min="1" max="99" value="30" required></label>
+          <fieldset id="region-fields" hidden disabled>
+            <legend>Test region</legend>
+            <p class="field-hint">Drag across the plot or enter the two ends of the interval.</p>
+            <div class="paired">
+              <label>From x<input name="from" type="number" min="-1" max="1" step="any" value="-0.25" required></label>
+              <label>To x<input name="to" type="number" min="-1" max="1" step="any" value="0.25" required></label>
+            </div>
+            <output id="region-share" class="region-share" aria-live="polite"></output>
+          </fieldset>
+        </form>
+        <form id="region-sizing" hidden aria-label="Size the test region">
+          <div class="paired target-share">
+            <label>Target (%)<input type="number" name="percentage" value="25" min="0.01" max="100" step="any" required></label>
+            <label>Share of<select name="basis"><option value="readings">Available readings</option><option value="width">X range</option></select></label>
           </div>
-        </fieldset>
-        <button id="apply-split" class="primary" type="submit">Apply split</button>
+          <button type="submit">Set region size</button>
+        </form>
+        <button form="splitting" id="apply-split" class="primary" type="submit">Apply split</button>
         <p id="split-draft" class="status pending" role="status" hidden></p>
         <p id="split-problem" class="status" role="status" hidden></p>
         <p id="split-lesson" class="field-hint">Try both splits on these same measurements. Where are the nearest training points for each test reading?</p>
-      </form>
-      <form id="fitting" class="panel">
-        <h2>Fit a model</h2>
-        <label>Model family
-          <select name="family"><option value="polynomial">Polynomial</option><option value="spline">Natural cubic spline</option><option value="trigonometric">Trigonometric regression</option><option value="tree">Regression tree</option></select>
-        </label>
-        <p id="spline-note" class="status" hidden>Boundary knots at the training extremes. Straight-line extrapolation beyond them.</p>
-        <label id="period-field" hidden>Period<input name="period" type="number" min="0.05" max="20" step="any" value="2" required disabled></label>
-        <label><span id="complexity-label">Degree</span><input name="degree" type="number" min="0" max="100" value="12" required></label>
-        <p id="spline-limit" class="status" hidden></p>
-        <div class="actions">
-          <button id="fit-single" class="primary" name="mode" value="single" type="submit">Fit degree</button>
-          <button id="fit-sweep" name="mode" value="sweep" type="submit">Fit 0 to degree</button>
-        </div>
-        <button id="stop" type="button" hidden>Cancel fit</button>
-      </form>
+      </details>
+      <details class="panel workflow-step" name="workflow" id="model-panel" hidden>
+        <summary><strong>Model:</strong> <span id="model-summary">Polynomial</span></summary>
+        <form id="fitting" aria-label="Fit a model">
+          <label>Model family
+            <select name="family"><option value="polynomial">Polynomial</option><option value="spline">Natural cubic spline</option><option value="trigonometric">Trigonometric regression</option><option value="tree">Regression tree</option></select>
+          </label>
+          <p id="spline-note" class="status" hidden>Boundary knots at the training extremes. Straight-line extrapolation beyond them.</p>
+          <label id="period-field" hidden>Period<input name="period" type="number" min="0.05" max="20" step="any" value="2" required disabled></label>
+          <label><span id="complexity-label">Degree</span><input name="degree" type="number" min="0" max="100" value="12" required></label>
+          <p id="spline-limit" class="status" hidden></p>
+          <div class="actions">
+            <button id="fit-single" class="primary" name="mode" value="single" type="submit">Fit degree</button>
+            <button id="fit-sweep" name="mode" value="sweep" type="submit">Fit 0 to degree</button>
+          </div>
+          <button id="stop" type="button" hidden>Cancel fit</button>
+        </form>
+      </details>
     </aside>
-    <section class="results" aria-label="Experiment results">
+    <section id="source-stage" class="panel plot-panel source-preview" aria-labelledby="preview-title">
+      <div class="panel-title"><h2 id="preview-title">Source preview</h2><span class="source-name" id="preview-name"></span></div>
+      <p id="source-equation" class="source-equation"></p>
+      <p id="series-axis-note" class="field-hint" hidden>The x axis runs from the first update (−1) to the last (+1). Between updates, the viewer joins the values with straight lines.</p>
+      <canvas id="source-plot" role="img" aria-label="Clean source on the interval from minus one to one"></canvas>
+      <dl id="source-values" class="source-values">
+        <div><dt>f(−1)</dt><dd></dd></div><div><dt>f(0)</dt><dd></dd></div><div><dt>f(1)</dt><dd></dd></div>
+      </dl>
+    </section>
+    <section id="experiment-stage" class="results" aria-label="Experiment results" hidden>
       <section class="panel plot-panel">
         <div class="panel-title">
           <h2 id="data-title">Observations and fit</h2>
@@ -177,7 +189,7 @@
           </div>
         </div>
         <div class="legend" aria-label="Plot legend">
-          <span class="source-key">Source</span><span class="measured-key" id="measured-key" hidden>Measured</span><span class="train-key" id="train-key" hidden>Training</span><span class="fit-key">Fit <span id="fit-degree"></span></span><span class="test-key" id="test-key" hidden>Test</span><span class="rug-key" id="rug-key" hidden>Test x positions</span><span class="band-key" id="band-key" hidden>Test region</span><span class="draft-key" id="draft-key" hidden>Proposed test region</span><span class="gap-key" id="gap-key" hidden>No measurements</span><span class="gap-source-key" id="gap-source-key" hidden>Source in gaps</span>
+          <span class="source-key">Source</span><span class="measured-key" id="measured-key" hidden>Measured</span><span class="train-key" id="train-key" hidden>Training</span><span class="fit-key">Fit <span id="fit-degree"></span></span><span class="test-key" id="test-key" hidden>Test</span><span class="rug-key" id="rug-key" hidden>Test x positions</span><span class="band-key" id="band-key" hidden>Test region</span><span class="draft-key" id="draft-key" hidden>Proposed test region</span><span class="gap-key" id="gap-key" hidden>Masked interval</span><span class="gap-source-key" id="gap-source-key" hidden>Source in gaps</span>
         </div>
         <canvas id="data-plot" role="img" aria-label="Source curve, observations and fitted model"></canvas>
         <p id="message" class="status" role="status"></p>
@@ -224,7 +236,6 @@
         </div>
       </section>
     </section>
-  </div>
   </main>
 </body>
 </html>

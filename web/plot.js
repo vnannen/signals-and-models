@@ -92,8 +92,8 @@ function linearTicks(min, max) {
 
 function sourcePlot(canvas, curve, observations = []) {
   const values = [...curve, ...observations].map(point => point[1]).filter(Number.isFinite);
-  const min = Math.min(...values);
-  const max = Math.max(...values);
+  const min = values.length ? Math.min(...values) : 0;
+  const max = values.length ? Math.max(...values) : 0;
   const magnitude = Math.max(Math.abs(min), Math.abs(max));
   const padding = max === min ? magnitude * 0.05
     : Math.max((max - min) * 0.025, magnitude * (Number.EPSILON * 16));
