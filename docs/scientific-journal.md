@@ -2,6 +2,10 @@
 
 Record what an experiment shows about the data or the model. Give the inputs, observation, interpretation and limits. Follow-up investigations belong in the [technical roadmap](technical-roadmap.md). Decisions about the application belong in the [project journal](project-journal.md).
 
+## 30 November 2026 — What is 25% of a sample with a gap?
+
+On the 300-reading pendulum draw, removing the center quarter of the x range masked 71 readings. Choosing that same quarter as the test band held out 0 of the 229 available readings. Sizing the band to a quarter of the available readings held out 57 and required 44.85% of x near the same midpoint. The width describes a physical interval. The test percentage counts the observed locations still available inside it. The two percentages depend differently on the mask and the realized sampling positions. [Seeded trial](validation/viewer-iterations.md#apply-different-gaps-to-one-measurement-draw)
+
 ## 30 November 2026 — Measuring a single Lorenz trajectory
 
 A degree-seven polynomial fitted to 210 readings of the Lorenz source gave MSE 10.63 on 90 held-out readings and 23.66 against the realized trajectory inside three unmeasured intervals. The random split samples the observed part of the domain. The gap score samples different positions and uses the trajectory before measurement error. Both the positions and the kind of target change between the scores, so the difference alone cannot establish the effect of measurement noise. Repeating the measurement preserves the path selected by source seed 23. [Settings and results](validation/viewer-iterations.md#recreate-a-source-and-measure-its-trajectory)

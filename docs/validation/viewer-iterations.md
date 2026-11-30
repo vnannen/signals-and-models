@@ -2,6 +2,29 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Apply different gaps to one measurement draw
+
+**30 November 2026.** Codex tested the curve-fitting page in Google Chrome over localhost. The final walkthrough, screenshot, 31 automated checks and exact Python exercise used a clean Git export of `081ca4cfe0f604da5cfceb222d87b614404a047a`. Earlier trials in this log used the revisions named in their entries. In particular, their gap recipes drew replacement points until they reached the requested count.
+
+1. Select **Driven pendulum** with source seed **23** and 1,000 intervals. Increase damping from **0.2** to **0.25**. Increase drive amplitude from **0.5** to **0.6** with the up-arrow key and drive angular frequency from **0.67** to **0.68**. Each edit changed the preview. The final values at −1, 0 and 1 were **−0.01126**, **2.825** and **−8.43**. The editor also accepted the typed frequency 0.6812345.
+2. With the frequency at **0.68**, choose **Use this source**. In **Measurements**, select **Cauchy**, scale **0.2**, and **300** observations. Generate with measurement seed **23**. The full draw is now available. Select each missing pattern on this same draw.
+
+| Missing pattern | Missing readings | Available readings |
+| --- | ---: | ---: |
+| None | 0 | 300 |
+| Both edges | 72 | 228 |
+| One large center gap | 71 | 229 |
+| Three smaller gaps | 86 | 214 |
+| Ten very small gaps | 67 | 233 |
+
+3. Choose the **center gap**, then open **Split** and select **Select an x-region**. The initial interval [−0.25, 0.25] covers **25% of x** and contains **0 of 229 available readings**. Dragging or editing either endpoint updates both percentages before applying the split. Applying the initial band explains the empty test set beside the plot.
+4. With the band initially centered, choose a target of **25%** of **Available readings** and click **Set region size**. The band contains **57 of 229** (24.89%) and covers **44.85%** of x. Change the target to **35%** and resize. The endpoints become **−0.537619** and **0.532786**, with **80 of 229** readings (34.93%) across **53.52%** of x. Sizing to **35% of X range** around this midpoint instead includes **26 of 229** (11.35%).
+5. Apply the **35% of available readings** split and fit a polynomial of degree **5**. Reveal both scores. There are **149 training** and **80 test** readings. Chrome displays MSE **23.34** for training, **2.705** for test and **11.29** against the clean source in the masked center. The 71 masked responses belong to neither partition.
+
+![Five foldable stages, the seed of the complete draw, the live size of a regional holdout and its fitted curve.](measure-mask-split.jpg)
+
+Folding the split or source section preserved the scores. Discarding an edited pendulum returned to the fitted experiment. Choosing **None** restored all 300 readings and cleared the old split and scores. The automated checks also compare the coordinates, noisy values and order of each restored point. The separate worked example retained its degree-12 test MSE of 0.216. A student pilot is still open. [Mask and percentage checks](../../tests/missing-data.test.cjs) · [Generator parameter checks](../../tests/source-generators.test.cjs)
+
 ## Recreate a source and measure its trajectory
 
 **30 November 2026.** Codex tested `index.html` in Google Chrome over localhost from a clean Git export of `a4ab5cc0b0008e6fc4c546b0a8b96cd4c9da2f55`. The two checks were to reproduce a source of chosen complexity and to take fresh measurements of a historical time series while preserving the original trajectory.

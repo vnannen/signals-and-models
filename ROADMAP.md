@@ -1,14 +1,18 @@
 # Restoration roadmap
 
+## Compare missing-data patterns on one measurement draw
+
+The workflow is **Source → Measurements → Missing data → Split → Model**. Students can apply and remove several masks on the same noisy observations. Regional splits report the fraction of available readings and the fraction of the x range as the endpoints move. Both quantities can be used to size a test region. [300-reading classroom example](docs/validation/viewer-iterations.md#apply-different-gaps-to-one-measurement-draw)
+
+**Next milestone.** Add straight-line interpolation between neighboring training readings. For an interior gap, let students inspect the two observations used, the predicted value and one residual at a held-out reading. Specify how the baseline handles an edge without a neighbor on both sides. A later selection exercise will reserve independent final readings before students compare candidate models.
+
 ## Source generators from the thesis viewer
 
 Students can draw several polynomials of the same degree, several sums with the same number of frequencies, or several staircases with the same number of jumps. Every parameter is editable. The source menu also offers the driven pendulum, Thom map, Lorenz attractor and five-lag autoregression from the original C++. Each produces a trajectory that can be measured repeatedly. [Seeded examples and browser trial](docs/validation/viewer-iterations.md#recreate-a-source-and-measure-its-trajectory)
 
-**Next milestone.** Add straight-line interpolation between neighboring training readings. For an interior gap, let students inspect the two observations used, the predicted value and one residual at a held-out reading. Specify how the baseline handles an edge without a neighbor on both sides. A later selection exercise will reserve independent final readings before students compare candidate models.
-
 ## Missing regions and split comparison milestone
 
-Students now generate measurements, apply a random or regional split to that sample, then fit a model. Each new draw displays a fresh short seed. The four gap patterns leave the same fraction of x unmeasured. The two reveals answer different questions about held-out readings and recovery of the simulated source in those gaps. [Reproduce the two-split experiment](docs/validation/viewer-iterations.md#measure-once-and-try-both-splits)
+This earlier milestone introduced separate measurement and splitting actions, a fresh seed for every draw and independent test and source reveals. At that revision the generator skipped gaps while drawing points. [Historical two-split experiment](docs/validation/viewer-iterations.md#measure-once-and-try-both-splits)
 
 ## Source design and preview milestone
 
@@ -24,8 +28,8 @@ Use the playbooks to record changes between checkpoints and review the evidence 
 
 After feature engineering and the introduction to missing values in pandas, students will first reconstruct missing readings inside an observed range. Forecasting beyond the observed range comes later.
 
-1. **Measure the accepted source.** The current exercise offers full coverage, missing edges, a large center gap, three smaller gaps and ten very small gaps. The seed can reproduce all observed positions and noisy responses. Future location-error experiments need separate true and recorded x positions.
-2. **Hold out readings after measurement.** The current exercise supports random and user-selected x regions. Students can change the split on the same measurements, compare both versions of a fit and reveal clean-source recovery inside real gaps. A test region that falls wholly inside a gap permits a training fit and displays “No readings to score” for measured test error.
+1. **Measure the accepted source and apply a mask.** A seed reproduces the complete draw. The same readings can be masked at the edges, in the center or across several intervals. Future location-error experiments need separate true and recorded x positions.
+2. **Hold out available readings.** Students can change the split for the same masked sample, compare both versions of a fit and reveal clean-source recovery inside the gaps. A test region wholly inside a gap permits a training fit and displays “No readings to score” for measured test error.
 3. **Fit and choose a model.** For an interior gap, start with straight-line interpolation between the nearest visible observations on either side. Include the training mean as a baseline. Fit one candidate or sweep a family's complexity using the same training and validation observations throughout. Plot both errors. Let the instructor hide the source during fitting. Students can use the validation results to revise their choice, then commit to one model before the final reveal.
 4. **Evaluate the chosen model.** For prediction of missing readings, compare it with untouched noisy measurements in the target region, reserved in advance or drawn independently from the same source. For recovery of the simulated curve, compare it with the clean source on a fixed, evenly spaced grid throughout that region, including unsampled locations. Label the two mean squared errors separately. Let students inspect one prediction, its target and its signed residual. On real data, an instructor can mask known readings to evaluate a reconstruction.
 
