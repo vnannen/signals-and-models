@@ -1,10 +1,14 @@
 # Restoration roadmap
 
+## Source generators from the thesis viewer
+
+Students can draw several polynomials of the same degree, several sums with the same number of frequencies, or several staircases with the same number of jumps. Every parameter is editable. The source menu also offers the driven pendulum, Thom map, Lorenz attractor and five-lag autoregression from the original C++. Each produces a trajectory that can be measured repeatedly. [Seeded examples and browser trial](docs/validation/viewer-iterations.md#recreate-a-source-and-measure-its-trajectory)
+
+**Next milestone.** Add straight-line interpolation between neighboring training readings. For an interior gap, let students inspect the two observations used, the predicted value and one residual at a held-out reading. Specify how the baseline handles an edge without a neighbor on both sides. A later selection exercise will reserve independent final readings before students compare candidate models.
+
 ## Missing regions and split comparison milestone
 
 Students now generate measurements, apply a random or regional split to that sample, then fit a model. Each new draw displays a fresh short seed. The four gap patterns leave the same fraction of x unmeasured. The two reveals answer different questions about held-out readings and recovery of the simulated source in those gaps. [Reproduce the two-split experiment](docs/validation/viewer-iterations.md#measure-once-and-try-both-splits)
-
-**Next milestone.** Add straight-line interpolation between neighboring training readings. For an interior gap, let students inspect the two observations used, the predicted value and one residual at a held-out reading. Specify how the baseline handles an edge without a neighbor on both sides. A later selection exercise will reserve independent final readings before students compare candidate models.
 
 ## Source design and preview milestone
 

@@ -2,6 +2,35 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Recreate a source and measure its trajectory
+
+**30 November 2026.** Codex tested `index.html` in Google Chrome over localhost from a clean Git export of `a4ab5cc0b0008e6fc4c546b0a8b96cd4c9da2f55`. The two checks were to reproduce a source of chosen complexity and to take fresh measurements of a historical time series while preserving the original trajectory.
+
+1. Select **Polynomial**, set the degree to **7**, enter **23** in **Source seed (optional)** and click **Randomize parameters**. Chrome showed **0.2636**, **−0.9619** and **0.1799** at x = −1, 0 and 1. Drawing again with that seed gave the same values. Clearing the seed and drawing twice gave two different seeds. Every Chebyshev weight was editable.
+2. With the same seed, draw **4** sine frequencies. The preview gave **0.1039**, **0.05674** and **0.2736**. Draw a step function with **6** jumps. The second jump was **+0.18966** at x = −0.43479 and the fourth was **+1.31461** at x = 0.23456. Making two jump locations identical displayed an explanation. Replaying the seed restored the six-jump source.
+
+![A random polynomial of degree seven, its eight weights, source seed and three preview values.](random-polynomial.jpg)
+
+3. Select **Lorenz attractor** and leave the default source seed **23**, **1,000** time intervals and process noise width **0.5**. Accept the source. Select **Three smaller gaps**, **300** observations and Gaussian measurement noise with standard deviation **0.2**. Under **Use a specific seed**, enter **17** and generate. Apply the **30% random split**, fit **polynomial degree 7** and use both reveals.
+4. Chrome showed **210 training** and **90 test** observations. The mean squared errors were **14.19** for training responses, **10.63** for held-out responses and **23.66** against the clean trajectory at 600 positions in the gaps. Reaccepting the same source preserved the scores. Generating new measurements cleared the split and gave another measurement seed. Reopening the source still gave **−0.04966**, **5.185** and **6.957**.
+
+![The original Lorenz settings and first coordinate over normalized time, before measurement noise or missing intervals are applied.](lorenz-source.jpg)
+
+### Historical numerical comparison
+
+We compiled the original `xml_list`, `init` and `next` methods for the four series, supplied their default parameters and the same sequence of uniform draws used by the browser, and applied the two corrected Thom initial-state assignments. We compared the first three outputs, midpoint and last output with an absolute tolerance of 10⁻⁸. Using the same innovations makes the comparison independent of the platform's implementation of C `rand()`. Chrome displayed these rounded values with source seed 23.
+
+| Source | Time intervals | First value | Middle value | Last value |
+| --- | ---: | ---: | ---: | ---: |
+| Driven pendulum | 1,000 | −0.01126 | −3.465 | −4.701 |
+| Thom map | 80 | 3.054 | 5.92 | 9.79 |
+| Lorenz attractor | 1,000 | −0.04966 | 5.185 | 6.957 |
+| Autoregressive time series | 300 | −0.03736 | 0.7396 | −2.491 |
+
+**New realization** changed the pendulum curve. Re-entering its original seed reproduced the preview. An AR first-lag weight of 10 at the default length produced an inline message about growth and disabled acceptance. Discarding that draft returned to the existing Lorenz sample. The separate forecasting page opened with its usual 100 training steps and 15 test steps.
+
+All 28 automated checks and the exact Python reference passed from the clean export. The checks include degree 100, zero-jump sources, all five autoregressive lags, interpolation between emitted values, repeatable gap targets and independence of source and measurement noise. This was a browser rehearsal. A student pilot remains open. [Source tests and C++ reference values](../../tests/source-generators.test.cjs) · [Historical equations](../architecture.md#historical-time-series)
+
 ## Measure once and try both splits
 
 **30 November 2026.** Codex opened `index.html` in Google Chrome over localhost from a clean Git export of `252965ec42f53f4adf551afd81013767dbc9799d`. The exercise tests what a random split of a dense sample tells students about predicting in a whole interval. The unit of observation is one reading (x, y).

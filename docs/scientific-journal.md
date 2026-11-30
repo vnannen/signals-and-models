@@ -2,6 +2,10 @@
 
 Record what an experiment shows about the data or the model. Give the inputs, observation, interpretation and limits. Follow-up investigations belong in the [technical roadmap](technical-roadmap.md). Decisions about the application belong in the [project journal](project-journal.md).
 
+## 30 November 2026 — Measuring a single Lorenz trajectory
+
+A degree-seven polynomial fitted to 210 readings of the Lorenz source gave MSE 10.63 on 90 held-out readings and 23.66 against the realized trajectory inside three unmeasured intervals. The random split samples the observed part of the domain. The gap score samples different positions and uses the trajectory before measurement error. Both the positions and the kind of target change between the scores, so the difference alone cannot establish the effect of measurement noise. Repeating the measurement preserves the path selected by source seed 23. [Settings and results](validation/viewer-iterations.md#recreate-a-source-and-measure-its-trajectory)
+
 ## 30 November 2026 — What is the error of the true source?
 
 **Question.** If a model reproduced the source exactly, what would its score be on the default 24 held-out observations?
