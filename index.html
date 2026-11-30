@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Statistical Data Viewer</title>
   <link rel="stylesheet" href="web/style.css">
+  <script defer src="web/sources.js"></script>
   <script defer src="web/model.js"></script>
   <script defer src="web/curve-models.js"></script>
   <script defer src="web/plot.js"></script>
@@ -20,14 +21,27 @@
   </header>
   <main>
   <div id="source-stage" class="frame workspace source-workspace">
-    <form id="source-editor" class="panel" aria-labelledby="source-heading">
+    <form id="source-editor" class="panel" aria-labelledby="source-heading" novalidate>
       <h2 id="source-heading" tabindex="-1">Design a source</h2>
       <label>Source family
-        <select name="sourceType"><option value="sine">Sine waves</option><option value="polynomial">Polynomial</option><option value="step">Step function</option></select>
+        <select name="sourceType">
+          <optgroup label="Curves"><option value="sine">Sine waves</option><option value="polynomial">Polynomial</option><option value="step">Step function</option></optgroup>
+          <optgroup label="Time series"><option value="pendulum">Driven pendulum</option><option value="thom">Thom map</option><option value="lorenz">Lorenz attractor</option><option value="autoregression">Autoregressive time series</option></optgroup>
+        </select>
       </label>
+      <fieldset id="draw-fields">
+        <legend>Source complexity</legend>
+        <label>Number of frequencies<input type="number" name="waveCount" min="1" max="100" step="1" value="2" required></label>
+        <label hidden>Source degree<input type="number" name="sourceDegree" min="0" max="100" step="1" value="3" required disabled></label>
+        <label hidden>Number of jumps<input type="number" name="jumpCount" min="0" max="100" step="1" value="1" required disabled></label>
+        <div class="paired draw-controls">
+          <label>Source seed (optional)<input type="number" name="drawSeed" min="0" max="999999" step="1" placeholder="Random"></label>
+          <button type="button" id="randomize-source">Randomize parameters</button>
+        </div>
+        <p id="draw-status" class="field-hint" aria-live="polite"></p>
+      </fieldset>
       <fieldset id="sine-fields">
         <legend>Wave components</legend>
-        <label>Number of frequencies<input type="number" name="waveCount" min="1" max="100" step="1" value="2" required></label>
         <p class="field-hint">Frequency is measured in cycles per unit of x. Phase is in degrees.</p>
         <div class="source-table-wrap">
           <table class="source-terms">
@@ -38,8 +52,32 @@
       </fieldset>
       <fieldset id="polynomial-fields" hidden disabled>
         <legend>Polynomial coefficients</legend>
-        <label>Source degree<input type="number" name="sourceDegree" min="0" max="100" step="1" value="3" required></label>
+        <label>Coefficient basis<select name="basis"><option value="powers">Powers of x</option><option value="chebyshev">Chebyshev polynomials</option></select></label>
+        <p id="basis-hint" class="field-hint"></p>
         <div id="coefficient-terms" class="coefficient-terms"></div>
+      </fieldset>
+      <fieldset id="step-fields" hidden disabled>
+        <legend>Step heights and locations</legend>
+        <label>Starting level<input type="number" name="initial" min="-1e100" max="1e100" step="any" value="-0.65" required></label>
+        <p class="field-hint">At each location, add its signed change (Δ) to the current level.</p>
+        <div class="source-table-wrap">
+          <table class="source-terms"><thead><tr><th scope="col">Jump</th><th scope="col">Location (x)</th><th scope="col">Change (Δ)</th></tr></thead><tbody id="jump-terms"></tbody></table>
+        </div>
+      </fieldset>
+      <fieldset id="series-fields" hidden disabled>
+        <legend>Time series parameters</legend>
+        <div id="series-parameters" class="parameter-grid"></div>
+        <div class="paired draw-controls">
+          <label>Source seed<input name="seriesSeed" type="number" min="0" max="999999" step="1" required></label>
+          <button type="button" id="new-realization">New realization</button>
+        </div>
+        <p class="field-hint">A noise width of 0.5 draws each push uniformly from −0.25 to +0.25. The source seed fixes these pushes. Choose measurement noise in the next step.</p>
+        <details><summary>Output scale and offset</summary>
+          <div class="paired">
+            <label>Scale<input name="seriesScale" type="number" step="any" min="-1e100" max="1e100" required></label>
+            <label>Offset<input name="seriesOffset" type="number" step="any" min="-1e100" max="1e100" required></label>
+          </div>
+        </details>
       </fieldset>
       <p id="source-error" class="status error" role="status" hidden></p>
       <p id="replace-source-note" class="field-hint" hidden>Using this edited source will clear the current measurements and fits.</p>
@@ -52,6 +90,7 @@
     <section class="panel plot-panel source-preview" aria-labelledby="preview-title">
       <div class="panel-title"><h2 id="preview-title">Source preview</h2><span class="source-name" id="preview-name"></span></div>
       <p id="source-equation" class="source-equation"></p>
+      <p id="series-axis-note" class="field-hint" hidden>The x axis runs from the first update (−1) to the last (+1). Between updates, the viewer joins the values with straight lines.</p>
       <canvas id="source-plot" role="img" aria-label="Clean source on the interval from minus one to one"></canvas>
       <dl id="source-values" class="source-values">
         <div><dt>f(−1)</dt><dd></dd></div><div><dt>f(0)</dt><dd></dd></div><div><dt>f(1)</dt><dd></dd></div>

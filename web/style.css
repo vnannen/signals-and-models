@@ -81,6 +81,11 @@ td button { padding: 3px 12px; }
 .source-terms input { margin-top: 0; font-size: .875rem; }
 .coefficient-terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
 .source-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.draw-controls { align-items: end; }
+.draw-controls label { margin-bottom: 0; }
+.draw-controls button { min-height: 36px; }
+#draw-status:empty { display: none; }
+.parameter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
 .source-preview { overflow: hidden; }
 .source-name { color: #415875; font-size: .875rem; }
 .source-equation { margin: 12px 0 4px; color: #284665; font-family: "STIX Two Text", Georgia, serif; font-size: 1.15rem; overflow-wrap: anywhere; }

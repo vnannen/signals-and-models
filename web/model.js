@@ -1,5 +1,4 @@
-// The factory also runs inside a Blob worker when the page is opened from disk.
-function createModel() {
+function createModel(makeSources = createSources) {
   function randomSequence(seed) {
     let state = seed >>> 0;
     return () => {
@@ -10,52 +9,8 @@ function createModel() {
     };
   }
 
-  const presets = {
-    sine: { type: 'sine', components: [
-      { frequency: 1, amplitude: 0.72, phase: 0 },
-      { frequency: 2.5, amplitude: 0.28, phase: 90 },
-    ] },
-    polynomial: { type: 'polynomial', coefficients: [0.25, 0.4, -0.65, 0.8] },
-    step: { type: 'step' },
-  };
-
-  function sourcePreset(type) {
-    return structuredClone(presets[type]);
-  }
-
-  function sourceValue(x, source) {
-    // Older experiment recipes identify a preset by its name.
-    if (!source || typeof source === 'string') source = presets[source] || presets.sine;
-    if (source.type === 'step') return x < 0 ? -0.65 : 0.65;
-    if (source.type === 'polynomial') {
-      const a = source.coefficients;
-      let higher = 0;
-      for (let i = a.length - 1; i >= 2; i--) higher = higher * x + a[i];
-      // Preserve the original cubic's arithmetic order on the reference samples.
-      return higher * x * x + (a[1] ?? 0) * x + a[0];
-    }
-    let sum = 0;
-    for (const { frequency, amplitude, phase } of source.components) {
-      const angle = 2 * Math.PI * frequency * x;
-      const degrees = phase % 360;
-      // An exact quarter-turn retains the cosine used in the seeded example.
-      const wave = degrees === 90 || degrees === -270
-        ? Math.cos(angle) : Math.sin(angle + degrees * Math.PI / 180);
-      sum += amplitude * wave;
-    }
-    return sum;
-  }
-
-  function sourcePoints(source) {
-    if (source.type === 'step') return [[-1, -0.65], [0, -0.65], [0, 0.65], [1, 0.65]];
-    const frequency = source.type === 'sine' ? Math.max(...source.components.map(w => w.frequency)) : 0;
-    // The domain is two x units wide. Use at least 24 segments per cycle.
-    const intervals = Math.max(400, Math.ceil(2 * frequency * 24));
-    return Array.from({ length: intervals + 1 }, (_, i) => {
-      const x = 2 * i / intervals - 1;
-      return [x, sourceValue(x, source)];
-    });
-  }
+  const sources = makeSources(randomSequence);
+  const { sourceValue } = sources;
 
   function freshSeed(used, draw = Math.random) {
     const limit = 1000000;
@@ -272,7 +227,10 @@ function createModel() {
   }
 
   return { generate, measure, missingRegions, gapReference, splitObservations, medianTrainingDistance, freshSeed,
-    sourceValue, sourcePreset, sourcePoints, fitModels, randomSequence };
+    ...sources, fitModels, randomSequence };
 }
 
-if (typeof module !== 'undefined') module.exports = { createModel };
+if (typeof module !== 'undefined') {
+  const { createSources } = require('./sources.js');
+  module.exports = { createModel: () => createModel(createSources) };
+}

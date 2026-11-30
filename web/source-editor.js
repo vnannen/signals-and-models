@@ -1,53 +1,64 @@
 'use strict';
 
 function sourceName(source) {
-  if (source.type === 'step') return 'Step at x = 0';
+  if (seriesDefinitions[source.type]) return seriesDefinitions[source.type].name + ' · seed ' + source.seed;
+  if (source.type === 'step') {
+    const jumps = source.jumps || [{ location: 0 }];
+    if (jumps.length === 1) return 'Step at x = ' + jumps[0].location;
+    return 'Step function · ' + jumps.length + ' jumps';
+  }
   if (source.type === 'sine') {
-    return source.components.length === 1 ? '1 sine wave' : `${source.components.length} sine waves`;
+    return source.components.length === 1 ? '1 sine wave' : source.components.length + ' sine waves';
   }
   const degree = source.coefficients.findLastIndex(value => value !== 0);
-  return degree < 0 ? 'Zero polynomial' : `Polynomial of degree ${degree}`;
+  return degree < 0 ? 'Zero polynomial' : 'Polynomial of degree ' + degree;
 }
 
-function powerLabel(power) {
+function termLabel(power, basis) {
   if (power === 0) return 'Constant';
+  if (basis === 'chebyshev') return 'T' + String(power).replace(/\d/g, digit => '₀₁₂₃₄₅₆₇₈₉'[digit]) + '(x)';
   if (power === 1) return 'x';
   return 'x' + String(power).replace(/\d/g, digit => '⁰¹²³⁴⁵⁶⁷⁸⁹'[digit]);
 }
 
 function sourceEquation(source) {
-  if (source.type === 'step') return 'f(x) = −0.65 for x < 0 and 0.65 for x ≥ 0';
+  if (seriesDefinitions[source.type]) return seriesDefinitions[source.type].description;
+  if (source.type === 'step') return 'f(x) = ' + source.initial + ' + the sum of all changes at or before x';
   if (source.type === 'sine') return 'f(x) = Σ Aᵢ sin(2πνᵢx + πφᵢ/180)';
-  if (source.coefficients.length > 9) return 'f(x) = Σ aᵢxⁱ';
+  if (source.coefficients.length > 9) return source.basis === 'chebyshev' ? 'f(x) = Σ aᵢTᵢ(x)' : 'f(x) = Σ aᵢxⁱ';
   let sum = '';
   source.coefficients.forEach((value, power) => {
     if (value === 0) return;
     const sign = sum ? (value < 0 ? ' − ' : ' + ') : (value < 0 ? '−' : '');
     const magnitude = Math.abs(value);
     const factor = power > 0 && magnitude === 1 ? '' : String(magnitude);
-    sum += sign + factor + (power ? powerLabel(power) : '');
+    sum += sign + factor + (power ? termLabel(power, source.basis) : '');
   });
   return 'f(x) = ' + (sum || '0');
 }
 
 function createSourceEditor(model, accept) {
-  const form = document.getElementById('source-editor');
-  const { sourceType, waveCount, sourceDegree } = form.elements;
-  const sineFields = document.getElementById('sine-fields');
-  const polynomialFields = document.getElementById('polynomial-fields');
-  const waves = document.getElementById('wave-terms');
-  const coefficients = document.getElementById('coefficient-terms');
-  const canvas = document.getElementById('source-plot');
-  const values = document.getElementById('source-values');
-  const error = document.getElementById('source-error');
-  let preview;
-  let measuredSource;
+  const get = id => document.getElementById(id);
+  const form = get('source-editor');
+  const { sourceType, waveCount, sourceDegree, jumpCount, basis, initial, drawSeed, seriesSeed, seriesScale, seriesOffset } = form.elements;
+  const counts = { sine: waveCount, polynomial: sourceDegree, step: jumpCount };
+  const waves = get('wave-terms');
+  const coefficients = get('coefficient-terms');
+  const jumps = get('jump-terms');
+  const seriesFields = get('series-parameters');
+  const canvas = get('source-plot');
+  const values = get('source-values');
+  const error = get('source-error');
+  const usedSeeds = new Set();
+  const drawnSeeds = new Map();
+  const seriesDrafts = new Map();
+  let activeSeries, preview, measuredSource;
   let curve = [];
 
-  function numberInput(label, value, min, max) {
+  function numberInput(label, value, min, max, step = 'any') {
     const input = document.createElement('input');
     input.type = 'number';
-    input.step = 'any';
+    input.step = step;
     input.required = true;
     input.setAttribute('aria-label', label);
     if (min !== undefined) input.min = min;
@@ -56,107 +67,239 @@ function createSourceEditor(model, accept) {
     return input;
   }
 
-  function addWave(component) {
-    const n = waves.rows.length + 1;
-    const row = waves.insertRow();
+  function tableRow(table) {
+    const row = table.insertRow();
     const heading = document.createElement('th');
     heading.scope = 'row';
-    heading.textContent = n;
+    heading.textContent = table.rows.length;
     row.append(heading);
-    const { frequency, amplitude, phase } = component;
-    row.insertCell().append(numberInput(`Wave ${n} frequency`, frequency, 0, 100));
-    row.insertCell().append(numberInput(`Wave ${n} amplitude`, amplitude, -1e100, 1e100));
-    row.insertCell().append(numberInput(`Wave ${n} phase`, phase));
+    return row;
+  }
+
+  function addWave({ frequency, amplitude, phase }) {
+    const row = tableRow(waves);
+    const prefix = 'Wave ' + waves.rows.length + ' ';
+    row.insertCell().append(numberInput(prefix + 'frequency', frequency, 0, 100));
+    row.insertCell().append(numberInput(prefix + 'amplitude', amplitude, -1e100, 1e100));
+    row.insertCell().append(numberInput(prefix + 'phase', phase));
   }
 
   function addCoefficient(value) {
-    const power = coefficients.children.length;
     const label = document.createElement('label');
-    label.textContent = powerLabel(power);
-    label.append(numberInput(`Coefficient of x to power ${power}`, value, -1e100, 1e100));
+    label.append(document.createElement('span'), numberInput('Coefficient', value, -1e100, 1e100));
     coefficients.append(label);
   }
 
+  function labelCoefficients() {
+    Array.from(coefficients.children).forEach((label, power) => {
+      label.firstChild.textContent = termLabel(power, basis.value);
+      const name = basis.value === 'chebyshev' ? 'Weight of T' + power : 'Coefficient of x to power ' + power;
+      label.lastChild.setAttribute('aria-label', name);
+    });
+  }
+
+  function addJump({ location, delta }) {
+    const row = tableRow(jumps);
+    const prefix = 'Jump ' + jumps.rows.length + ' ';
+    row.insertCell().append(numberInput(prefix + 'location', location, -1, 1));
+    row.insertCell().append(numberInput(prefix + 'change', delta, -1e100, 1e100));
+  }
+
+  function nextLocation() {
+    const positions = [-1, 1, ...Array.from(jumps.rows, row => row.cells[1].firstChild.valueAsNumber)
+      .filter(x => x > -1 && x < 1)].sort((a, b) => a - b);
+    let widest = 0, midpoint = 0;
+    for (let i = 1; i < positions.length; i++) {
+      const width = positions[i] - positions[i - 1];
+      if (width > widest) { widest = width; midpoint = positions[i - 1] + width / 2; }
+    }
+    return midpoint;
+  }
+
   function adjustRows(container, count) {
-    // Keep rows while they are inactive so that shrinking and expanding a
-    // source restores the student's entries, including an unfinished edit.
+    // Inactive rows retain unfinished edits if the student raises the count again.
     Array.from(container.children).forEach((row, i) => {
       row.hidden = i >= count;
       for (const input of row.querySelectorAll('input')) input.disabled = row.hidden;
     });
   }
 
-  function readSource() {
-    if (sourceType.value === 'step') return { type: 'step' };
-    if (sourceType.value === 'polynomial') {
-      return { type: 'polynomial', coefficients: Array.from(coefficients.querySelectorAll('input:enabled'), input => input.valueAsNumber) };
+  function updateRows(type, count) {
+    if (type === 'sine') {
+      while (waves.rows.length < count) {
+        const n = waves.rows.length + 1;
+        addWave({ frequency: n, amplitude: 1 / n, phase: 0 });
+      }
+      adjustRows(waves, count);
+    } else if (type === 'polynomial') {
+      while (coefficients.children.length <= count) addCoefficient(1 / (coefficients.children.length + 1));
+      adjustRows(coefficients, count + 1);
+      labelCoefficients();
+      get('basis-hint').textContent = basis.value === 'chebyshev'
+        ? 'Each term stays between −1 and 1 across the plot. Random draws use this basis so several terms can shape the curve.'
+        : 'Each weight multiplies the indicated power of x. Switching basis applies these weights to different terms.';
+    } else {
+      while (jumps.rows.length < count) addJump({ location: nextLocation(), delta: jumps.rows.length % 2 ? -0.3 : 0.6 });
+      adjustRows(jumps, count);
+    }
+  }
+
+  function loadCurve(source) {
+    if (source.type === 'sine') {
+      waves.replaceChildren();
+      source.components.forEach(addWave);
+      waveCount.value = source.components.length;
+    } else if (source.type === 'polynomial') {
+      coefficients.replaceChildren();
+      source.coefficients.forEach(addCoefficient);
+      sourceDegree.value = source.coefficients.length - 1;
+      basis.value = source.basis || 'powers';
+    } else {
+      if (!source.jumps) source = model.sourcePreset('step');
+      jumps.replaceChildren();
+      source.jumps.forEach(addJump);
+      jumpCount.value = source.jumps.length;
+      initial.value = source.initial;
+    }
+  }
+
+  function seriesValues() {
+    const draft = { seed: seriesSeed.value, scale: seriesScale.value, offset: seriesOffset.value };
+    for (const input of seriesFields.querySelectorAll('input')) draft[input.name] = input.value;
+    return draft;
+  }
+
+  function switchSeries(type) {
+    if (type === activeSeries) return;
+    if (activeSeries) seriesDrafts.set(activeSeries, seriesValues());
+    activeSeries = type;
+    if (!type) return;
+    const settings = seriesDrafts.get(type) || model.sourcePreset(type);
+    const parameters = [
+      ['intervals', 'Time intervals', 1, 5000, '1'], ['processNoise', 'Process noise width', 0, 1e100],
+      ...seriesDefinitions[type].parameters.map(([key, label]) => [key, label, -1e100, 1e100]),
+    ];
+    seriesFields.replaceChildren();
+    for (const [key, title, min, max, step] of parameters) {
+      const label = document.createElement('label');
+      label.textContent = title;
+      const input = numberInput(title, settings[key], min, max, step);
+      input.name = key;
+      label.append(input);
+      seriesFields.append(label);
+    }
+    seriesSeed.value = settings.seed;
+    seriesScale.value = settings.scale;
+    seriesOffset.value = settings.offset;
+  }
+
+  function readSource(type) {
+    if (seriesDefinitions[type]) {
+      const source = model.sourcePreset(type);
+      for (const [key, value] of Object.entries(seriesValues())) source[key] = Number(value);
+      return source;
+    }
+    if (type === 'step') {
+      const changes = Array.from(jumps.rows).slice(0, jumpCount.valueAsNumber).map(row => ({
+        location: row.cells[1].firstChild.valueAsNumber, delta: row.cells[2].firstChild.valueAsNumber,
+      })).sort((a, b) => a.location - b.location);
+      if (changes.some(({ location }, i) => location <= -1 || location >= 1 || location === changes[i - 1]?.location)) {
+        throw new Error('Give each jump a different location strictly between −1 and 1.');
+      }
+      return { type, initial: initial.valueAsNumber, jumps: changes };
+    }
+    if (type === 'polynomial') {
+      const weights = Array.from(coefficients.querySelectorAll('input:enabled'), input => input.valueAsNumber);
+      return basis.value === 'chebyshev' ? { type, basis: 'chebyshev', coefficients: weights } : { type, coefficients: weights };
     }
     const components = Array.from(waves.rows).slice(0, waveCount.valueAsNumber).map(row => {
       const [frequency, amplitude, phase] = Array.from(row.querySelectorAll('input'), input => input.valueAsNumber);
       return { frequency, amplitude, phase };
     });
-    return { type: 'sine', components };
+    return { type, components };
   }
 
   function draw() {
-    if (!preview || !canvas.clientWidth) return;
-    path(sourcePlot(canvas, curve), curve, '#164e9b');
+    if (preview && canvas.clientWidth) path(sourcePlot(canvas, curve), curve, '#164e9b');
+  }
+
+  function showFields(id, visible) {
+    const fields = get(id);
+    fields.hidden = fields.disabled = !visible;
   }
 
   function refresh() {
-    sineFields.hidden = sineFields.disabled = sourceType.value !== 'sine';
-    polynomialFields.hidden = polynomialFields.disabled = sourceType.value !== 'polynomial';
-    if (!sineFields.disabled && waveCount.validity.valid) {
-      while (waves.rows.length < waveCount.valueAsNumber) {
-        const n = waves.rows.length + 1;
-        addWave({ frequency: n, amplitude: 1 / n, phase: 0 });
-      }
-      adjustRows(waves, waveCount.valueAsNumber);
+    const type = sourceType.value;
+    const count = counts[type];
+    showFields('draw-fields', Boolean(count));
+    for (const [family, input] of Object.entries(counts)) {
+      showFields(family + '-fields', type === family);
+      input.disabled = input.labels[0].hidden = type !== family;
     }
-    if (!polynomialFields.disabled && sourceDegree.validity.valid) {
-      while (coefficients.children.length <= sourceDegree.valueAsNumber) {
-        addCoefficient(1 / (coefficients.children.length + 1));
-      }
-      adjustRows(coefficients, sourceDegree.valueAsNumber + 1);
-    }
-
-    const invalid = form.querySelector('input:invalid');
-    const use = document.getElementById('use-source');
-    use.disabled = Boolean(invalid);
-    error.hidden = !invalid;
-    canvas.hidden = values.hidden = Boolean(invalid);
+    showFields('series-fields', !count);
+    switchSeries(count ? undefined : type);
+    if (count?.validity.valid) updateRows(type, count.valueAsNumber);
+    get('randomize-source').disabled = !count?.validity.valid;
+    const invalid = form.querySelector('input:enabled:invalid:not([name="drawSeed"])');
+    let message = '';
+    preview = null;
     if (invalid) {
-      preview = null;
       const label = invalid.getAttribute('aria-label') || invalid.labels[0].firstChild.textContent;
-      error.textContent = `${label}. ${invalid.validationMessage}`;
+      message = label + '. ' + invalid.validationMessage;
     } else {
-      preview = readSource();
-      curve = model.sourcePoints(preview);
+      try {
+        const source = readSource(type);
+        curve = model.sourcePoints(source);
+        preview = source;
+      } catch (problem) {
+        message = problem.message;
+      }
+    }
+    error.textContent = message;
+    error.hidden = !message;
+    get('use-source').disabled = canvas.hidden = values.hidden = !preview;
+    get('series-axis-note').hidden = !activeSeries || !preview;
+    get('preview-name').textContent = preview ? sourceName(preview) : '';
+    get('source-equation').textContent = preview ? sourceEquation(preview) : '';
+    const record = JSON.stringify(preview);
+    get('draw-status').textContent = drawnSeeds.has(record) ? 'Parameters drawn with source seed ' + drawnSeeds.get(record) + '.' : '';
+    get('replace-source-note').hidden = !preview || !measuredSource || record === measuredSource;
+    if (preview) {
       values.querySelectorAll('dd').forEach((output, i) => {
         output.textContent = format(model.sourceValue(i - 1, preview));
       });
       draw();
     }
-    document.getElementById('preview-name').textContent = preview ? sourceName(preview) : '';
-    document.getElementById('source-equation').textContent = preview ? sourceEquation(preview) : '';
-    document.getElementById('replace-source-note').hidden = !preview || !measuredSource
-      || JSON.stringify(preview) === measuredSource;
   }
 
   function open(source, hasMeasurements) {
     measuredSource = hasMeasurements ? JSON.stringify(source) : undefined;
-    const sine = source.type === 'sine' ? source : model.sourcePreset('sine');
-    const polynomial = source.type === 'polynomial' ? source : model.sourcePreset('polynomial');
-    waves.replaceChildren();
-    coefficients.replaceChildren();
-    sine.components.forEach(addWave);
-    polynomial.coefficients.forEach(addCoefficient);
+    activeSeries = undefined;
+    seriesDrafts.clear();
+    for (const type of Object.keys(counts)) loadCurve(source.type === type ? source : model.sourcePreset(type));
+    if (seriesDefinitions[source.type]) seriesDrafts.set(source.type, source);
     sourceType.value = source.type;
-    waveCount.value = sine.components.length;
-    sourceDegree.value = polynomial.coefficients.length - 1;
+    drawSeed.value = '';
     refresh();
   }
 
+  get('randomize-source').addEventListener('click', () => {
+    const type = sourceType.value;
+    if (!drawSeed.reportValidity() || !counts[type].reportValidity()) return;
+    const seed = drawSeed.value === '' ? model.freshSeed(usedSeeds) : drawSeed.valueAsNumber;
+    usedSeeds.add(seed);
+    const source = model.randomSource(type, counts[type].valueAsNumber, seed);
+    drawnSeeds.set(JSON.stringify(source), seed);
+    loadCurve(source);
+    refresh();
+  });
+  get('new-realization').addEventListener('click', () => {
+    if (seriesSeed.validity.valid) usedSeeds.add(seriesSeed.valueAsNumber);
+    const seed = model.freshSeed(usedSeeds);
+    usedSeeds.add(seed);
+    seriesSeed.value = seed;
+    refresh();
+  });
   form.addEventListener('input', refresh);
   form.addEventListener('submit', event => {
     event.preventDefault();

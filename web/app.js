@@ -240,13 +240,13 @@ function fit(level, sweep) {
   byId('no-fits').hidden = true;
 
   const workerSource = `
-    const model = (${createModel.toString()})();
+    const fitModels = ${model.fitModels.toString()};
     const curves = (${createCurveModels.toString()})();
     onmessage = event => {
       try {
         const input = event.data;
         if (input.family === 'polynomial') {
-          model.fitModels({ ...input, degrees: input.levels }, ({ degree, ...result }) => {
+          fitModels({ ...input, degrees: input.levels }, ({ degree, ...result }) => {
             postMessage({ result: { ...result, level: degree, parameters: degree + 1 } });
           });
         } else {
