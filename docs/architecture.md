@@ -2,13 +2,15 @@
 
 ## Tested browser prototype
 
-The two HTML pages load JavaScript and CSS directly. On the curve page, a source preset supplies y at each drawn x. Separate seeded random streams control x sampling, y noise and random partitioning. A split assigns every generated point to training or test. The browser worker takes both samples, estimates a model using training observations, then reports the curve and the two mean squared errors. The page controls the test reveal. [Generator and polynomial solver](../web/model.js) · [Other curve families](../web/curve-models.js) · [Page and worker](../web/app.js)
+The two HTML pages load JavaScript and CSS directly. On the curve page, the editor holds a draft. Accepting it stores a source description for the page session. A sine source records frequency, amplitude and phase for each wave. A polynomial stores coefficients in ascending powers of x. The step preset records its type. A fresh copy of the same parameters recreates the preview. The preview and the measurement generator evaluate the same function. [Source editor](../web/source-editor.js) · [Source evaluation and sampling](../web/model.js)
 
-Polynomial fitting and error evaluation use degree-dependent BigInt fixed-point arithmetic. The other curve families use double precision. The time-series page fits models on observations before a fixed cutoff and compares their forecasts on the following block. [Forecast models](../web/forecast-models.js) · [Verified browser workflow](validation/viewer-iterations.md#browser-model-comparison)
+Separate seeded random streams control x sampling, y noise and random partitioning. Each generated sample retains its settings. The page identifies unapplied edits and keeps a fit attached to the sample that produced it. Accepting a changed source clears the observations and fits, including any running calculation. The browser worker estimates a model from training observations and computes both mean squared errors. The page controls the test reveal. [Page and worker](../web/app.js)
 
-## Planned source and measurement workflow
+Source evaluation and the non-polynomial fit families use double precision. Polynomial fitting and error calculations use degree-dependent BigInt fixed-point arithmetic with additional decimal places for small responses. Fitting sets its precision from training data. Held-out responses can require extra places when scoring. The time-series page fits on observations before a fixed cutoff and compares forecasts on the following block. [Polynomial solver](../web/model.js) · [Other curve families](../web/curve-models.js) · [Forecast models](../web/forecast-models.js)
 
-Retain the accepted source parameters, realized measurements and subsequent mask or split as separate parts of the experiment. Resampling uses the accepted source. Changing a mask reassigns existing measurements. Fit each candidate on the visible training data. Evaluate the chosen model against reserved readings and against a fixed clean-source grid in the region of interest. [Requirements](requirements.md#missing-data-exercise)
+## Planned measurement and masking workflow
+
+Extend the accepted source and realized observations with true and recorded x positions for location error. Store the subsequent mask or split separately so changing a mask can reassign the same measurements. Fit each candidate on visible training data. Evaluate the chosen model against reserved readings and against a fixed clean-source grid in the region of interest. [Requirements](requirements.md#missing-data-exercise)
 
 For the thesis comparison, keep coefficients at the required precision through evaluation. The historical solver sets working precision from the degree, while its back-substitution rounds individual coefficients according to separate settings. A reference calculation must specify both.
 

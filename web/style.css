@@ -67,3 +67,31 @@ td button { padding: 3px 12px; }
 .heading nav a:focus-visible { outline-color: #fff; }
 #forecast-plot { height: clamp(270px, 45vh, 470px); }
 .model-table th:first-child, .model-table td:first-child { text-align: left; }
+
+.source-workspace { grid-template-columns: minmax(300px, 375px) minmax(0, 1fr); align-items: start; }
+.source-workspace > *, .source-table-wrap { min-width: 0; }
+#source-editor > label { margin-top: 16px; }
+.field-hint { margin: 8px 0; font-size: .85rem; line-height: 1.45; color: #415069; }
+.source-table-wrap, .coefficient-terms { overflow: auto; max-height: 19rem; }
+.source-terms { table-layout: fixed; }
+.source-terms thead th { font-size: .8rem; text-align: left; padding-inline: 3px; }
+.source-terms th:first-child { width: 3rem; }
+.source-terms tbody th { position: static; background: transparent; text-align: left; color: #465875; }
+.source-terms td { padding: 3px; }
+.source-terms input { margin-top: 0; font-size: .875rem; }
+.coefficient-terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
+.source-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.source-preview { overflow: hidden; }
+.source-name { color: #415875; font-size: .875rem; }
+.source-equation { margin: 12px 0 4px; color: #284665; font-family: "STIX Two Text", Georgia, serif; font-size: 1.15rem; overflow-wrap: anywhere; }
+#source-plot { height: clamp(245px, 36vh, 360px); }
+.source-values { display: flex; margin: 6px 0 0; padding-block: 12px 0; border-top: 1px solid #e3e9f1; }
+.source-values div { flex: 1; padding-left: 12px; border-left: 1px solid #e3e9f1; }
+.source-values div:first-child { padding-left: 0; border: 0; }
+.source-values dt { color: #465875; font-size: .825rem; }
+.source-values dd { margin: 3px 0 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+#pending-settings { padding-left: 9px; border-left: 3px solid #be7d42; }
+@media (max-width: 780px) {
+  .source-workspace { grid-template-columns: 1fr; }
+  .source-table-wrap, .coefficient-terms { max-height: 14rem; }
+}

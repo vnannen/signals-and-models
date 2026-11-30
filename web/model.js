@@ -10,10 +10,51 @@ function createModel() {
     };
   }
 
+  const presets = {
+    sine: { type: 'sine', components: [
+      { frequency: 1, amplitude: 0.72, phase: 0 },
+      { frequency: 2.5, amplitude: 0.28, phase: 90 },
+    ] },
+    polynomial: { type: 'polynomial', coefficients: [0.25, 0.4, -0.65, 0.8] },
+    step: { type: 'step' },
+  };
+
+  function sourcePreset(type) {
+    return structuredClone(presets[type]);
+  }
+
   function sourceValue(x, source) {
-    if (source === 'polynomial') return (0.8 * x - 0.65) * x * x + 0.4 * x + 0.25;
-    if (source === 'step') return x < 0 ? -0.65 : 0.65;
-    return 0.72 * Math.sin(2 * Math.PI * x) + 0.28 * Math.cos(5 * Math.PI * x);
+    // Older experiment recipes identify a preset by its name.
+    if (!source || typeof source === 'string') source = presets[source] || presets.sine;
+    if (source.type === 'step') return x < 0 ? -0.65 : 0.65;
+    if (source.type === 'polynomial') {
+      const a = source.coefficients;
+      let higher = 0;
+      for (let i = a.length - 1; i >= 2; i--) higher = higher * x + a[i];
+      // Preserve the original cubic's arithmetic order on the reference samples.
+      return higher * x * x + (a[1] ?? 0) * x + a[0];
+    }
+    let sum = 0;
+    for (const { frequency, amplitude, phase } of source.components) {
+      const angle = 2 * Math.PI * frequency * x;
+      const degrees = phase % 360;
+      // An exact quarter-turn retains the cosine used in the seeded example.
+      const wave = degrees === 90 || degrees === -270
+        ? Math.cos(angle) : Math.sin(angle + degrees * Math.PI / 180);
+      sum += amplitude * wave;
+    }
+    return sum;
+  }
+
+  function sourcePoints(source) {
+    if (source.type === 'step') return [[-1, -0.65], [0, -0.65], [0, 0.65], [1, 0.65]];
+    const frequency = source.type === 'sine' ? Math.max(...source.components.map(w => w.frequency)) : 0;
+    // The domain is two x units wide. Use at least 24 segments per cycle.
+    const intervals = Math.max(400, Math.ceil(2 * frequency * 24));
+    return Array.from({ length: intervals + 1 }, (_, i) => {
+      const x = 2 * i / intervals - 1;
+      return [x, sourceValue(x, source)];
+    });
   }
 
   function generate(settings) {
@@ -64,12 +105,18 @@ function createModel() {
       throw new Error(`Degree ${maxDegree} requires at least ${maxDegree + 1} distinct training observations.`);
     }
 
-    const digits = Math.max(48, 2 * maxDegree + 24);
+    const workingPlaces = Math.max(48, 2 * maxDegree + 24);
+    function placesFor(sample) {
+      const magnitude = Math.max(...sample.map(([, y]) => Math.abs(y)));
+      return workingPlaces + (magnitude > 0 ? Math.max(0, -Math.ceil(Math.log10(magnitude))) : 0);
+    }
+    // A change of response units must not erase a small signal on the fixed-point grid.
+    const digits = placesFor(training);
     const unit = 10n ** BigInt(digits);
     const mul = (a, b) => a * b / unit;
     const div = (a, b) => a * unit / b;
     const floatBits = new DataView(new ArrayBuffer(8));
-    function fixed(number) {
+    function fixed(number, scale = unit) {
       // Preserve the exact binary value of each generated coordinate before
       // rounding onto the fixed-point grid. A shortest decimal string can
       // perturb a high-degree fit even when it round-trips through Number.
@@ -79,12 +126,15 @@ function createModel() {
       const fraction = bits & ((1n << 52n) - 1n);
       const mantissa = exponent === 0n ? fraction : (1n << 52n) | fraction;
       const shift = (exponent === 0n ? 1n : exponent) - 1075n;
-      const magnitude = shift < 0n ? (mantissa * unit) >> -shift : (mantissa * unit) << shift;
+      const magnitude = shift < 0n ? (mantissa * scale) >> -shift : (mantissa * scale) << shift;
       return bits >> 63n ? -magnitude : magnitude;
     }
     const decimal = value => Number(`${value}e-${digits}`);
-    const scaledTraining = training.map(point => point.map(fixed));
-    const scaledTest = test.map(point => point.map(fixed));
+    const scaledTraining = training.map(([x, y]) => [fixed(x), fixed(y)]);
+    // A finer grid for held-out responses affects scoring alone.
+    const testDigits = Math.max(digits, placesFor(test));
+    const testUnit = 10n ** BigInt(testDigits);
+    const scaledTest = test.map(([x, y]) => [fixed(x), fixed(y, testUnit)]);
     const xSums = Array(2 * maxDegree + 1).fill(0n);
     const xySums = Array(maxDegree + 1).fill(0n);
     for (const [x, y] of scaledTraining) {
@@ -105,13 +155,14 @@ function createModel() {
       for (let i = coefficients.length - 1; i >= 0; i--) y = mul(y, x) + coefficients[i];
       return y;
     }
-    function mse(coefficients, sample) {
+    function mse(coefficients, sample, places = digits) {
+      const scoreScale = 10n ** BigInt(places - digits);
       let squaredError = 0n;
       for (const [x, y] of sample) {
-        const residual = y - predict(coefficients, x);
+        const residual = y - predict(coefficients, x) * scoreScale;
         squaredError += residual * residual;
       }
-      return Number(`${squaredError / BigInt(sample.length)}e-${2 * digits}`);
+      return Number(`${squaredError / BigInt(sample.length)}e-${2 * places}`);
     }
 
     // Eliminate once. Each leading block supplies the fit at that degree.
@@ -141,12 +192,12 @@ function createModel() {
       });
       onFit({
         degree: pivot, curve, trainingMse: mse(coefficients, scaledTraining),
-        testMse: mse(coefficients, scaledTest),
+        testMse: mse(coefficients, scaledTest, testDigits),
       });
     }
   }
 
-  return { generate, sourceValue, fitModels, randomSequence };
+  return { generate, sourceValue, sourcePreset, sourcePoints, fitModels, randomSequence };
 }
 
 if (typeof module !== 'undefined') module.exports = { createModel };

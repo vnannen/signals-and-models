@@ -82,10 +82,22 @@ function dots({ context, x, y }, points, color, diamond = false) {
 }
 
 function linearTicks(min, max) {
-  const rough = (max - min) / 4;
-  const factor = 10 ** Math.floor(Math.log10(rough));
+  const rough = Math.max((max - min) / 4, Number.MIN_VALUE);
+  const factor = Math.max(10 ** Math.floor(Math.log10(rough)), Number.MIN_VALUE);
   const step = ([1, 2, 2.5, 5, 10].find(n => n * factor >= rough) || 10) * factor;
   const start = Math.floor(min / step);
   const end = Math.ceil(max / step);
   return Array.from({ length: end - start + 1 }, (_, i) => (start + i) * step);
+}
+
+function sourcePlot(canvas, curve, observations = []) {
+  const values = [...curve, ...observations].map(point => point[1]);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const magnitude = Math.max(Math.abs(min), Math.abs(max));
+  const padding = max === min ? magnitude * 0.05
+    : Math.max((max - min) * 0.025, magnitude * (Number.EPSILON * 16));
+  const margin = magnitude === 0 ? 1 : Math.max(padding, Number.MIN_VALUE);
+  const ticks = linearTicks(min - margin, max + margin);
+  return plot(canvas, [-1, 1], [ticks[0], ticks.at(-1)], 'x', 'y', [-1, -0.5, 0, 0.5, 1], ticks);
 }

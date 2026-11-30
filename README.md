@@ -4,11 +4,19 @@
 
 After feature engineering, the modeling question is which candidate will predict new observations most accurately. Students compare polynomial degrees on the same training and test samples and use both errors to explain their conclusions.
 
-In this browser restoration of Volker Nannen’s Statistical Data Viewer, students choose a source preset, sample x positions, add y noise, and partition the resulting observations. They can fit different models to the same training points and reveal their errors on the same held-out points. The next exercise will let students design a source and investigate missing readings. [Development roadmap](ROADMAP.md)
+In this browser restoration of Volker Nannen’s Statistical Data Viewer, students design a clean source curve, choose where to measure it and add noise to the readings. They can fit different models to the same training points and reveal their errors on the same held-out points. The next exercise builds on this to investigate missing readings. [Development roadmap](ROADMAP.md)
 
 ## Open the viewer
 
-Open `index.html` in Chrome. The page starts with a seeded experiment and a sweep through degree 12. Select **Reveal test results** to compare the errors. Click a point on the error graph or a degree in the error table to inspect that fit. Change the source, sampling, noise or split, then select **Generate data** before fitting again.
+Open `index.html` in Chrome, keeping the `web` folder beside it. The first page lets you design a clean source.
+
+1. Choose **Sine waves** and set the frequency, amplitude and phase for each wave. Frequencies are in cycles per unit of x and phases are in degrees. For **Polynomial**, set the source degree and each coefficient, starting with the constant. **Step function** gives a jump at x = 0. Watch the preview on [−1, 1] and check the three values beneath it as you edit.
+2. Select **Use this source**. Choose x sampling, y noise, the observation count, seed and training/test split. Select **Generate data** to take the first readings. Change the noise and generate again to measure the same curve. Keeping the seed, sampling and split fixed also keeps the sampled x positions and their assignments fixed.
+3. Choose a model family and fit one model or sweep its complexity. Select **Reveal test results** to see how it predicts the held-out readings. Click a point on the error graph or an entry in the error table to inspect a fit.
+
+**Edit source** reopens your parameters. **Keep current experiment** returns to the measurements and fits. Accepting a changed source starts a fresh experiment. Source settings are held for the current page session.
+
+For a quick demonstration, choose **Open worked example** on the opening page. It uses the original two-wave source, seed 23 and a polynomial sweep through degree 12. Reveal test results and compare degrees 7 and 12.
 
 Choose **Natural cubic spline**, **Trigonometric regression**, or **Regression tree** under Model family. Fit one model or sweep the family’s complexity. The comparison table keeps the selected fits on the current split, including different periods for trigonometric regression. The natural spline continues as a straight line past each training boundary. Its maximum number of interior knots is the number of distinct training x values minus two.
 

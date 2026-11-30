@@ -8,6 +8,7 @@
   <script defer src="web/model.js"></script>
   <script defer src="web/curve-models.js"></script>
   <script defer src="web/plot.js"></script>
+  <script defer src="web/source-editor.js"></script>
   <script defer src="web/app.js"></script>
 </head>
 <body>
@@ -17,15 +18,56 @@
       <nav aria-label="Exercises"><a href="index.html" aria-current="page">Curve fitting</a><a href="forecast.html">Time-series forecasting</a></nav>
     </div>
   </header>
-  <main class="frame workspace">
+  <main>
+  <div id="source-stage" class="frame workspace source-workspace">
+    <form id="source-editor" class="panel" aria-labelledby="source-heading">
+      <h2 id="source-heading" tabindex="-1">Design a source</h2>
+      <label>Source family
+        <select name="sourceType"><option value="sine">Sine waves</option><option value="polynomial">Polynomial</option><option value="step">Step function</option></select>
+      </label>
+      <fieldset id="sine-fields">
+        <legend>Wave components</legend>
+        <label>Number of frequencies<input type="number" name="waveCount" min="1" max="100" step="1" value="2" required></label>
+        <p class="field-hint">Frequency is measured in cycles per unit of x. Phase is in degrees.</p>
+        <div class="source-table-wrap">
+          <table class="source-terms">
+            <thead><tr><th scope="col">Wave</th><th scope="col">Frequency</th><th scope="col">Amplitude</th><th scope="col">Phase (°)</th></tr></thead>
+            <tbody id="wave-terms"></tbody>
+          </table>
+        </div>
+      </fieldset>
+      <fieldset id="polynomial-fields" hidden disabled>
+        <legend>Polynomial coefficients</legend>
+        <label>Source degree<input type="number" name="sourceDegree" min="0" max="100" step="1" value="3" required></label>
+        <div id="coefficient-terms" class="coefficient-terms"></div>
+      </fieldset>
+      <p id="source-error" class="status error" role="status" hidden></p>
+      <p id="replace-source-note" class="field-hint" hidden>Using this edited source will clear the current measurements and fits.</p>
+      <div class="source-actions">
+        <button type="submit" id="use-source" class="primary">Use this source</button>
+        <button type="button" id="cancel-source" hidden>Keep current experiment</button>
+        <button type="button" id="open-example">Open worked example</button>
+      </div>
+    </form>
+    <section class="panel plot-panel source-preview" aria-labelledby="preview-title">
+      <div class="panel-title"><h2 id="preview-title">Source preview</h2><span class="source-name" id="preview-name"></span></div>
+      <p id="source-equation" class="source-equation"></p>
+      <canvas id="source-plot" role="img" aria-label="Clean source on the interval from minus one to one"></canvas>
+      <dl id="source-values" class="source-values">
+        <div><dt>f(−1)</dt><dd></dd></div><div><dt>f(0)</dt><dd></dd></div><div><dt>f(1)</dt><dd></dd></div>
+      </dl>
+    </section>
+  </div>
+  <div id="experiment-stage" class="frame workspace" hidden>
     <aside aria-label="Experiment settings">
+      <section class="panel accepted-source">
+        <div class="panel-title"><h2 id="accepted-heading" tabindex="-1">Accepted source</h2><button type="button" id="edit-source">Edit source</button></div>
+        <p id="accepted-name" class="status"></p>
+      </section>
       <form id="experiment" class="panel">
         <h2>Experiment</h2>
         <fieldset>
           <legend>Generate observations</legend>
-          <label>Source curve
-            <select name="source"><option value="sine">Sine waves</option><option value="polynomial">Cubic polynomial</option><option value="step">Step function</option></select>
-          </label>
           <label>Sampling along x
             <select name="coverage"><option value="uniform">Uniform</option><option value="clustered">Clustered near the center</option><option value="gap">Gap in the center</option></select>
           </label>
@@ -49,6 +91,7 @@
         </fieldset>
         <button class="primary" type="submit">Generate data</button>
         <p id="generation-error" class="status error" role="alert" hidden></p>
+        <p id="pending-settings" class="status" role="status" hidden></p>
       </form>
       <form id="fitting" class="panel">
         <h2>Fit a model</h2>
@@ -70,16 +113,16 @@
     <section class="results" aria-label="Experiment results">
       <section class="panel plot-panel">
         <div class="panel-title">
-          <h2>Observations and fit</h2>
+          <h2 id="data-title">Observations and fit</h2>
           <button id="reveal" type="button" aria-pressed="false">Reveal test results</button>
         </div>
         <div class="legend" aria-label="Plot legend">
-          <span class="source-key">Source</span><span class="train-key">Training</span><span class="fit-key">Fit <span id="fit-degree"></span></span><span class="test-key" id="test-key" hidden>Test</span><span class="band-key" id="band-key" hidden>Test band</span>
+          <span class="source-key">Source</span><span class="train-key" id="train-key">Training</span><span class="fit-key">Fit <span id="fit-degree"></span></span><span class="test-key" id="test-key" hidden>Test</span><span class="band-key" id="band-key" hidden>Test band</span>
         </div>
         <canvas id="data-plot" role="img" aria-label="Source curve, observations and fitted model"></canvas>
         <p id="message" class="status" role="status"></p>
       </section>
-      <section class="panel plot-panel">
+      <section class="panel plot-panel" id="error-panel">
         <div class="panel-title">
           <h2>Error by model complexity</h2>
           <label class="scale-choice"><input id="log-scale" type="checkbox" checked> Log MSE</label>
@@ -109,6 +152,7 @@
         </div>
       </section>
     </section>
+  </div>
   </main>
 </body>
 </html>

@@ -4,6 +4,8 @@ const model = createModel();
 const byId = id => document.getElementById(id);
 const experiment = byId('experiment');
 const fitting = byId('fitting');
+const sourceStage = byId('source-stage');
+const experimentStage = byId('experiment-stage');
 const families = {
   polynomial: { name: 'Polynomial', label: 'Degree', max: 100, initial: 12, first: 0, baseline: 0 },
   spline: { name: 'Natural cubic spline', label: 'Interior knots', initial: 4, first: 0, baseline: -1 },
@@ -18,7 +20,10 @@ const trainColor = '#1162b6';
 const testColor = '#a3490c';
 const fitColor = '#6040ae';
 let generated;
-let sourceCurve;
+let generatedSettings;
+let pendingSettings = false;
+let acceptedSource;
+let sourceCurve = [];
 let results = [];
 let selectedLevel;
 let worker;
@@ -32,7 +37,7 @@ let splitProblem = '';
 function readSettings() {
   const data = new FormData(experiment);
   return {
-    source: data.get('source'), coverage: data.get('coverage'), noise: data.get('noise'),
+    source: acceptedSource, coverage: data.get('coverage'), noise: data.get('noise'),
     count: Number(data.get('count')), seed: Number(data.get('seed')),
     scale: Number(data.get('scale')), fraction: Number(data.get('fraction')), split: data.get('split'),
   };
@@ -44,6 +49,10 @@ function setMessage(message, isError = false) {
 }
 
 function updateStatus() {
+  if (!generated) {
+    setMessage('Choose the sampling and noise settings, then generate data from this source.');
+    return;
+  }
   const count = `${generated.training.length} training · ${generated.test.length} test`;
   const fit = results.find(result => result.level === selectedLevel);
   const training = fit ? ` · Training MSE ${format(fit.trainingMse)}` : '';
@@ -65,7 +74,7 @@ function updateSplineLimit() {
 function updateFitControls() {
   byId('stop').hidden = !worker;
   for (const button of fitting.querySelectorAll('button[type=submit]')) {
-    button.disabled = Boolean(worker || splitProblem || (family === 'spline' && distinctTrainingX < 2));
+    button.disabled = Boolean(!generated || worker || pendingSettings || splitProblem || (family === 'spline' && distinctTrainingX < 2));
   }
 }
 
@@ -100,7 +109,55 @@ function generationError(message) {
   output.hidden = !message;
 }
 
+function updatePendingSettings() {
+  const settings = readSettings();
+  pendingSettings = Boolean(generatedSettings && (experiment.matches(':invalid')
+    || Object.keys(settings).some(key => settings[key] !== generatedSettings[key])));
+  byId('pending-settings').hidden = !pendingSettings;
+  updateFitControls();
+}
+
+function clearFits() {
+  stopFit();
+  previousFits.clear();
+  results = [];
+  selectedLevel = undefined;
+  revealed = false;
+}
+
+function showExperiment() {
+  sourceStage.hidden = true;
+  experimentStage.hidden = false;
+  byId('accepted-name').textContent = sourceName(acceptedSource);
+  renderResults();
+  byId('accepted-heading').focus();
+}
+
+function acceptSource(source) {
+  if (JSON.stringify(source) !== JSON.stringify(acceptedSource)) {
+    acceptedSource = source;
+    sourceCurve = model.sourcePoints(source);
+    generated = generatedSettings = undefined;
+    distinctTrainingX = 0;
+    splitProblem = runStatus = '';
+    clearFits();
+    generationError('');
+  }
+  updatePendingSettings();
+  showExperiment();
+}
+
+const sourceEditor = createSourceEditor(model, acceptSource);
+function editSource() {
+  experimentStage.hidden = true;
+  sourceStage.hidden = false;
+  byId('cancel-source').hidden = !acceptedSource;
+  byId('open-example').hidden = Boolean(acceptedSource);
+  sourceEditor.open(acceptedSource || model.sourcePreset('sine'), Boolean(generated));
+}
+
 function generate() {
+  if (!acceptedSource) return false;
   generationError('');
   const settings = readSettings();
   let next;
@@ -111,25 +168,25 @@ function generate() {
     return false;
   }
   generated = next;
+  generatedSettings = settings;
+  const { coverage, noise, split } = experiment.elements;
+  const noiseLabel = settings.noise === 'none' ? 'no y noise'
+    : `${noise.selectedOptions[0].text} y noise (${byId('scale-label').textContent} ${settings.scale})`;
+  const splitLabel = settings.split === 'random' ? `random ${settings.fraction}% test split` : split.selectedOptions[0].text;
+  byId('pending-settings').textContent = `Settings changed. The displayed data use ${settings.count} observations, seed ${settings.seed}, `
+    + `${coverage.selectedOptions[0].text.toLowerCase()} sampling, ${noiseLabel} and ${splitLabel}. Choose Generate data to apply your edits.`;
   distinctTrainingX = new Set(next.training.map(([x]) => x)).size;
   updateSplineLimit();
   splitProblem = describeSplitProblem(next, settings);
-  stopFit();
-  sourceCurve = Array.from({ length: 401 }, (_, i) => {
-    const x = i / 200 - 1;
-    return [x, model.sourceValue(x, settings.source)];
-  });
-  previousFits.clear();
-  results = [];
-  selectedLevel = undefined;
-  revealed = false;
+  clearFits();
+  updatePendingSettings();
   runStatus = splitProblem ? '' : ' · New data ready';
   renderResults();
   return true;
 }
 
 function fit(level, sweep) {
-  if (splitProblem || (family === 'spline' && distinctTrainingX < 2)) return;
+  if (!generated || pendingSettings || splitProblem || (family === 'spline' && distinctTrainingX < 2)) return;
   stopFit();
   const spec = families[family];
   const levels = sweep ? Array.from({ length: level - spec.first + 1 }, (_, i) => i + spec.first) : [level];
@@ -212,19 +269,19 @@ function showFitError(message) {
 }
 
 function drawData() {
-  const sample = revealed ? [...generated.training, ...generated.test] : generated.training;
-  const values = [...sourceCurve, ...sample].map(point => point[1]);
-  const ticks = linearTicks(Math.min(...values) - 0.01, Math.max(...values) + 0.01);
-  const graph = plot(byId('data-plot'), [-1, 1], [ticks[0], ticks.at(-1)], 'x', 'y', [-1, -0.5, 0, 0.5, 1], ticks);
+  if (experimentStage.hidden || !acceptedSource) return;
+  const training = generated?.training || [];
+  const sample = revealed ? [...training, ...generated.test] : training;
+  const graph = sourcePlot(byId('data-plot'), sourceCurve, sample);
   const { context, x, area } = graph;
-  if (generated.band) {
+  if (generated?.band) {
     context.fillStyle = '#ffead6';
     context.fillRect(x(generated.band[0]), area.top, x(generated.band[1]) - x(generated.band[0]), area.bottom - area.top);
   }
   path(graph, sourceCurve, '#657690', true);
   const fit = results.find(result => result.level === selectedLevel);
   if (fit) path(graph, fit.curve, fitColor);
-  dots(graph, generated.training, trainColor);
+  dots(graph, training, trainColor);
   if (revealed) dots(graph, generated.test, testColor, true);
 }
 
@@ -233,6 +290,7 @@ function complexity(fit) {
 }
 
 function drawErrors() {
+  if (!generated || experimentStage.hidden) return;
   const log = byId('log-scale').checked;
   const training = results.map(fit => [complexity(fit), fit.trainingMse]);
   const test = revealed ? results.map(fit => [complexity(fit), fit.testMse]) : [];
@@ -245,14 +303,15 @@ function drawErrors() {
 
   const positive = values.filter(value => value > 0);
   const high = positive.length ? Math.ceil(Math.log10(Math.max(...positive))) : 0;
-  const low = Math.max(-310, Math.min(high - 2, positive.length ? Math.floor(Math.log10(Math.min(...positive))) : -2));
+  const low = Math.min(high - 2, positive.length ? Math.floor(Math.log10(Math.min(...positive))) : -2);
   const transform = value => Math.max(low, Math.log10(value));
   const exponentStep = Math.ceil((high - low) / 5);
   const logTicks = Array.from({ length: Math.floor((high - low) / exponentStep) + 1 }, (_, i) => low + i * exponentStep);
   const yTicks = log ? logTicks : linearTicks(0, Math.max(0, ...values) || 1);
+  const logLabel = exponent => exponent < -3 || exponent >= 4 ? `1e${exponent}` : format(10 ** exponent);
   const graph = plot(byId('error-plot'), [1, maxCount], [yTicks[0], log ? high : yTicks.at(-1)],
     family === 'tree' ? 'Maximum leaves' : 'Fitted parameters', log ? 'MSE (log)' : 'MSE', xTicks, yTicks,
-    log ? value => format(10 ** value) : format);
+    log ? logLabel : format);
   const formatSeries = points => points.filter(([, value]) => Number.isFinite(value))
     .map(([count, value]) => [count, log ? transform(value) : value]);
   const selected = results.find(fit => fit.level === selectedLevel);
@@ -313,11 +372,14 @@ function selectLevel(level) {
 }
 
 function renderResults() {
+  fitting.hidden = byId('error-panel').hidden = !generated;
+  byId('train-key').hidden = byId('reveal').hidden = !generated;
+  byId('data-title').textContent = generated ? 'Observations and fit' : 'Source curve';
   const splitNotice = byId('split-problem');
   splitNotice.textContent = splitProblem;
   splitNotice.hidden = !splitProblem;
-  byId('band-key').hidden = !generated.band;
-  byId('reveal').disabled = !generated.test.length;
+  byId('band-key').hidden = !generated?.band;
+  byId('reveal').disabled = !generated?.test.length;
   byId('no-fits').hidden = Boolean(splitProblem || results.length || worker);
   byId('reveal').setAttribute('aria-pressed', String(revealed));
   byId('reveal').textContent = revealed ? 'Hide test results' : 'Reveal test results';
@@ -349,7 +411,11 @@ experiment.addEventListener('invalid', event => {
   const field = event.target.labels?.[0]?.textContent.trim() || 'Experiment setting';
   generationError(`Check “${field}”. ${event.target.validationMessage}`);
 }, true);
-experiment.addEventListener('input', () => generationError(''));
+experiment.addEventListener('input', () => {
+  generationError('');
+  updatePendingSettings();
+});
+experiment.addEventListener('change', updatePendingSettings);
 experiment.elements.noise.addEventListener('change', event => {
   const kind = event.target.value;
   const labels = { gaussian: 'Std. dev.', uniform: 'Half-width', exponential: 'Scale', cauchy: 'Scale', none: 'Scale' };
@@ -408,9 +474,17 @@ byId('error-plot').addEventListener('click', event => {
   selectLevel(closest.level);
 });
 new ResizeObserver(() => {
-  if (!generated) return;
   drawData();
   drawErrors();
 }).observe(document.querySelector('.results'));
 
-if (generate()) fit(fitting.elements.degree.valueAsNumber, true);
+byId('edit-source').addEventListener('click', () => {
+  editSource();
+  byId('source-heading').focus();
+});
+byId('cancel-source').addEventListener('click', showExperiment);
+byId('open-example').addEventListener('click', () => {
+  acceptSource(model.sourcePreset('sine'));
+  if (generate()) fit(fitting.elements.degree.valueAsNumber, true);
+});
+editSource();
