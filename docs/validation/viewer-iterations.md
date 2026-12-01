@@ -2,6 +2,18 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Twenty percent missing across all gaps
+
+**1 December 2026.** Codex tested Signals & Models from a clean Git export of `df6f2d5073275ea5ee920367300752d2facdea5d`. The automated walkthrough opened the student ZIP's `index.html` in offline Chrome 158.0.8127.89 on an Apple Silicon Mac. [Classroom instructions](../../README.md#open-the-viewer)
+
+1. Accept the two-component sine source. Generate 300 readings with Gaussian σ = 0.2 and measurement seed 23. The initial **None** setting exposes all 300. Select each gap pattern at its default 20% total. Both edges hid 30 readings apiece, one center gap hid 60, **three medium gaps** hid 20 each, and **10 small gaps** hid 6 each. Every pattern left 240 available. At 35%, the three- and ten-gap patterns each hid 105. Choosing **None** restored the original positions and noisy responses.
+2. Select **10 small gaps** at 20%. For each split, hold out 30% of the available readings. For the single central region, start with the initial endpoints and use **Set region size** at 30% of **Available readings**. This gives [−0.32239, 0.325479]. All four splits produced 168 training and 72 test readings.
+3. Fit polynomial degree 7 on the training readings for each split. Reveal the noisy test readings and the clean source in the gaps. The test MSEs were 0.06410 for random readings, 1.2562 for one central region, 0.16661 for three regions and 0.07381 for ten. For the random split, the training MSE was 0.08517 and the clean-source MSE inside the gaps was 0.01262.
+
+![Signals & Models showing 10 small gaps at 20% with 60 missing readings, 240 available readings and the degree-seven fit.](twenty-percent-missing.png)
+
+All 33 JavaScript tests and the exact Python reference passed. The Python notebook reproduced the 20% center mask on 80 readings and the comparison across 50 fresh datasets. The extracted Mac app passed strict signature verification and its offline test, including both renamed patterns. The classroom ZIP has SHA-256 `127dde15df7c58c249617aedd86b5b666b02fee7b9aac3ca4bdf5dc0adcaca49`. The Apple Silicon ZIP has SHA-256 `9741afddca5424f6365de80b2a0dd1bdd3070039cea1095467fdc00d0932db3b`. [Model tests](../../tests/missing-data.test.cjs) · [Notebook comparison](../../tests/check_classroom_notebook.py) · [Desktop test](../../desktop/smoke.test.mjs)
+
 ## Compare equal-count masks and holdouts
 
 **1 December 2026.** Codex opened the extracted classroom ZIP in offline Chrome 158.0.8127.37 on an Apple Silicon Mac. The kit was built from a clean Git export of `d5d70973e246e129fd8a88cdffd92157446dd1fc`. This was an automated browser walkthrough. [Student instructions](../../README.md#open-the-viewer)
