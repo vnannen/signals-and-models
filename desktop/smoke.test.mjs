@@ -69,10 +69,13 @@ test("the packaged viewer fits polynomials and forecasts a local CSV offline", a
 
   await page.locator("#missing-panel > summary").click();
   assert.equal(await page.getByLabel("Total percentage of measured readings to hide").inputValue(), "10");
-  for (const label of ["three medium gaps", "10 small gaps"]) {
+  for (const [label, detail] of [
+    ["three medium gaps", ""],
+    ["10 small gaps", " · 8 separate gaps at this sample size and percentage."]
+  ]) {
     await page.getByLabel("Missing pattern").selectOption({ label });
     assert.equal(await page.locator("#missing-summary").innerText(), label + " (10%)");
-    assert.equal(await page.locator("#missing-count").innerText(), "80 measured · 8 missing (10%) · 72 available");
+    assert.equal(await page.locator("#missing-count").innerText(), "80 measured · 8 missing (10%) · 72 available" + detail);
   }
 
   await page.getByRole("link", { name: "Time-series forecasting" }).click();
@@ -105,7 +108,9 @@ test("the packaged viewer fits polynomials and forecasts a local CSV offline", a
   assert.equal(await page.locator("#source-summary").innerText(), "Degree-5 polynomial");
   await page.getByRole("button", { name: "Use this source" }).click();
   assert.equal(await page.getByLabel("Observations", { exact: true }).inputValue(), "100");
-  await page.getByRole("button", { name: "Generate data", exact: true }).click();
+  await page.getByText("Use a specific seed", { exact: true }).click();
+  await page.locator("#replay-form input[name=seed]").fill("23");
+  await page.getByRole("button", { name: "Generate with this seed" }).click();
   await page.getByLabel("Missing pattern").selectOption("ten");
   assert.equal(await page.locator("#missing-count").innerText(), "100 measured · 10 missing (10%) · 90 available");
   await page.locator("#split-panel > summary").click();
