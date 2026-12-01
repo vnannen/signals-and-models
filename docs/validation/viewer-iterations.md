@@ -2,6 +2,27 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Overfitting on a degree-five source
+
+**1 December 2026.** Codex opened the extracted classroom ZIP's `index.html` in offline Chrome 158.0.8127.89. The ZIP and Apple Silicon app were built from a clean Git export of `1fb0eb5f77aa1c89fa861ea1f4db683a9e43a052`. [Student instructions](../../README.md#open-the-viewer)
+
+1. On a fresh page the sine source has five distinct frequencies with nonzero amplitudes. **Step function** loads five distinct jumps, and **Polynomial** loads six coefficients with a nonzero fifth-degree term. Choose **Polynomial** and accept the source.
+2. Keep 100 observations and Gaussian noise with σ = 0.2. Generate with measurement seed 23. With **One large center gap** at the default 10%, 90 readings remain. Apply the default random 30% holdout. This allocates 63 readings to training and 27 to testing.
+3. Under **Polynomial**, click **Fit 0 to degree** with the degree set to 10. Ask which of degrees 5 and 10 students would choose from training error alone. Reveal the test results and inspect both fits on the same readings.
+
+| Fitted degree | Coefficients | Training MSE | Test MSE |
+| ---: | ---: | ---: | ---: |
+| 5 | 6 | 0.04378 | 0.03749 |
+| 10 | 11 | 0.04042 | 0.05539 |
+
+![Degree-ten fit on the noisy degree-five source, with the center masked and separate training and test errors plotted across eleven model sizes.](overfitting-defaults.png)
+
+4. Repeat the same experiment for measurement seeds 1000 through 1049. For each draw, score degrees 5 and 10 on its common split. Degree 10 gave the lower training MSE on all 50 draws and the lower test MSE on 10 draws. Degree 5 gave the lower test MSE on the other 40. Independent NumPy least-squares fits on the same rows reproduced both scores on every draw and on seed 23.
+
+The browser walkthrough also checked a 10% mask at both edges, in three gaps and in ten gaps. Each hid 10 of the 100 readings. Trigonometric regression opened at 10 harmonics and returning to Polynomial restored degree 10. The notebook's **Open worked example** loaded two waves, 80 readings and a sweep through degree 12, reproducing the published results. [Notebook comparison](../../tests/check_classroom_notebook.py)
+
+All 34 model tests, the exact Python reference and the offline test of the extracted Mac app passed. The desktop regression checks at `62fd40f42d7e4f138751ad7634767532da582e80` also verify that the 80-reading worksheet can form eight separate gaps when only eight readings are hidden. The packaged inputs match the tested app revision. The classroom ZIP has SHA-256 `81f93097cf1c33b505665f665cacff3bed345cc23368a85ca14a3104841c2041`, and the Apple Silicon ZIP has SHA-256 `9f00f34bc97ff8684307a16032b766c03db716214694b0d6427c75d08d4476ad`. [Desktop checks](../../desktop/smoke.test.mjs)
+
 ## Twenty percent missing across all gaps
 
 **1 December 2026.** Codex tested Signals & Models from a clean Git export of `df6f2d5073275ea5ee920367300752d2facdea5d`. The automated walkthrough opened the student ZIP's `index.html` in offline Chrome 158.0.8127.89 on an Apple Silicon Mac. [Classroom instructions](../../README.md#open-the-viewer)

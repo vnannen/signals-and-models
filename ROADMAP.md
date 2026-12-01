@@ -10,7 +10,7 @@ Use the trial to find out which controls students can connect to Python and whic
 
 The workflow is **Source → Measurement → Missing data → Split → Model**. Students can hold the amount of missing data fixed while moving the gaps, then compare random, single-region and multiple-region holdouts on the remaining readings. Each mask hides the same chosen percentage of the original draw, initially 10%. For holdouts, the denominator is the available sample. Students can size a hand-selected region by share of readings or share of x. [Student instructions](README.md#open-the-viewer)
 
-The next distribution trial is to open the viewer and its Python worksheet from a student-facing GitHub Pages link using this local milestone.
+The current classroom milestone lets students compare a degree-five source with polynomial fits through degree 10 on 100 readings, then repeat their comparison on new measurement draws. The next distribution trial is to open the viewer and its Python worksheet from a student-facing GitHub Pages link using this local milestone. [Overfitting trial and scores](docs/validation/viewer-iterations.md#overfitting-on-a-degree-five-source)
 
 **Next milestone.** Add straight-line interpolation between neighboring training readings. For an interior gap, let students inspect the two observations used, the predicted value and one residual at a held-out reading. Specify how the baseline handles an edge without a neighbor on both sides. A later selection exercise will reserve independent final readings before students compare candidate models.
 
