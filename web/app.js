@@ -8,6 +8,7 @@ const fitting = byId('fitting');
 const sourcePanel = byId('source-panel');
 const splitPanel = byId('split-panel');
 const missingPattern = byId('missing-pattern');
+const defaultMissingPattern = missingPattern.value;
 const missingPercentage = byId('missing-percentage');
 const regionSizing = byId('region-sizing');
 const sourceStage = byId('source-stage');
@@ -223,7 +224,7 @@ function acceptSource(source) {
     acceptedSource = source;
     sourceCurve = model.sourcePoints(source);
     measurement = missingData = activeSplit = undefined;
-    missingPattern.value = 'none';
+    missingPattern.value = defaultMissingPattern;
     splitTrials.clear();
     distinctTrainingX = 0;
     clearFits();
@@ -263,7 +264,7 @@ function applyMissingPattern() {
   renderResults();
 }
 
-function generate(seed = model.freshSeed(usedSeeds)) {
+function generate(seed = model.freshSeed(usedSeeds), pattern = defaultMissingPattern) {
   if (!acceptedSource) return false;
   generationError('');
   const settings = readSettings();
@@ -276,7 +277,7 @@ function generate(seed = model.freshSeed(usedSeeds)) {
   }
   usedSeeds.add(seed);
   measurement = { ...next, settings, seed };
-  missingPattern.value = 'none';
+  missingPattern.value = pattern;
   const { noise } = experiment.elements;
   const noiseLabel = settings.noise === 'none' ? 'no y noise'
     : `${noise.selectedOptions[0].text} y noise (${byId('scale-label').textContent} ${settings.scale})`;
@@ -798,13 +799,13 @@ byId('cancel-source').addEventListener('click', () => {
   byId('source-heading').focus();
 });
 byId('open-example').addEventListener('click', () => {
-  // Match the fixed dataset and sweep in the Python worksheet.
+  // The Python worksheet starts with all 80 readings and a degree-12 sweep.
   const source = model.originalSourcePreset('sine');
   sourceEditor.open(source, false);
   acceptSource(source);
   experiment.elements.count.value = 80;
   requestedComplexity = 12;
-  if (generate(23) && applySplit()) {
+  if (generate(23, 'none') && applySplit()) {
     byId('model-panel').open = true;
     fit(fitting.elements.degree.valueAsNumber, true);
   }

@@ -68,6 +68,7 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
   assert.ok(Number.isFinite(Number(cells[2])));
 
   await page.locator("#missing-panel > summary").click();
+  assert.equal(await page.getByLabel("Missing pattern").inputValue(), "none");
   assert.equal(await page.getByLabel("Total percentage of measured readings to hide").inputValue(), "10");
   for (const [label, detail] of [
     ["three medium gaps", ""],
@@ -108,11 +109,22 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
   assert.equal(await page.locator("#source-summary").innerText(), "Degree-5 polynomial");
   await page.getByRole("button", { name: "Use this source" }).click();
   assert.equal(await page.getByLabel("Observations", { exact: true }).inputValue(), "100");
+  await page.getByRole("button", { name: "Generate data", exact: true }).click();
+  const pattern = page.getByLabel("Missing pattern");
+  const counts = page.locator("#missing-count");
+  assert.equal(await pattern.inputValue(), "center");
+  assert.equal(await page.locator("#missing-summary").innerText(), "One large center gap (10%)");
+  assert.equal(await counts.innerText(), "100 measured · 10 missing (10%) · 90 available");
+  await pattern.selectOption("none");
+  assert.equal(await counts.innerText(), "100 measured · 0 missing (0%) · 100 available");
+  await page.locator("#measurement-panel > summary").click();
   await page.getByText("Use a specific seed", { exact: true }).click();
   await page.locator("#replay-form input[name=seed]").fill("23");
   await page.getByRole("button", { name: "Generate with this seed" }).click();
-  await page.getByLabel("Missing pattern").selectOption("ten");
-  assert.equal(await page.locator("#missing-count").innerText(), "100 measured · 10 missing (10%) · 90 available");
+  assert.equal(await pattern.inputValue(), "center");
+  assert.equal(await counts.innerText(), "100 measured · 10 missing (10%) · 90 available");
+  await pattern.selectOption("ten");
+  assert.equal(await counts.innerText(), "100 measured · 10 missing (10%) · 90 available");
   await page.locator("#split-panel > summary").click();
   await page.getByRole("button", { name: "Apply split" }).click();
   const family = page.getByLabel("Model family");
