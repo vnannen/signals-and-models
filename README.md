@@ -16,6 +16,8 @@ The notebook needs NumPy, pandas and Matplotlib. The browser worksheet contains 
 
 To use the browser edition, open `index.html` in Chrome with `forecast.html`, `worked-notebook.html` and the `web` folder beside it. Both editions start with the clean source and offer the same controls.
 
+For an offline copy from GitHub, choose **Code → Download ZIP**, extract the folder and open its `index.html`. To publish the same files with GitHub Pages, choose **Deploy from a branch**, branch `main` and folder `/(root)`. The root `.nojekyll` file enables direct static serving. [GitHub Pages publishing settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
+
 On an Apple Silicon Mac, unzip `signals-and-models-macOS-arm64.zip` and double-click **Signals & Models**. The desktop ZIP is a local development build. [Build the desktop app](#build-the-desktop-app)
 
 1. Choose a **Source family**. Sine waves start with five frequencies, Polynomial with degree 5, and Step function with five jumps. Adjust the complexity to compare simpler or more intricate sources. Click **Randomize parameters** for an example at that complexity, or edit the values yourself. Enter an optional source seed to repeat a draw. For a time series, choose the generator and its settings. Watch the curve on [−1, 1] and check the three values beneath it.
