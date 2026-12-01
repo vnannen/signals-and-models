@@ -8,7 +8,9 @@ In this browser restoration of Volker Nannen’s Statistical Data Viewer, studen
 
 ## Open the viewer
 
-Open `index.html` in Chrome, keeping the `web` folder beside it. The first page lets you design a clean source.
+On an Apple Silicon Mac, unzip `statistical-data-viewer-macOS-arm64.zip` and double-click **Statistical Data Viewer**. Both exercises run offline in their own window. The desktop ZIP is a local development build. [Build the desktop app](#build-the-desktop-app)
+
+To use the browser edition, open `index.html` in Chrome with `forecast.html` and the `web` folder beside it. Both editions start with the clean source and offer the same controls.
 
 1. Choose a **Source family**. For a polynomial, sine waves or steps, set the degree, number of frequencies or number of jumps. Click **Randomize parameters** for an example at that complexity, or edit the values yourself. Enter an optional source seed to repeat a draw. For a time series, choose the generator and its settings. Watch the curve on [−1, 1] and check the three values beneath it.
 2. Select **Use this source**. In **Measurements**, choose the observation count and y noise. **Generate data** draws a complete sample and displays its seed. To repeat a sample, open **Use a specific seed**, enter that seed and choose **Generate with this seed**.
@@ -35,6 +37,21 @@ For observed data, select **CSV file** in the forecast exercise. Use a two-colum
 To serve the same page locally, run `python3 -m http.server 8765 --bind 127.0.0.1` from this directory and open [the local viewer](http://127.0.0.1:8765/). Keep that terminal command running while using the localhost URL.
 
 Polynomial fits run in a browser worker using BigInt fixed-point arithmetic. The other families use double precision. The historical slides remain the reference for the MAPM comparison.
+
+## Build the desktop app
+
+On the computer you want to build for, use Node.js 24 and pnpm 11.25.0. On macOS, the build also uses the Xcode Command Line Tools. The first build downloads Electron. From this repository run
+
+```sh
+cd desktop
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm test
+```
+
+The output is in `dist/` at the repository root. On macOS the build creates an app bundle and a ZIP for the Mac's processor. The app carries an ad-hoc signature for local testing. Distribution to students on other Macs calls for a Developer ID signature and Apple notarization. Windows and Linux builds produce a folder containing the executable and its supporting files. Keep the whole folder together. [Electron signing guide](https://www.electronjs.org/docs/latest/tutorial/code-signing)
+
+The desktop test opens a separate copy of the experiment, switches its renderer offline, and exercises the polynomial worker and local CSV import. To test an extracted ZIP, set `VIEWER_EXECUTABLE` to the full path of its executable before running `pnpm test`.
 
 ## Project documentation
 

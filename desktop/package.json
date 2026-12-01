@@ -1,0 +1,20 @@
+{
+  "name": "statistical-data-viewer",
+  "productName": "Statistical Data Viewer",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Classroom experiments in curve fitting and time-series forecasting",
+  "main": "main.cjs",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test smoke.test.mjs"
+  },
+  "config": {
+    "electronVersion": "45.5.0"
+  },
+  "devDependencies": {
+    "@electron/packager": "20.3.1",
+    "playwright-core": "1.62.1"
+  },
+  "packageManager": "pnpm@11.25.0"
+}

@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
+import test from "node:test";
+import { _electron as electron } from "playwright-core";
+import manifest from "./package.json" with { type: "json" };
+
+const name = manifest.productName;
+const output = path.join(import.meta.dirname, "..", "dist", name + "-" + process.platform + "-" + process.arch);
+const binary = process.platform === "darwin" ? path.join(name + ".app", "Contents", "MacOS", name)
+  : process.platform === "win32" ? name + ".exe" : name;
+
+test("the packaged viewer fits polynomials and forecasts a local CSV offline", async t => {
+  const scratch = await mkdtemp(path.join(tmpdir(), "viewer-trial-"));
+  let app;
+  t.after(async () => {
+    try {
+      await app?.close();
+    } finally {
+      await rm(scratch, { recursive: true, force: true });
+    }
+  });
+  app = await electron.launch({
+    executablePath: process.env.VIEWER_EXECUTABLE || path.join(output, binary),
+    args: ["--user-data-dir=" + path.join(scratch, "profile")],
+    cwd: scratch
+  });
+  const page = await app.firstWindow();
+  const errors = [];
+  const remoteRequests = [];
+  page.on("pageerror", error => errors.push(error.message));
+  page.on("request", request => {
+    if (/^https?:/.test(request.url())) remoteRequests.push(request.url());
+  });
+  await app.context().setOffline(true);
+  await page.reload();
+  await page.getByRole("button", { name: "Open worked example" }).click();
+  await page.locator('#scores button[data-level="12"]').waitFor({ state: "attached" });
+  await page.getByText("Error table and fit selection", { exact: true }).click();
+  const rows = page.locator("#scores tr");
+  assert.equal(await rows.count(), 13);
+  assert.equal(await rows.nth(12).locator("td").last().innerText(), "Hidden");
+  await page.getByRole("button", { name: "Reveal test results" }).click();
+  assert.match(await page.locator("#message").innerText(), /56 training · 24 test/);
+  assert.deepEqual(await rows.nth(7).locator("td").allTextContents(), ["7", "8", "0.05851", "0.1015"]);
+  assert.deepEqual(await rows.nth(12).locator("td").allTextContents(), ["12", "13", "0.04095", "0.216"]);
+
+  await page.getByLabel("Degree", { exact: true }).fill("40");
+  await page.getByRole("button", { name: "Fit degree", exact: true }).click();
+  const degree40 = rows.filter({ has: page.locator('button[data-level="40"]') });
+  await degree40.waitFor();
+  const cells = await degree40.locator("td").allTextContents();
+  assert.equal(cells[1], "41");
+  assert.ok(Number.isFinite(Number(cells[2])));
+
+  await page.getByRole("link", { name: "Time-series forecasting" }).click();
+  await page.getByRole("button", { name: "Reveal test results" }).click();
+  const forecasts = page.locator("#forecast-scores tr");
+  const arma = forecasts.filter({ has: page.getByRole("button", { name: "ARMA(1,1)", exact: true }) });
+  assert.equal(await arma.locator("td").last().innerText(), "5.298");
+
+  const csv = path.join(scratch, "weekly.csv");
+  const readings = Array.from({ length: 35 }, (_, i) => {
+    const date = new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10);
+    return date + "," + (i % 7);
+  });
+  await writeFile(csv, ["date,value", ...readings].join("\n"));
+  await page.getByLabel("Data source").selectOption("csv");
+  await page.getByLabel("Series CSV").setInputFiles(csv);
+  await page.getByRole("button", { name: "Fit and forecast" }).click();
+  assert.match(await page.locator("#forecast-status").innerText(), /28 training steps · 7 test steps/);
+  await page.getByRole("button", { name: "Reveal test results" }).click();
+  const seasonal = forecasts.filter({ has: page.getByRole("button", { name: "Seasonal average" }) });
+  assert.equal(await seasonal.locator("td").last().innerText(), "0");
+
+  await page.getByRole("link", { name: "Curve fitting" }).click();
+  await page.getByRole("button", { name: "Open worked example" }).waitFor();
+  assert.deepEqual(errors, []);
+  assert.deepEqual(remoteRequests, []);
+});
