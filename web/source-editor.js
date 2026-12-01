@@ -41,7 +41,74 @@ function sourceEquation(source) {
 
 function createSourceEditor(model, accept) {
   const get = id => document.getElementById(id);
-  const form = get('source-editor');
+  const mount = get('source-form-mount');
+  const template = document.createElement('template');
+  template.innerHTML = `<form id="source-editor" aria-label="Design a source" novalidate>
+  <label>Source family
+    <select name="sourceType">
+      <optgroup label="Curves"><option value="sine">Sine waves</option><option value="polynomial">Polynomial</option><option value="step">Step function</option></optgroup>
+      <optgroup label="Time series"><option value="pendulum">Driven pendulum</option><option value="thom">Thom map</option><option value="lorenz">Lorenz attractor</option><option value="autoregression">Autoregressive time series</option></optgroup>
+    </select>
+  </label>
+  <fieldset id="draw-fields">
+    <legend>Source complexity</legend>
+    <label>Number of frequencies<input type="number" name="waveCount" min="1" max="100" step="1" value="5" required></label>
+    <label hidden>Source degree<input type="number" name="sourceDegree" min="0" max="100" step="1" value="5" required disabled></label>
+    <label hidden>Number of jumps<input type="number" name="jumpCount" min="0" max="100" step="1" value="5" required disabled></label>
+    <div class="paired draw-controls">
+      <label>Source seed (optional)<input type="number" name="drawSeed" min="0" max="999999" step="1" placeholder="Random"></label>
+      <button type="button" id="randomize-source">Randomize parameters</button>
+    </div>
+    <p id="draw-status" class="field-hint" aria-live="polite"></p>
+  </fieldset>
+  <fieldset id="sine-fields">
+    <legend>Wave components</legend>
+    <p class="field-hint">Frequency is measured in cycles per unit of x. Phase is in degrees.</p>
+    <div class="source-table-wrap">
+      <table class="source-terms">
+        <thead><tr><th scope="col">Wave</th><th scope="col">Frequency</th><th scope="col">Amplitude</th><th scope="col">Phase (°)</th></tr></thead>
+        <tbody id="wave-terms"></tbody>
+      </table>
+    </div>
+  </fieldset>
+  <fieldset id="polynomial-fields" hidden disabled>
+    <legend>Polynomial coefficients</legend>
+    <label>Coefficient basis<select name="basis"><option value="powers">Powers of x</option><option value="chebyshev">Chebyshev polynomials</option></select></label>
+    <p id="basis-hint" class="field-hint"></p>
+    <div id="coefficient-terms" class="coefficient-terms"></div>
+  </fieldset>
+  <fieldset id="step-fields" hidden disabled>
+    <legend>Step heights and locations</legend>
+    <label>Starting level<input type="number" name="initial" min="-1e100" max="1e100" step="any" value="-0.6" required></label>
+    <p class="field-hint">Each step is one jump. At its location, add the signed change (Δ) to the current level.</p>
+    <div class="source-table-wrap">
+      <table class="source-terms"><thead><tr><th scope="col">Jump</th><th scope="col">Location (x)</th><th scope="col">Change (Δ)</th></tr></thead><tbody id="jump-terms"></tbody></table>
+    </div>
+  </fieldset>
+  <fieldset id="series-fields" hidden disabled>
+    <legend>Time series parameters</legend>
+    <div id="series-parameters" class="parameter-grid"></div>
+    <div class="paired draw-controls">
+      <label>Source seed<input name="seriesSeed" type="number" min="0" max="999999" step="1" required></label>
+      <button type="button" id="new-realization">New realization</button>
+    </div>
+    <p class="field-hint">A noise width of 0.5 draws each push uniformly from −0.25 to +0.25. The source seed fixes these pushes. Choose measurement noise in the next step.</p>
+    <details><summary>Output scale and offset</summary>
+      <div class="paired">
+        <label>Scale<input name="seriesScale" type="number" step="any" min="-1e100" max="1e100" required></label>
+        <label>Offset<input name="seriesOffset" type="number" step="any" min="-1e100" max="1e100" required></label>
+      </div>
+    </details>
+  </fieldset>
+  <p id="source-error" class="status error" role="status" hidden></p>
+  <p id="replace-source-note" class="field-hint" hidden>Using this edited source will clear the current measurements and fits.</p>
+  <div class="source-actions">
+    <button type="submit" id="use-source" class="primary">Use this source</button>
+    <button type="button" id="cancel-source" hidden>Keep current experiment</button>
+  </div>
+</form>`;
+  const form = template.content.firstElementChild;
+  mount.replaceWith(form);
   const { sourceType, waveCount, sourceDegree, jumpCount, basis, initial, drawSeed, seriesSeed, seriesScale, seriesOffset } = form.elements;
   const counts = { sine: waveCount, polynomial: sourceDegree, step: jumpCount };
   const waves = get('wave-terms');
@@ -266,7 +333,10 @@ function createSourceEditor(model, accept) {
   }
 
   function draw() {
-    if (preview && canvas.clientWidth) path(sourcePlot(canvas, curve), curve, '#164e9b');
+    if (preview && canvas.clientWidth) {
+      const color = getComputedStyle(canvas).getPropertyValue('--source-color').trim() || '#164e9b';
+      path(sourcePlot(canvas, curve), curve, color);
+    }
   }
 
   function showFields(id, visible) {

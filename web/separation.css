@@ -1,0 +1,53 @@
+.separation-workspace { grid-template-columns: minmax(250px, 310px) minmax(0, 1fr); align-items: start; }
+.separation-workspace aside { gap: 12px; }
+.separation-workspace h3 { margin: 15px 0 7px; color: #31455a; font-size: .96rem; }
+.separation-workspace #sensor-settings > button { width: 100%; margin-top: 6px; }
+.separation-workspace .results { min-width: 0; }
+.separation-overview { display: grid; grid-template-columns: minmax(245px, .87fr) minmax(285px, 1.13fr); gap: 14px; align-items: stretch; }
+.separation-overview > *, .trace-columns > * { min-width: 0; }
+#sensor-ring { width: min(100%, 264px); aspect-ratio: 1; position: relative; margin: 2px auto 8px; }
+.ring-outline { position: absolute; inset: 18.5%; border: 2px solid #8eacbf; border-radius: 50%; background: #edf4f7; }
+#ring-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.ring-node { position: absolute; display: grid; place-items: center; transform: translate(-50%, -50%); width: 35px; height: 35px; padding: 0; font-size: .82rem; border-radius: 50%; background: white; z-index: 1; }
+.ring-node.source-node { color: white; background: var(--source-color); border-color: var(--source-color); }
+.ring-node.sensor-node { border-radius: 8px; border: 1.5px solid #648099; color: #334e65; }
+.ring-node.sensor-node[aria-pressed=true] { color: white; background: #193958; border-color: #193958; }
+.ring-node.source-node[aria-pressed=true] { outline: 2px solid var(--source-color); outline-offset: 3px; }
+.ring-node:focus-visible { z-index: 2; box-shadow: 0 0 0 4px #b6d2fb; }
+.source-list, .weight-list { display: flex; flex-wrap: wrap; gap: 5px 9px; }
+.source-list button, .source-chip { display: inline-flex; gap: 5px; align-items: baseline; font-size: .83rem; }
+.source-list button { background: white; border-color: #d3dee6; color: #34495c; padding: 4px 7px; }
+.source-list button[aria-pressed=true] { border-color: var(--source-color); }
+.source-chip { padding: 3px 6px; color: #33475b; border: 1px solid #d5dfe6; border-radius: 5px; }
+.source-list button::before, .source-chip::before { content: ''; width: 8px; height: 8px; background: var(--source-color); border-radius: 50%; flex: none; }
+.source-config { border-left: 4px solid var(--source-color); }
+#sensor-plot { height: clamp(180px, 27vh, 257px); }
+.legend .clean-key::before { border-color: #146c7b; }
+.legend .readings-key::before { width: 7px; height: 7px; border: 0; border-radius: 50%; background: #ad512b; }
+.trace-columns { display: grid; grid-template-columns: minmax(0,1fr); gap: 13px; margin-top: 8px; }
+.trace-columns.revealed { grid-template-columns: repeat(2, minmax(0,1fr)); }
+.trace-card { padding: 8px; border: 1px solid #dce5ed; border-radius: 8px; margin-bottom: 8px; }
+.trace-card .panel-title { gap: 4px 8px; }
+.trace-card h4 { margin: 0; font-size: .9rem; }
+.trace-card button { padding: 3px 7px; font-size: .8rem; }
+.trace-card select { width: auto; height: 27px; padding-block: 0; margin: 0; font-size: .8rem; }
+.trace-card canvas { height: 133px; }
+.trace-card.source-trace { border-left: 3px solid var(--source-color); }
+.separation-table { font-size: .875rem; }
+.separation-table th, .separation-table td { min-width: 3.5rem; }
+.separation-table th[scope=row] { text-align: left; }
+#loading-section { margin-top: 10px; }
+@media (max-width: 1100px) and (min-width: 781px) {
+  .separation-overview { grid-template-columns: 1fr; }
+  .system-panel { display: grid; grid-template-columns: minmax(130px,1fr) minmax(190px,1.15fr); align-content: start; column-gap: 12px; }
+  .system-panel #sensor-ring { grid-column: 2; grid-row: 1 / span 3; margin: 0 auto; max-width: 220px; }
+  .system-panel .source-list { align-content: start; }
+}
+@media (max-width: 780px) {
+  .separation-workspace { grid-template-columns: 1fr; }
+  .separation-overview { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px),1fr)); }
+}
+@media (max-width: 570px) {
+  .trace-columns.revealed { grid-template-columns: 1fr; }
+  .separation-workspace aside { grid-template-columns: 1fr; }
+}

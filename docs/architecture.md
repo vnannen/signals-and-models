@@ -2,7 +2,7 @@
 
 ## Tested browser prototype
 
-The two HTML pages load JavaScript and CSS directly. On the curve page, the editor holds a draft. Accepting it stores the source parameters for the page session. Sine waves record frequency, amplitude and phase. A polynomial stores weights in ascending degree in either the power or Chebyshev basis. A staircase records its initial level and an ordered list of jump locations and signed changes. At each location it takes the new level. The preview, measurement generator and clean gap targets use the same evaluator. [Source editor](../web/source-editor.js) · [Source evaluation](../web/sources.js) · [Measurement](../web/model.js)
+The exercise pages load JavaScript and CSS directly. On the curve page, the editor holds a draft. Accepting it stores the source parameters for the page session. Sine waves record frequency, amplitude and phase. A polynomial stores weights in ascending degree in either the power or Chebyshev basis. A staircase records its initial level and an ordered list of jump locations and signed changes. At each location it takes the new level. The preview, measurement generator and clean gap targets use the same evaluator. [Source editor](../web/source-editor.js) · [Source evaluation](../web/sources.js) · [Measurement](../web/model.js)
 
 Each generated sample holds its seed, settings and the complete list of measured (x, y) pairs. Separate seeded streams control locations, noise and the random partition. The ordinary draw chooses an unused seed from 0 through 999999 for the current page session. Every draw starts with the full sample available. [Measurement generator](../web/model.js)
 
@@ -40,6 +40,12 @@ Optional location error will need both true and recorded x positions. The next i
 For the thesis comparison, keep coefficients at the required precision through evaluation. The historical solver sets working precision from the degree, while its back-substitution rounds individual coefficients according to separate settings. A reference calculation must specify both.
 
 A C++ core compiled to WebAssembly is a candidate. Choose the implementation after it reproduces the [reference experiment](validation/reference-experiment.md) and its degree-100 timing has been measured on a student device.
+
+## Source separation
+
+The source and sensor buttons sit on concentric circles with radii 0.5 and 1 in the mixing geometry. The displayed ring boundary lies between them. The viewer supports one to four sources and one to eight sensors. For each sensor it sums the accepted sources with gains of 1/d or 1/d², where d is the Euclidean distance. The gains appear beside the sensor trace. Every signal uses the same regular ten-second grid. Each source is evaluated at x = 2t/10 − 1. A separate seeded noise stream per sensor uses the same distribution laws as curve fitting. A new measurement draw preserves the source waveforms. [Measurement and PCA](../web/separation-model.js) · [Shared source editor](../web/source-editor.js)
+
+PCA centers each sensor column, diagonalizes its sample covariance matrix with symmetric Jacobi rotations and projects each time sample onto the sensor weights. A common scale protects the eigensolver on very small signals and preserves relative sensor amplitudes. Eigenvalues at numerical roundoff are reported as zero. The initial sign makes the largest-magnitude sensor weight positive. The comparison view can reverse that sign. Signed Pearson correlations use the same timestamps as the scores. A constant trace has undefined correlation, and an entirely constant recording has no variance shares. [Reference and reconstruction checks](../tests/source-separation.test.cjs)
 
 ## Project and interface responsibilities
 

@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Source separation · Signals &amp; Models</title>
+  <link rel="stylesheet" href="web/style.css">
+  <link rel="stylesheet" href="web/separation.css">
+  <script defer src="web/sources.js"></script>
+  <script defer src="web/model.js"></script>
+  <script defer src="web/plot.js"></script>
+  <script defer src="web/source-editor.js"></script>
+  <script defer src="web/separation-model.js"></script>
+  <script defer src="web/separation.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="frame heading">
+      <h1>Signals &amp; Models</h1>
+      <nav aria-label="Exercises">
+        <a href="index.html">Curve fitting</a>
+        <a href="source-separation.html" aria-current="page">Source separation</a>
+        <a href="forecast.html">Time-series forecasting</a>
+        <a href="worked-notebook.html" target="_blank" rel="noopener">Worked example in Python</a>
+      </nav>
+    </div>
+  </header>
+  <main class="frame workspace separation-workspace">
+    <aside aria-label="Source separation settings">
+      <section class="panel">
+        <h2>System</h2>
+        <div class="paired">
+          <label>Sources<select id="source-count" aria-label="Sources"></select></label>
+          <label>Sensors<select id="sensor-count" aria-label="Sensors"></select></label>
+        </div>
+      </section>
+      <section class="panel source-config" id="edit-panel" hidden aria-labelledby="edit-title">
+        <h2 id="edit-title">Edit source</h2><p class="field-hint" id="source-summary"></p>
+        <div id="source-form-mount"></div>
+      </section>
+      <section class="panel">
+        <h2>Sensor measurements</h2>
+        <form id="sensor-settings">
+          <label>Distance weighting<select name="power"><option value="1">Inverse distance · 1/d</option><option value="2">Inverse square · 1/d²</option></select></label>
+          <label>Observations per sensor<input name="count" type="number" min="4" max="5000" step="1" value="256" required></label>
+          <div class="paired">
+            <label>Sensor noise<select name="noise"><option value="none">None</option><option value="gaussian">Gaussian</option><option value="uniform">Uniform</option><option value="exponential">Symmetric exponential</option><option value="cauchy">Cauchy</option></select></label>
+            <label><span id="noise-unit">Scale</span><input name="scale" type="number" min="0" max="10" step="any" value="0.15" required disabled></label>
+          </div>
+          <button type="submit" class="primary">Generate measurements</button>
+          <p id="measurement-status" class="field-hint" role="status"></p>
+        </form>
+        <details class="seed-replay"><summary>Use a specific seed</summary>
+          <form id="sensor-replay">
+            <label>Measurement seed<input name="seed" type="number" min="0" max="999999" step="1" value="23" required></label>
+            <button type="submit">Replay measurements</button>
+          </form>
+        </details>
+        <p id="sensor-error" class="status error" role="alert" hidden></p>
+      </section>
+    </aside>
+    <div class="results">
+      <div class="separation-overview">
+        <section class="panel system-panel" aria-labelledby="ring-title">
+          <h2 id="ring-title">Sensor ring</h2>
+          <p class="field-hint">Select a source to edit it or a sensor to inspect its mixture.</p>
+          <div id="sensor-ring" role="group" aria-label="Sources inside the ring and sensors outside">
+            <span class="ring-outline" aria-hidden="true"></span>
+            <canvas id="ring-lines" aria-hidden="true"></canvas>
+            <div id="ring-nodes"></div>
+          </div>
+          <div id="source-list" class="source-list" aria-label="Edit sources"></div>
+        </section>
+        <section class="panel plot-panel sensor-view" aria-labelledby="sensor-title">
+          <div class="panel-title"><h2 id="sensor-title">Sensor 1</h2><span id="sensor-count-note" class="source-name"></span></div>
+          <div class="legend"><span class="clean-key">Clean mixture</span><span class="readings-key">Measured points</span></div>
+          <canvas id="sensor-plot" role="img" aria-label="Selected sensor mixture and measured observations"></canvas>
+          <h3>Source weights</h3>
+          <div id="mixture-weights" class="weight-list"></div>
+        </section>
+      </div>
+      <section id="source-preview-panel" class="panel plot-panel source-config" hidden aria-labelledby="preview-title">
+        <div class="panel-title"><h2 id="preview-title">Source preview</h2><span id="preview-name" class="source-name"></span></div>
+        <p id="source-equation" class="source-equation"></p>
+        <p class="field-hint">The source interval from −1 to +1 spans the ten-second recording.</p>
+        <p id="series-axis-note" class="field-hint" hidden>The x axis runs from the first update to the last.</p>
+        <canvas id="source-plot" role="img" aria-label="Draft waveform of the selected source"></canvas>
+        <dl id="source-values" class="source-values"><div><dt>f(−1)</dt><dd></dd></div><div><dt>f(0)</dt><dd></dd></div><div><dt>f(1)</dt><dd></dd></div></dl>
+      </section>
+      <section class="panel plot-panel" aria-labelledby="pca-title">
+        <div class="panel-title"><h2 id="pca-title">Principal components</h2>
+          <div class="reveals"><button type="button" class="primary" id="compute-pca">Compute principal components</button><button type="button" id="reveal-sources" aria-pressed="false" hidden>Reveal sources</button></div>
+        </div>
+        <p id="pca-status" class="status" role="status">Compare the patterns in the measured sensor signals.</p>
+        <div class="trace-columns" id="pca-traces" hidden>
+          <section aria-labelledby="scores-title"><h3 id="scores-title">Component scores</h3><div id="component-plots"></div></section>
+          <section id="truth-column" aria-labelledby="truth-title" hidden><h3 id="truth-title">Original sources</h3><div id="truth-plots"></div></section>
+        </div>
+        <div id="correlation-section" hidden>
+          <h3>Component–source correlations</h3>
+          <div class="table-wrap"><table class="model-table separation-table" id="correlations" aria-label="Signed Pearson correlation of each component with each source"></table></div>
+          <p class="field-hint">Values near +1 or −1 indicate similar or inverted shapes. A dash means the correlation is undefined.</p>
+        </div>
+        <details id="loading-section" hidden><summary>Component weights by sensor</summary>
+          <div class="table-wrap"><table class="model-table separation-table" id="loadings" aria-label="Weights of centered sensor signals in each component"></table></div>
+        </details>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

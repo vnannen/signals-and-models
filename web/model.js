@@ -49,6 +49,21 @@ function createModel(makeSources = createSources) {
     });
   }
 
+  function sampleNoise(law, noiseDraw) {
+    // The half-unit offset keeps the inverse CDFs away from their endpoints.
+    const v = (noiseDraw() * 4294967296 + 0.5) / 4294967296;
+    let noise = 0;
+    if (law === 'uniform') noise = 2 * v - 1;
+    if (law === 'gaussian') {
+      noise = Math.sqrt(-2 * Math.log(v)) * Math.cos(2 * Math.PI * noiseDraw());
+    }
+    if (law === 'exponential') {
+      noise = -Math.sign(v - 0.5) * Math.log(1 - 2 * Math.abs(v - 0.5));
+    }
+    if (law === 'cauchy') noise = Math.tan(Math.PI * (v - 0.5));
+    return noise;
+  }
+
   function measure(settings) {
     if (!Number.isFinite(settings.scale) || settings.scale < 0 || settings.scale > 10) {
       throw new Error('Enter a noise value from 0 to 10.');
@@ -61,18 +76,7 @@ function createModel(makeSources = createSources) {
       if (settings.coverage === 'gap') x = (x < 0 ? -1 : 1) * (0.25 + 0.75 * Math.abs(x));
       if (settings.coverage === 'clustered' && xDraw() < 0.8) x *= 0.3;
 
-      // The half-unit offset keeps the inverse CDFs away from their endpoints.
-      const v = (noiseDraw() * 4294967296 + 0.5) / 4294967296;
-      let noise = 0;
-      if (settings.noise === 'uniform') noise = 2 * v - 1;
-      if (settings.noise === 'gaussian') {
-        noise = Math.sqrt(-2 * Math.log(v)) * Math.cos(2 * Math.PI * noiseDraw());
-      }
-      if (settings.noise === 'exponential') {
-        noise = -Math.sign(v - 0.5) * Math.log(1 - 2 * Math.abs(v - 0.5));
-      }
-      if (settings.noise === 'cauchy') noise = Math.tan(Math.PI * (v - 0.5));
-      return [x, sourceValue(x, settings.source) + settings.scale * noise];
+      return [x, sourceValue(x, settings.source) + settings.scale * sampleNoise(settings.noise, noiseDraw)];
     });
     return { observations };
   }
@@ -324,7 +328,7 @@ function createModel(makeSources = createSources) {
   }
 
   return { generate, measure, applyMissingData, regionsForReadings, gapReference, splitObservations, bandForPercentage, medianTrainingDistance, freshSeed,
-    ...sources, fitModels, randomSequence };
+    ...sources, fitModels, randomSequence, sampleNoise };
 }
 
 if (typeof module !== 'undefined') {

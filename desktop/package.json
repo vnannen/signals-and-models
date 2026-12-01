@@ -3,7 +3,7 @@
   "productName": "Signals & Models",
   "version": "0.1.0",
   "private": true,
-  "description": "Classroom experiments in curve fitting and time-series forecasting",
+  "description": "Classroom experiments in curve fitting, source separation and time-series forecasting",
   "main": "main.cjs",
   "scripts": {
     "build": "node build.mjs",

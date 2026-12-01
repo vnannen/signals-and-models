@@ -90,7 +90,7 @@ function linearTicks(min, max) {
   return Array.from({ length: end - start + 1 }, (_, i) => (start + i) * step);
 }
 
-function sourcePlot(canvas, curve, observations = []) {
+function sourcePlot(canvas, curve, observations = [], xDomain = [-1, 1], xLabel = 'x', yLabel = 'y') {
   const values = [...curve, ...observations].map(point => point[1]).filter(Number.isFinite);
   const min = values.length ? Math.min(...values) : 0;
   const max = values.length ? Math.max(...values) : 0;
@@ -99,7 +99,8 @@ function sourcePlot(canvas, curve, observations = []) {
     : Math.max((max - min) * 0.025, magnitude * (Number.EPSILON * 16));
   const margin = magnitude === 0 ? 1 : Math.max(padding, Number.MIN_VALUE);
   const ticks = linearTicks(min - margin, max + margin);
-  return plot(canvas, [-1, 1], [ticks[0], ticks.at(-1)], 'x', 'y', [-1, -0.5, 0, 0.5, 1], ticks);
+  const xTicks = Array.from({ length: 5 }, (_, i) => xDomain[0] + i * (xDomain[1] - xDomain[0]) / 4);
+  return plot(canvas, xDomain, [ticks[0], ticks.at(-1)], xLabel, yLabel, xTicks, ticks);
 }
 
 function shadeGaps({ context, x, area }, regions) {

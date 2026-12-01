@@ -171,6 +171,15 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
   assert.equal(await knots.inputValue(), "7");
   await applyTestPercentage("30");
   assert.equal(await knots.inputValue(), "24");
+  await page.getByRole("link", { name: "Source separation" }).click();
+  await page.getByRole("button", { name: "Compute principal components" }).click();
+  assert.match(await page.locator("#pca-status").innerText(), /2 of 4/);
+  await page.getByRole("button", { name: "Reveal sources" }).click();
+  assert.deepEqual(await page.locator("#correlations tbody tr").first().locator("td").allTextContents(), ["+0.604", "+0.790"]);
+  await page.getByLabel("Sources", { exact: true }).selectOption("1");
+  await page.getByRole("button", { name: "Compute principal components" }).click();
+  assert.match(await page.locator("#component-plots h4").first().innerText(), /100%/);
+
   assert.deepEqual(errors, []);
   assert.deepEqual(remoteRequests, []);
 });

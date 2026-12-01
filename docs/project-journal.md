@@ -1,5 +1,11 @@
 # Project journal
 
+## 2 December 2026 — Putting sensor mixtures and PCA first
+
+Source separation is the student's task and PCA is the first method. The next development milestone is a separate exercise beside Curve fitting that works with the existing source families. A sine wave and a staircase give students two shapes they can already identify. Measuring them together and comparing component scores with the known signals makes the mixing geometry testable on its own.
+
+The heartbeat and diaphragm remain the first EMG application. Their event generators follow the PCA setup, with smoothing, slopes and onset detection in a subsequent step. The curve-fitting track also retains its interpolation exercise. [Milestone order](../ROADMAP.md#planned-multisensor-lesson)
+
 ## 2 December 2026 — Designing a lesson around recognizable events
 
 We chose an electrical heartbeat and diaphragm muscle activity for the first multisensor exercise. Both recur, but a student can point to the sharp spike of a beat and to the sustained growth in rapid fluctuations during a muscle burst. An eye blink supplies a different pulse for the EEG example. Separating an event's shape from its timing makes the active-to-quiet balance editable. One event gives room to edit its shape. Three events reveal two gaps while preserving the original draw.

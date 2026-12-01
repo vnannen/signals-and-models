@@ -7,6 +7,7 @@ const worksheet = path.join(__dirname, "worked-notebook.html");
 const worksheetUrl = pathToFileURL(worksheet).href;
 const exercises = new Set([
   pathToFileURL(startPage).href,
+  pathToFileURL(path.join(__dirname, "source-separation.html")).href,
   pathToFileURL(path.join(__dirname, "forecast.html")).href,
   worksheetUrl
 ]);

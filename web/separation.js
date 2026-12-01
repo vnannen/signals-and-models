@@ -1,0 +1,381 @@
+'use strict';
+
+(() => {
+  const model = createModel();
+  const api = separationModel;
+  const get = id => document.getElementById(id);
+  const form = get('sensor-settings');
+  const replay = get('sensor-replay');
+  const colors = ['#08766b', '#a54825', '#6a4fa5', '#426b26'];
+  const sources = ['sine', 'step', 'polynomial', 'pendulum'].map(type => model.sourcePreset(type));
+  const usedSeeds = new Set([23]);
+  const settings = { power: 1, count: 256, noise: 'none', scale: 0.15, seed: 23 };
+  let record, components, correlations, signs, sourceOrder;
+  let selectedSensor = 0, editing = null, revealed = false, drawFrame = 0;
+
+  function element(tag, label, css) {
+    const node = document.createElement(tag);
+    if (label !== undefined) node.textContent = label;
+    if (css) node.className = css;
+    return node;
+  }
+
+  function button(label, action, css) {
+    const node = element('button', label, css);
+    node.type = 'button';
+    node.addEventListener('click', action);
+    return node;
+  }
+
+  function options(id, max, initial) {
+    const select = get(id);
+    for (let i = 1; i <= max; i++) select.add(new Option(String(i), String(i)));
+    select.value = String(initial);
+  }
+  options('source-count', 4, 2);
+  options('sensor-count', api.maxSensors, 4);
+
+  function readForm() {
+    return { power: Number(form.elements.power.value), count: form.elements.count.valueAsNumber,
+      noise: form.elements.noise.value, scale: form.elements.scale.valueAsNumber };
+  }
+
+  function status() {
+    const draft = readForm();
+    const pending = Object.keys(draft).some(k => k === 'scale' && draft.noise === 'none' ? false : draft[k] !== settings[k]);
+    get('measurement-status').textContent = 'Seed ' + record.seed + ' · ' + record.time.length
+      + ' observations per sensor.' + (pending ? ' Generate or replay to apply the edited settings.' : '');
+  }
+
+  function showError(message) {
+    get('sensor-error').textContent = message;
+    get('sensor-error').hidden = !message;
+  }
+
+  function recording(next = settings, candidateSources = sources) {
+    const n = Number(get('source-count').value);
+    const sensorCount = Number(get('sensor-count').value);
+    const previousPca = Boolean(components);
+    record = api.measure(model, candidateSources.slice(0, n), { ...next, sensorCount });
+    if (candidateSources !== sources) candidateSources.forEach((source, i) => { sources[i] = source; });
+    Object.assign(settings, next);
+    selectedSensor = Math.min(selectedSensor, sensorCount - 1);
+    components = null;
+    correlations = null;
+    revealed = false;
+    sourceOrder = Array.from({ length: n }, (_, i) => i);
+    replay.elements.seed.value = String(record.seed);
+    usedSeeds.add(record.seed);
+    showError('');
+    buildRing();
+    showSensor();
+    clearResults(previousPca);
+    status();
+  }
+
+  function position(node, point) {
+    node.style.left = (50 + 41 * point.x) + '%';
+    node.style.top = (50 - 41 * point.y) + '%';
+  }
+
+  function buildRing() {
+    const nodes = get('ring-nodes'), legend = get('source-list');
+    nodes.replaceChildren();
+    legend.replaceChildren();
+    record.sourcePositions.forEach((point, i) => {
+      const label = 'S' + (i + 1), name = sourceName(sources[i]);
+      const edit = () => editing === i ? closeEditor(true) : openEditor(i);
+      const node = button(label, edit, 'ring-node source-node');
+      node.id = 'ring-source-' + i;
+      node.dataset.source = String(i);
+      node.setAttribute('aria-label', 'Edit source ' + (i + 1) + ', ' + name);
+      node.title = label + ' · ' + name;
+      node.style.setProperty('--source-color', colors[i]);
+      position(node, point);
+      nodes.append(node);
+      const key = button(label + ' · ' + name, edit);
+      key.dataset.source = String(i);
+      key.style.setProperty('--source-color', colors[i]);
+      legend.append(key);
+    });
+    record.sensorPositions.forEach((point, i) => {
+      const node = button('E' + (i + 1), () => {
+        selectedSensor = i;
+        closeEditor(false);
+        showSensor();
+      }, 'ring-node sensor-node');
+      node.dataset.sensor = String(i);
+      node.setAttribute('aria-label', 'Inspect sensor ' + (i + 1));
+      node.title = 'Sensor ' + (i + 1);
+      position(node, point);
+      nodes.append(node);
+    });
+    selections();
+  }
+
+  function selections() {
+    document.querySelectorAll('button[data-source]').forEach(node =>
+      node.setAttribute('aria-pressed', Number(node.dataset.source) === editing ? 'true' : 'false'));
+    document.querySelectorAll('button[data-sensor]').forEach(node =>
+      node.setAttribute('aria-pressed', Number(node.dataset.sensor) === selectedSensor ? 'true' : 'false'));
+    scheduleDraw();
+  }
+
+  function drawRing() {
+    const canvas = get('ring-lines'), size = canvas.clientWidth;
+    if (!size) return;
+    const dpr = devicePixelRatio || 1;
+    canvas.width = canvas.height = Math.round(size * dpr);
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const x = p => size * (0.5 + 0.41 * p.x);
+    const y = p => size * (0.5 - 0.41 * p.y);
+    const sensor = record.sensorPositions[selectedSensor], weights = record.weights[selectedSensor];
+    const max = Math.max(...weights);
+    record.sourcePositions.forEach((source, i) => {
+      ctx.beginPath();
+      ctx.moveTo(x(source), y(source));
+      ctx.lineTo(x(sensor), y(sensor));
+      ctx.strokeStyle = colors[i];
+      ctx.globalAlpha = 0.65;
+      ctx.lineWidth = 0.7 + 3.1 * weights[i] / max;
+      ctx.stroke();
+    });
+  }
+
+  const editor = createSourceEditor(model, source => {
+    const index = editing;
+    if (index === null) return;
+    const next = sources.slice();
+    next[index] = source;
+    try {
+      // Verify the new mixture before replacing an accepted source.
+      recording(settings, next);
+      closeEditor(true);
+    } catch (error) {
+      showError(error.message);
+    }
+  });
+  get('cancel-source').hidden = false;
+  get('cancel-source').textContent = 'Cancel edit';
+  get('cancel-source').addEventListener('click', () => closeEditor(true));
+  get('replace-source-note').textContent = 'Using this edit updates the measurements and clears the previous component scores.';
+
+  function openEditor(i) {
+    editing = i;
+    for (const id of ['edit-panel', 'source-preview-panel']) {
+      get(id).hidden = false;
+      get(id).style.setProperty('--source-color', colors[i]);
+    }
+    get('edit-title').textContent = 'Edit source S' + (i + 1);
+    get('preview-title').textContent = 'S' + (i + 1) + ' preview';
+    editor.open(sources[i], true);
+    selections();
+    get('source-editor').elements.sourceType.focus({ preventScroll: false });
+  }
+
+  function closeEditor(returnFocus) {
+    const index = editing;
+    editing = null;
+    get('edit-panel').hidden = get('source-preview-panel').hidden = true;
+    selections();
+    if (returnFocus && index !== null) get('ring-source-' + index)?.focus({ preventScroll: true });
+  }
+
+  function showSensor() {
+    get('sensor-title').textContent = 'Sensor ' + (selectedSensor + 1) + ' · E' + (selectedSensor + 1);
+    get('sensor-count-note').textContent = record.time.length + ' readings';
+    const list = get('mixture-weights');
+    list.replaceChildren();
+    record.weights[selectedSensor].forEach((w, j) => {
+      const chip = element('span', 'S' + (j + 1) + ' × ' + format(w), 'source-chip');
+      chip.style.setProperty('--source-color', colors[j]);
+      list.append(chip);
+    });
+    selections();
+  }
+
+  function trace(canvas, values, color, label, readings, sign = 1) {
+    if (!canvas.clientWidth) return;
+    const points = values.map((value, i) => [record.time[i], sign * value]);
+    const measured = readings ? readings.map((value, i) => [record.time[i], value]) : [];
+    const graph = sourcePlot(canvas, points, measured, [0, api.duration], 'Time (s)', label);
+    path(graph, points, color);
+    if (readings) {
+      const { context, x, y } = graph;
+      context.fillStyle = '#ad512ba8';
+      for (const [t, value] of measured) {
+        context.beginPath();
+        context.arc(x(t), y(value), 1.65, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+  }
+
+  function scheduleDraw() {
+    if (drawFrame) return;
+    drawFrame = requestAnimationFrame(() => {
+      drawFrame = 0;
+      if (!record) return;
+      drawRing();
+      trace(get('sensor-plot'), record.clean[selectedSensor], '#146c7b', 'Signal', record.measured[selectedSensor]);
+      document.querySelectorAll('canvas[data-component]').forEach(canvas => {
+        const i = Number(canvas.dataset.component);
+        trace(canvas, components[i].scores, '#344f8a', 'Score', null, signs[i]);
+      });
+      document.querySelectorAll('canvas[data-truth]').forEach(canvas => {
+        const i = Number(canvas.dataset.truth);
+        trace(canvas, record.truth[i], colors[i], 'Signal');
+      });
+    });
+  }
+
+  function clearResults(previous) {
+    get('reveal-sources').hidden = get('pca-traces').hidden = get('loading-section').hidden = get('correlation-section').hidden = true;
+    get('component-plots').replaceChildren();
+    get('truth-plots').replaceChildren();
+    get('pca-status').textContent = previous ? 'The recording changed. Compute principal components for these measurements.'
+      : 'Compute PCA on the measured sensor signals, then predict which source each component resembles.';
+  }
+
+  function table(node, headings, rows) {
+    node.replaceChildren();
+    const header = node.createTHead().insertRow();
+    headings.forEach(h => {
+      const cell = element('th', h);
+      cell.scope = 'col';
+      header.append(cell);
+    });
+    const body = node.createTBody();
+    rows.forEach(values => {
+      const row = body.insertRow(), label = element('th', values[0]);
+      label.scope = 'row';
+      row.append(label);
+      values.slice(1).forEach(value => { row.insertCell().textContent = value; });
+    });
+  }
+
+  function signed(value) {
+    if (value === null) return '—';
+    const rounded = Number(value.toFixed(3));
+    return (rounded > 0 ? '+' : '') + rounded.toFixed(3);
+  }
+
+  function plotCanvas(label) {
+    const canvas = element('canvas');
+    canvas.setAttribute('role', 'img');
+    canvas.setAttribute('aria-label', label);
+    return canvas;
+  }
+
+  function showResults(focusId) {
+    const positive = components.filter(pc => pc.share > 0).length;
+    if (!positive) {
+      clearResults(false);
+      get('pca-status').textContent = 'All sensors are constant. There is no variance to divide among principal components.';
+      return;
+    }
+    get('pca-status').textContent = positive + ' of ' + components.length
+      + (components.length === 1 ? ' component' : ' components') + (positive === 1 ? ' carries' : ' carry')
+      + ' measurable variance. Each trace uses its own vertical scale.';
+    const reveal = get('reveal-sources');
+    reveal.hidden = get('pca-traces').hidden = get('loading-section').hidden = false;
+    reveal.textContent = revealed ? 'Hide sources' : 'Reveal sources';
+    reveal.setAttribute('aria-pressed', String(revealed));
+    get('pca-traces').classList.toggle('revealed', revealed);
+    get('truth-column').hidden = get('correlation-section').hidden = !revealed;
+    const scores = get('component-plots'), originals = get('truth-plots');
+    scores.replaceChildren();
+    originals.replaceChildren();
+    components.forEach((pc, i) => {
+      const name = 'PC' + (i + 1);
+      const card = element('div', undefined, 'trace-card');
+      const head = element('div', undefined, 'panel-title');
+      head.append(element('h4', name + ' · ' + format(100 * pc.share) + '%'));
+      card.append(head);
+      if (pc.share > 0) {
+        const flip = button('Flip sign', () => { signs[i] *= -1; showResults('flip-' + i); });
+        flip.id = 'flip-' + i;
+        flip.setAttribute('aria-label', 'Flip ' + name + ' sign');
+        flip.setAttribute('aria-pressed', String(signs[i] < 0));
+        head.append(flip);
+        const canvas = plotCanvas(name + ' score over time');
+        canvas.dataset.component = String(i);
+        card.append(canvas);
+      } else {
+        card.append(element('p', 'Zero variance at numerical precision.', 'field-hint'));
+      }
+      scores.append(card);
+    });
+    const sensorNames = record.measured.map((_, i) => 'E' + (i + 1));
+    table(get('loadings'), ['Component', 'Eigenvalue', ...sensorNames], components.map((pc, i) =>
+      ['PC' + (i + 1), format(pc.eigenvalue), ...pc.weights.map(w => signed(signs[i] * w))]));
+    if (revealed) {
+      if (!correlations) correlations = components.map(pc => record.truth.map(source => api.correlation(pc.scores, source)));
+      sourceOrder.forEach((index, row) => {
+        const card = element('div', undefined, 'trace-card source-trace');
+        card.style.setProperty('--source-color', colors[index]);
+        const head = element('div', undefined, 'panel-title');
+        head.append(element('h4', 'S' + (index + 1) + ' · ' + sourceName(sources[index])));
+        if (sourceOrder.length > 1) {
+          const order = element('select');
+          order.setAttribute('aria-label', 'Source to show in comparison row ' + (row + 1));
+          order.id = 'order-' + row;
+          record.truth.forEach((_, j) => order.add(new Option('S' + (j + 1), String(j))));
+          order.value = String(index);
+          order.addEventListener('change', () => {
+            const other = sourceOrder.indexOf(Number(order.value));
+            [sourceOrder[row], sourceOrder[other]] = [sourceOrder[other], sourceOrder[row]];
+            showResults(order.id);
+          });
+          head.append(order);
+        }
+        const canvas = plotCanvas('Original source ' + (index + 1) + ' over time');
+        canvas.dataset.truth = String(index);
+        card.append(head, canvas);
+        originals.append(card);
+      });
+      table(get('correlations'), ['Component', ...sourceOrder.map(j => 'S' + (j + 1))], components.map((_, i) =>
+        ['PC' + (i + 1), ...sourceOrder.map(j => correlations[i][j] === null ? '—' : signed(signs[i] * correlations[i][j]))]));
+    }
+    scheduleDraw();
+    if (focusId) get(focusId)?.focus({ preventScroll: true });
+  }
+
+  function generate(seed) {
+    if (!form.reportValidity()) return;
+    const next = readForm();
+    if (next.noise === 'none') next.scale = settings.scale;
+    try {
+      recording({ ...next, seed });
+    } catch (error) {
+      showError(error.message);
+    }
+  }
+
+  for (const id of ['source-count', 'sensor-count']) get(id).addEventListener('change', () => {
+    closeEditor(false);
+    recording();
+  });
+  form.addEventListener('input', () => {
+    const noise = form.elements.noise.value;
+    get('noise-unit').textContent = ({ gaussian: 'Std. dev.', uniform: 'Half-width', exponential: 'Scale', cauchy: 'Scale', none: 'Scale' })[noise];
+    form.elements.scale.disabled = noise === 'none';
+    status();
+  });
+  form.addEventListener('submit', event => { event.preventDefault(); generate(model.freshSeed(usedSeeds)); });
+  replay.addEventListener('submit', event => { event.preventDefault(); generate(replay.elements.seed.valueAsNumber); });
+  get('compute-pca').addEventListener('click', () => {
+    try {
+      components = api.pca(record.measured);
+      signs = components.map(() => 1);
+      correlations = null;
+      revealed = false;
+      showResults();
+    } catch (error) { get('pca-status').textContent = error.message; }
+  });
+  get('reveal-sources').addEventListener('click', () => { revealed = !revealed; showResults(); });
+  const observer = new ResizeObserver(scheduleDraw);
+  for (const id of ['sensor-ring', 'sensor-plot', 'pca-traces']) observer.observe(get(id));
+  recording();
+})();

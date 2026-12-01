@@ -16,7 +16,7 @@ The notebook needs NumPy, pandas and Matplotlib. The browser worksheet contains 
 
 ## Open the viewer
 
-To use the browser edition, open `index.html` in Chrome with `forecast.html`, `worked-notebook.html` and the `web` folder beside it. Both editions start with the clean source and offer the same controls.
+To use the browser edition, open `index.html` in Chrome with `source-separation.html`, `forecast.html`, `worked-notebook.html` and the `web` folder beside it. Both editions start with the clean source and offer the same controls.
 
 For an offline copy from GitHub, choose **Code → Download ZIP**, extract the folder and open its `index.html`. To publish the same files with GitHub Pages, choose **Deploy from a branch**, branch `main` and folder `/(root)`. The root `.nojekyll` file enables direct static serving. [GitHub Pages publishing settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
@@ -50,6 +50,12 @@ To serve the same page locally, run `python3 -m http.server 8765 --bind 127.0.0.
 
 Polynomial fits run in a browser worker using BigInt fixed-point arithmetic. The other families use double precision. The historical slides remain the reference for the MAPM comparison.
 
+## Source separation
+
+Choose **Source separation** beside **Curve fitting**. The first draw puts a five-frequency sine source and a five-step source inside a ring of four sensors. Click a colored source to edit it, or click a sensor to see its distance weights, its clean mixture and its measured points. Every channel uses the same ten-second interval. Choose a noise distribution and **Generate measurements** for a fresh draw, or **Use a specific seed** to reproduce one.
+
+Choose **Compute principal components** and predict which original signal each score resembles. **Reveal sources** displays the time-aligned originals and the signed correlations. Change the source order or flip the sign of a component to inspect a match. **Component weights by sensor** shows how the centered measurements combine to form each score. Try one source with zero noise, then add a second and see how the fraction of variance and the correlations change. [Open the exercise](source-separation.html)
+
 ## Build the desktop app
 
 On the computer you want to build for, use Node.js 24 and pnpm 11.25.0. On macOS, the build also uses the Xcode Command Line Tools. The first build downloads Electron. From this repository run
@@ -63,7 +69,7 @@ pnpm test
 
 The output is in `dist/` at the repository root. On macOS the build creates an app bundle and a ZIP for the Mac's processor. The app carries an ad-hoc signature for local testing. Distribution to students on other Macs calls for a Developer ID signature and Apple notarization. Windows and Linux builds produce a folder containing the executable and its supporting files. Keep the whole folder together. [Electron signing guide](https://www.electronjs.org/docs/latest/tutorial/code-signing)
 
-The desktop test opens a separate copy of the experiment, switches its renderer offline, and checks all four model sweeps, limits on small training sets, the Python worksheet and forecasting from a local CSV. To test an extracted ZIP, set `VIEWER_EXECUTABLE` to the full path of its executable before running `pnpm test`.
+The desktop test opens a separate copy of the experiment, switches its renderer offline, and checks all four model sweeps, limits on small training sets, the Python worksheet, forecasting from a local CSV and source separation from the sensor ring. To test an extracted ZIP, set `VIEWER_EXECUTABLE` to the full path of its executable before running `pnpm test`.
 
 ## Project documentation
 

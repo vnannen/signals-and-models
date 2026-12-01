@@ -10,9 +10,15 @@ The browser passes an exact small example and a degree-100 fit to a cubic on exa
 
 For one accepted source, hold the observed data, mask and candidate fits fixed. Score predictions at the hidden measurement positions and score recovery on an evenly spaced clean grid in the same band. Also evaluate the clean source at the hidden positions. This separates the effect of changing the target from the effect of changing where the score is measured. Repeat with clustered coverage. Record the locations, rankings and which conclusions depend on the sampling design. [First observation](scientific-journal.md#30-november-2026--what-is-the-error-of-the-true-source)
 
+## What can the first PCA exercise reuse?
+
+The browser already exposes seeded source presets and a source evaluator. Evaluate every accepted source on one shared grid, mapping its horizontal coordinate to the existing interval [−1, 1]. Keep the source arrays for mixing and for the final comparison. Pass only the measured sensor columns to PCA. The new work is the ring and sensor measurement controls, a symmetric covariance eigensolver, and the score and correlation displays. Include the exercise page in the classroom ZIP and the desktop app's allowed navigation when packaging it. [Source evaluator](../web/sources.js) · [Measurement model](../web/model.js) · [First milestone](../ROADMAP.md#next-milestone-in-source-separation)
+
+A feasibility check used the current sine and step presets at 256 equally spaced coordinates, with sources at (0.5, 0) and (−0.5, 0), four sensors at the cardinal points on a unit circle, weights of 1/distance and zero noise. Independent PCA of the mixtures gave two nonzero components. With only the sine source active the first component explained 100% of the variance. The separate [two-source reference](scientific-journal.md#when-does-a-high-variance-component-mix-two-sources) fixes the expected 90%/10% shares for testing the browser solver.
+
 ## Which pulse and burst models should we use?
 
-These synthetic illustrations are design references for the planned source editor. A first check is to hide the labels, change the seed, and ask students to mark a heartbeat and the start of a muscle burst.
+These synthetic illustrations are design references for the later pulse and burst source controls. A first check is to hide the labels, change the seed, and ask students to mark a heartbeat and the start of a muscle burst.
 
 ![Eight seconds of synthetic heartbeat, diaphragm activity and eye blinks with enlarged details.](figures/event-source-shapes.png)
 

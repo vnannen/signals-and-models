@@ -1,5 +1,25 @@
 # Signals & Models roadmap
 
+## Planned multisensor lesson
+
+### Next milestone in Source separation
+
+Add **Source separation** beside **Curve fitting** in the exercise navigation. Start with two existing, visibly different sources, a sine wave and a step function, and four sensors. The question for students is which original signals they can recognize in the sensor readings and in the principal components.
+
+1. Select one to four sources on the inner ring and edit them individually. Arrange the chosen number of sensors evenly around the outside. Sample every source at the same regularly spaced times. Each sensor measures a distance-weighted sum with its own noise draw. Let students compare inverse-distance and inverse-square weighting and click a sensor to inspect its clean mixture and measurements.
+2. Choose **Compute principal components** to run PCA on the centered sensor measurements. Show the score traces ranked by explained variance, together with the sensor weights. Let students predict a match, reveal the original source traces on the same time axis, and compare the signed correlations for every component and source.
+3. Check one varying noiseless source first. All sensor traces should be proportional and the first component should explain 100% of their variance. Then reproduce the two-source example with variance shares of 90% and 10%. The leading component correlates equally strongly with both sources. [Acceptance checks](docs/requirements.md#planned-sensor-and-pca-exercise) · [Worked two-source example](docs/scientific-journal.md#when-does-a-high-variance-component-mix-two-sources)
+
+### Later pulse and burst sources
+
+- **Pulse.** Use a recognizable heartbeat with a small P wave, a sharp QRS complex and a broader T wave. Vary beat rate, interval variability and spike width. For the eye-blink preset, use a broad asymmetric pulse with adjustable height and width, more irregular gaps and occasional pairs.
+- **Burst.** Use an activation envelope to turn fast, irregular muscle-like activity up and down. Show a regular vibration under the same envelope as a familiar comparison. For the diaphragm preset, start at 15 bursts/min and 40% active time, or 1.6 s active and 2.4 s quiet on average. Independently vary each active duration and quiet interval by up to ±10% for the introductory example.
+- **Inspect the timing.** Show one enlarged event with quiet time on each side, then three events with two complete gaps in the same seeded recording. Preserve the timestamps during quiet periods. Use the heartbeat and diaphragm for the EMG exercise and the blink for a separate EEG exercise. [Waveform illustrations and model references](docs/technical-roadmap.md#which-pulse-and-burst-models-should-we-use)
+
+### Later smoothing and event detection
+
+Let students choose a sensor trace or a component score, rectify it, smooth it over a window expressed in milliseconds, inspect its slope and apply a threshold. Save the predicted burst onsets before revealing the simulator's event times. On a fresh recording, compare missed bursts, false alarms per minute of quiet time and the timing error for each matched onset.
+
 ## Classroom trial with one experiment and many draws
 
 The browser and a Jupyter notebook now share one reproducible experiment. Students compare degrees 7 and 12 on the same held-out measurements, reproduce both errors in Python, and repeat the comparison on 50 fresh datasets. A reading copy with executed cells and plots supports classroom discussion in Chrome. [Classroom kit](README.md#classroom-exercise) · [Trial results](docs/validation/viewer-iterations.md#one-sample-and-50-fresh-draws)
@@ -12,17 +32,7 @@ The workflow is **Source → Measurement → Missing data → Split → Model**.
 
 The published classroom viewer starts with a 10% center gap. Students use **Continue to split** to preview a holdout, apply it, then sweep polynomial degree, spline interior knots, trigonometric harmonics or maximum tree leaves through 20 on the same 100-reading exercise. A signed-out Chrome session reproduced the classroom exercise on GitHub Pages and downloaded the editable Python notebook. The next classroom trial is with students. [Student viewer](https://vnannen.github.io/signals-and-models/) · [Center-gap classroom trial](docs/validation/viewer-iterations.md#from-a-center-gap-to-a-held-out-prediction) · [Four-family scores](docs/validation/viewer-iterations.md#sweeping-four-model-families-to-20)
 
-**Next milestone.** Add straight-line interpolation between neighboring training readings. For an interior gap, let students inspect the two observations used, the predicted value and one residual at a held-out reading. Specify how the baseline handles an edge without a neighbor on both sides. A later selection exercise will reserve independent final readings before students compare candidate models.
-
-## Planned multisensor lesson
-
-The sensor-ring exercise is a later teaching track. Its first classroom example pairs a heartbeat and a diaphragm burst with four sensors. The eye blink belongs in a separate EEG exercise.
-
-1. **Design a source that is recognizable by eye.** Edit one event, then zoom out to three from the same recording and inspect the quiet intervals. Try a new seed at the same settings.
-2. **Measure and compare.** Inspect the mixtures on a common time axis, then compute PCA. Compare component scores with the known sources, including a case where a high-variance component contains both sources.
-3. **Detect and evaluate.** Mark burst onsets on a sensor and on a component. Compare misses, false alarms during quiet time and timing errors on a fresh draw.
-
-[Acceptance checks](docs/requirements.md#planned-sensor-and-pca-exercise) · [Models and design illustrations](docs/technical-roadmap.md#which-pulse-and-burst-models-should-we-use) · [Worked PCA comparison](docs/scientific-journal.md#when-does-a-high-variance-component-mix-two-sources)
+**Next curve-fitting milestone.** Add straight-line interpolation between neighboring training readings. For an interior gap, let students inspect the two observations used, the predicted value and one residual at a held-out reading. Specify how the baseline handles an edge without a neighbor on both sides. A later selection exercise will reserve independent final readings before students compare candidate models.
 
 ## Source generators from the thesis viewer
 
