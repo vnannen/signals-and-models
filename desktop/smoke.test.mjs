@@ -67,6 +67,14 @@ test("the packaged viewer fits polynomials and forecasts a local CSV offline", a
   assert.equal(cells[1], "41");
   assert.ok(Number.isFinite(Number(cells[2])));
 
+  await page.locator("#missing-panel > summary").click();
+  assert.equal(await page.getByLabel("Total percentage of measured readings to hide").inputValue(), "20");
+  for (const label of ["three medium gaps", "10 small gaps"]) {
+    await page.getByLabel("Missing pattern").selectOption({ label });
+    assert.equal(await page.locator("#missing-summary").innerText(), label + " (20%)");
+    assert.equal(await page.locator("#missing-count").innerText(), "80 measured · 16 missing (20%) · 64 available");
+  }
+
   await page.getByRole("link", { name: "Time-series forecasting" }).click();
   assert.equal(await page.title(), "Time-series forecasting · " + name);
   await page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();

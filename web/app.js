@@ -240,7 +240,7 @@ function applyMissingPattern() {
   missingPercentage.disabled = missingPattern.value === 'none';
   const entered = missingPercentage.valueAsNumber;
   if (!Number.isFinite(entered) || entered < 0 || entered > 100) {
-    missingPercentage.value = missingData?.percentage ?? 25;
+    missingPercentage.value = missingData?.percentage ?? missingPercentage.defaultValue;
   }
   const percentage = missingPercentage.valueAsNumber;
   const selection = model.applyMissingData(measurement.observations, missingPattern.value,

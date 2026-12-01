@@ -118,11 +118,11 @@
         <label>Missing pattern
           <select id="missing-pattern">
             <option value="none">None</option><option value="edges">Both edges</option>
-            <option value="center">One large center gap</option><option value="three">Three smaller gaps</option>
-            <option value="ten">Ten very small gaps</option>
+            <option value="center">One large center gap</option><option value="three">three medium gaps</option>
+            <option value="ten">10 small gaps</option>
           </select>
         </label>
-        <label>Percentage of measured readings to hide<input id="missing-percentage" type="number" value="25" min="0" max="100" step="any" required disabled></label>
+        <label>Total percentage of measured readings to hide<input id="missing-percentage" type="number" value="20" min="0" max="100" step="any" required disabled></label>
         <p id="missing-count" class="status" role="status"></p>
         <p class="field-hint">Switch patterns on the same readings. The percentage is rounded to a whole reading. Choose None to restore the sample.</p>
       </details>
