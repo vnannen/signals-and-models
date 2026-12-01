@@ -35,6 +35,8 @@ test("the packaged viewer fits polynomials and forecasts a local CSV offline", a
   });
   await app.context().setOffline(true);
   await page.reload();
+  assert.equal(await page.title(), name);
+  await page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
   await page.getByRole("button", { name: "Open worked example" }).click();
   await page.locator('#scores button[data-level="12"]').waitFor({ state: "attached" });
   await page.getByText("Error table and fit selection", { exact: true }).click();
@@ -50,6 +52,8 @@ test("the packaged viewer fits polynomials and forecasts a local CSV offline", a
   await page.getByRole("link", { name: "Worked example in Python" }).click();
   const worksheet = await nextWindow;
   await worksheet.getByRole("heading", { name: "Does the same polynomial win again?" }).waitFor();
+  assert.equal(await worksheet.title(), "Does the same polynomial win again? · " + name);
+  await worksheet.getByRole("link", { name: "Open " + name, exact: true }).waitFor();
   assert.equal(await worksheet.getByRole("link", { name: "Download the editable notebook" }).getAttribute("download"),
     "one-sample-many-samples.ipynb");
   await worksheet.close();
@@ -64,6 +68,8 @@ test("the packaged viewer fits polynomials and forecasts a local CSV offline", a
   assert.ok(Number.isFinite(Number(cells[2])));
 
   await page.getByRole("link", { name: "Time-series forecasting" }).click();
+  assert.equal(await page.title(), "Time-series forecasting · " + name);
+  await page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
   await page.getByRole("button", { name: "Reveal test results" }).click();
   const forecasts = page.locator("#forecast-scores tr");
   const arma = forecasts.filter({ has: page.getByRole("button", { name: "ARMA(1,1)", exact: true }) });

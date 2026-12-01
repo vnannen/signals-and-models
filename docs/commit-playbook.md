@@ -1,6 +1,6 @@
 # Commit playbook
 
-Use this checklist for each Data Viewer commit. A milestone also uses the [milestone playbook](milestone-playbook.md).
+Use this checklist for each Signals & Models commit. A milestone also uses the [milestone playbook](milestone-playbook.md).
 
 - [ ] Keep one change together with the checks and instructions someone needs to try it. For a noise change, for example, hold the source, seed and split fixed and check which observations change.
 - [ ] Run the relevant check. For browser behavior, try the affected control from the student page. For a numerical change, keep a repeatable case with an expected result. Record the conditions and any limit that affects how someone should interpret the result.

@@ -1,22 +1,22 @@
-# Statistical Data Viewer
+# Signals & Models
 
 ## Purpose
 
 After feature engineering, the modeling question is which candidate will predict new observations most accurately. Students compare polynomial degrees on the same training and test samples and use both errors to explain their conclusions.
 
-In this browser restoration of Volker Nannen’s Statistical Data Viewer, students design a source, measure it, apply a missing-data pattern, split the available readings and fit a model. They can compare predictions for held-out readings with recovery of the underlying curve inside a masked interval. [Development roadmap](ROADMAP.md)
+Signals & Models grew out of Volker Nannen’s thesis program, *Statistical Data Viewer*. Students design a source, measure it, apply a missing-data pattern, split the available readings and fit a model. They can compare predictions for held-out readings with recovery of the underlying curve inside a masked interval. [Development roadmap](ROADMAP.md)
 
 ## Classroom exercise
 
-Unzip `data-viewer-classroom.zip` and open `index.html` in Chrome. Choose **Open worked example** and predict whether degree 7 or 12 will have the lower test error. Choose **Reveal test results**. Open **Worked example in Python** to see how each step works, then **Download the editable notebook** to reproduce it in Jupyter. The final cells generate 50 fresh datasets under the same conditions and count how often each degree wins. Ask students which finding survives repetition. [Browser worksheet](worked-notebook.html) · [Student notebook](web/one-sample-many-samples.ipynb)
+Unzip `signals-and-models-classroom.zip` and open `index.html` in Chrome. Choose **Open worked example** and predict whether degree 7 or 12 will have the lower test error. Choose **Reveal test results**. Open **Worked example in Python** to see how each step works, then **Download the editable notebook** to reproduce it in Jupyter. The final cells generate 50 fresh datasets under the same conditions and count how often each degree wins. Ask students which finding survives repetition. [Browser worksheet](worked-notebook.html) · [Student notebook](web/one-sample-many-samples.ipynb)
 
-The notebook needs NumPy, pandas and Matplotlib. The browser worksheet contains code, figures and results and opens offline. To prepare a fresh kit from a checkout with Jupyter, nbconvert and the three teaching libraries installed, run `python3 classroom/build_kit.py`. The output is `dist/data-viewer-classroom.zip`. After editing the notebook, add `--refresh-preview` to update the checked-in worksheet. Run `python3 tests/check_classroom_notebook.py` with Node available to compare Python's measurements, splits and scores with the viewer.
+The notebook needs NumPy, pandas and Matplotlib. The browser worksheet contains code, figures and results and opens offline. To prepare a fresh kit from a checkout with Jupyter, nbconvert and the three teaching libraries installed, run `python3 classroom/build_kit.py`. The output is `dist/signals-and-models-classroom.zip`. After editing the notebook, add `--refresh-preview` to update the checked-in worksheet. Run `python3 tests/check_classroom_notebook.py` with Node available to compare Python's measurements, splits and scores with the viewer.
 
 ## Open the viewer
 
 To use the browser edition, open `index.html` in Chrome with `forecast.html`, `worked-notebook.html` and the `web` folder beside it. Both editions start with the clean source and offer the same controls.
 
-On an Apple Silicon Mac, unzip `statistical-data-viewer-macOS-arm64.zip` and double-click **Statistical Data Viewer**. The desktop ZIP is a local development build. [Build the desktop app](#build-the-desktop-app)
+On an Apple Silicon Mac, unzip `signals-and-models-macOS-arm64.zip` and double-click **Signals & Models**. The desktop ZIP is a local development build. [Build the desktop app](#build-the-desktop-app)
 
 1. Choose a **Source family**. For a polynomial, sine waves or steps, set the degree, number of frequencies or number of jumps. Click **Randomize parameters** for an example at that complexity, or edit the values yourself. Enter an optional source seed to repeat a draw. For a time series, choose the generator and its settings. Watch the curve on [−1, 1] and check the three values beneath it.
 2. Select **Use this source**. In **Measurement**, choose the observation count and y noise. **Generate data** draws a complete sample and displays its seed. To repeat a sample, open **Use a specific seed**, enter that seed and choose **Generate with this seed**.

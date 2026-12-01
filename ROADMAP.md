@@ -1,4 +1,4 @@
-# Restoration roadmap
+# Signals & Models roadmap
 
 ## Classroom trial with one experiment and many draws
 

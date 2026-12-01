@@ -8,7 +8,7 @@ const desktop = import.meta.dirname;
 const viewer = path.dirname(desktop);
 const manifest = JSON.parse(await readFile(path.join(desktop, "package.json"), "utf8"));
 const { name, productName, description, version, main } = manifest;
-const staging = await mkdtemp(path.join(tmpdir(), "statistical-data-viewer-"));
+const staging = await mkdtemp(path.join(tmpdir(), name + "-"));
 const isMac = process.platform === "darwin";
 
 async function includeMacNotices({ buildPath }) {
@@ -29,6 +29,7 @@ try {
     dir: staging,
     out: path.join(viewer, "dist"),
     name: productName,
+    // Keep the Mac application identity across the change of display name.
     appBundleId: "com.volkernannen.statisticaldataviewer",
     appCategoryType: "public.app-category.education",
     electronVersion: manifest.config.electronVersion,

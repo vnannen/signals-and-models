@@ -33,7 +33,7 @@ def reading_copy():
     notebook_data = b64encode((ROOT / NOTEBOOK).read_bytes()).decode("ascii")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Does the same polynomial win again?</title>
+<title>Does the same polynomial win again? · Signals &amp; Models</title>
 <style>
 body {{ max-width: 52rem; margin: auto; padding: 1.5rem; color: #202a40; font: 1rem/1.55 system-ui, sans-serif; }}
 a {{ color: #17588c; }} nav {{ display: flex; flex-wrap: wrap; gap: 1.25rem; }}
@@ -42,7 +42,7 @@ h1, h2, h3 {{ line-height: 1.2; }} h2 {{ margin-top: 2rem; }}
 img {{ max-width: 100%; height: auto; }} th, td {{ padding: .25rem .6rem; text-align: right; }}
 {colors}
 </style></head><body>
-<nav><a href="index.html">Open the viewer</a>
+<nav><a href="index.html">Open Signals &amp; Models</a>
 <a href="data:application/octet-stream;base64,{notebook_data}" download="{NOTEBOOK.name}">Download the editable notebook</a></nav>
 <main>{cells}</main></body></html>"""
 
@@ -53,7 +53,7 @@ def main():
     args = parser.parse_args()
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
-    output = dist / "data-viewer-classroom.zip"
+    output = dist / "signals-and-models-classroom.zip"
     reader = reading_copy()
     if args.refresh_preview:
         (ROOT / "worked-notebook.html").write_text(reader, encoding="utf-8")
@@ -64,8 +64,8 @@ def main():
         archive = Path(work) / output.name
         with ZipFile(archive, "w", compression=ZIP_DEFLATED) as kit:
             for name in files:
-                kit.write(ROOT / name, "data-viewer-classroom/" + name.as_posix())
-            kit.writestr("data-viewer-classroom/worked-notebook.html", reader)
+                kit.write(ROOT / name, f"{output.stem}/{name.as_posix()}")
+            kit.writestr(f"{output.stem}/worked-notebook.html", reader)
         archive.replace(output)
     print(output)
 
