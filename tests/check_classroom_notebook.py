@@ -50,11 +50,11 @@ process.stdout.write(JSON.stringify(records));
         readings = lesson["measure"](seed, 80, 0.2)
         np.testing.assert_array_equal(readings["x"], np.array(row["observations"])[:, 0])
         np.testing.assert_allclose(readings["y"], np.array(row["observations"])[:, 1], rtol=0, atol=2e-14)
-        gap = (-0.25, 0.25) if row["mask"] == "center" else None
-        available = lesson["available_readings"](readings, gap)
+        missing_percent = 25 if row["mask"] == "center" else 0
+        available = lesson["available_readings"](readings, missing_percent)
         train, test = lesson["split_readings"](available, seed, 0.30)
         assert train.index.tolist() == row["training"] and test.index.tolist() == row["test"]
-        if gap:
+        if missing_percent:
             fits = lesson["fit_polynomials"](train, (7, 12))
             actual = [[lesson["mse"](fit, sample) for sample in (train, test)] for fit in fits.values()]
         elif seed == 23:

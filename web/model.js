@@ -22,35 +22,30 @@ function createModel(makeSources = createSources) {
     return seed;
   }
 
-  function missingRegions(pattern = 'none') {
-    if (pattern === 'none') return [];
-    if (pattern === 'edges') return [[-1, -0.75], [0.75, 1]];
-    const count = { center: 1, three: 3, ten: 10 }[pattern];
-    if (!count) throw new Error('Choose a missing-data pattern.');
-    // Every nonempty pattern masks one quarter of the x range.
-    return Array.from({ length: count }, (_, i) =>
-      [-1 + (2 * i + 0.75) / count, -1 + (2 * i + 1.25) / count]);
-  }
-
   function inRegion(x, [from, to]) {
     return x >= from && x <= to;
   }
 
-  function applyMissingData(observations, pattern = 'none') {
-    const regions = missingRegions(pattern);
+  function applyMissingData(observations, pattern = 'none', percentage = 25) {
+    const positions = observations.map(([x]) => x).sort((a, b) => a - b);
+    const regions = regionsForReadings(positions, pattern, percentage);
     const available = regions.length ? observations.filter(([x]) => !regions.some(region => inRegion(x, region))) : observations;
     return { observations: available, regions };
   }
 
   function gapReference(source, regions) {
-    // Midpoints on a fixed grid, independent of measurements, seed and split.
-    // All bands within each preset have equal width.
-    return regions.flatMap(([from, to]) => {
-      const count = 600 / regions.length;
-      return Array.from({ length: count }, (_, i) => {
-        const x = from + (i + 0.5) * (to - from) / count;
-        return [x, sourceValue(x, source)];
-      });
+    const width = regions.reduce((total, [from, to]) => total + (to - from), 0);
+    if (!width) return [];
+    // Sample uniformly in x across the union, even when bands have different widths.
+    let band = 0, offset = 0;
+    return Array.from({ length: 600 }, (_, i) => {
+      const position = (i + 0.5) * width / 600;
+      while (band < regions.length - 1 && position >= offset + (regions[band][1] - regions[band][0])) {
+        offset += regions[band][1] - regions[band][0];
+        band++;
+      }
+      const x = regions[band][0] + (position - offset);
+      return [x, sourceValue(x, source)];
     });
   }
 
@@ -82,6 +77,84 @@ function createModel(makeSources = createSources) {
     return { observations };
   }
 
+  function positionCuts(positions) {
+    // A cut records how many readings lie to its left. Equal x values stay together.
+    const cuts = [{ count: 0, x: -1 }];
+    for (let i = 1; i < positions.length; i++) {
+      if (positions[i] === positions[i - 1]) continue;
+      const middle = (positions[i - 1] + positions[i]) / 2;
+      const short = Number(middle.toFixed(6));
+      cuts.push({ count: i, x: short > positions[i - 1] && short < positions[i] ? short : middle });
+    }
+    cuts.push({ count: positions.length, x: 1 });
+    return cuts;
+  }
+
+  function closestCountBand(cuts, wanted, centerDistance) {
+    let bestCount = Infinity, bestDistance = Infinity, band;
+    let right = 1;
+    for (let left = 0; left < cuts.length - 1; left++) {
+      right = Math.max(left + 1, right);
+      while (right < cuts.length - 1 && cuts[right].count - cuts[left].count < wanted) right++;
+      for (let end = Math.max(left + 1, right - 1); end <= right; end++) {
+        const difference = Math.abs(cuts[end].count - cuts[left].count - wanted);
+        const distance = centerDistance(cuts[left], cuts[end]);
+        if (difference < bestCount || (difference === bestCount && distance < bestDistance)) {
+          bestCount = difference;
+          bestDistance = distance;
+          band = [cuts[left], cuts[end]];
+        }
+      }
+    }
+    return band;
+  }
+
+  function nearestCut(cuts, rank) {
+    let best = 0;
+    for (let i = 1; i < cuts.length; i++) {
+      if (Math.abs(cuts[i].count - rank) < Math.abs(cuts[best].count - rank)) best = i;
+    }
+    return best;
+  }
+
+  function regionsForReadings(positions, pattern, percentage) {
+    if (!Number.isFinite(percentage) || percentage < 0 || percentage > 100) throw new Error('Enter a percentage from 0 to 100.');
+    const n = positions.length;
+    const wanted = Math.round(n * percentage / 100);
+    if (pattern === 'none' || !wanted) return [];
+    if (wanted === n) return [[-1, 1]];
+    const cuts = positionCuts(positions);
+    if (pattern === 'edges') {
+      const [left, right] = closestCountBand(cuts, n - wanted, (a, b) => Math.abs(a.count + b.count - n));
+      if (Math.abs(right.count - left.count - (n - wanted)) > n - wanted) return [[-1, 1]];
+      return [[-1, left.x], [right.x, 1]].filter(([a, b]) => a < b);
+    }
+    const blocks = { center: 1, three: 3, ten: 10 }[pattern];
+    if (!blocks) throw new Error('Choose a supported region pattern.');
+    const regions = [];
+    let first = 0, assigned = 0;
+    for (let block = 1; block <= blocks; block++) {
+      const end = nearestCut(cuts, Math.round(n * block / blocks));
+      const startRank = cuts[first].count, endRank = cuts[end].count;
+      // Round cumulative quotas so even a small sample has one total across patterns.
+      const quota = Math.min(endRank - startRank, Math.round(endRank * percentage / 100) - assigned);
+      if (quota > 0) {
+        const [left, right] = closestCountBand(cuts.slice(first, end + 1), quota,
+          (a, b) => Math.abs(a.count + b.count - startRank - endRank));
+        const size = right.count - left.count;
+        // An indivisible group of identical coordinates can make an empty band closer.
+        if (Math.abs(size - quota) <= quota) {
+          assigned += size;
+          const previous = regions.at(-1);
+          if (previous && previous[1] === left.x) previous[1] = right.x;
+          else regions.push([left.x, right.x]);
+        }
+      }
+      first = end;
+    }
+    return regions;
+  }
+
   function bandForPercentage(positions, current, percentage, basis) {
     if (!(percentage > 0 && percentage <= 100)) throw new Error('Choose a percentage above zero and up to 100.');
     const center = (current[0] + current[1]) / 2;
@@ -92,61 +165,43 @@ function createModel(makeSources = createSources) {
     }
     if (!positions.length) throw new Error('There are no available readings to select.');
     const wanted = Math.max(1, Math.round(positions.length * percentage / 100));
-    // Each cut sits between distinct x values. Observations at the same x
-    // stay together. The nearest attainable count wins, then the nearest center.
-    const cuts = [{ count: 0, x: -1 }];
-    for (let i = 1; i < positions.length; i++) {
-      if (positions[i] === positions[i - 1]) continue;
-      const middle = (positions[i - 1] + positions[i]) / 2;
-      const short = Number(middle.toFixed(6));
-      cuts.push({ count: i, x: short > positions[i - 1] && short < positions[i] ? short : middle });
-    }
-    cuts.push({ count: positions.length, x: 1 });
-    let bestCount = Infinity, bestDistance = Infinity, band;
-    let right = 1;
-    for (let left = 0; left < cuts.length - 1; left++) {
-      right = Math.max(left + 1, right);
-      while (right < cuts.length - 1 && cuts[right].count - cuts[left].count < wanted) right++;
-      for (let end = Math.max(left + 1, right - 1); end <= right; end++) {
-        const difference = Math.abs(cuts[end].count - cuts[left].count - wanted);
-        const distance = Math.abs((cuts[end].x + cuts[left].x) / 2 - center);
-        if (difference < bestCount || (difference === bestCount && distance < bestDistance)) {
-          bestCount = difference;
-          bestDistance = distance;
-          band = [cuts[left].x, cuts[end].x];
-        }
-      }
-    }
-    return band;
+    return closestCountBand(positionCuts(positions), wanted,
+      (a, b) => Math.abs((a.x + b.x) / 2 - center)).map(cut => cut.x);
   }
 
   function splitObservations(observations, settings) {
+    const multiple = settings.split === 'three' || settings.split === 'ten';
+    const n = observations.length;
+    let testCount;
+    if (multiple || settings.split === 'random') {
+      if (!(settings.fraction > 0 && settings.fraction < 100)) throw new Error('Choose a test percentage between 0 and 100.');
+      if (n < 2) throw new Error('This split needs at least two available readings.');
+      testCount = Math.max(1, Math.min(n - 1, Math.round(n * settings.fraction / 100)));
+    }
     if (settings.split !== 'random') {
-      const band = settings.band ?? (settings.split === 'middle' ? [-0.24, 0.24] : [0.58, 1]);
-      const [from, to] = band;
-      if (!(Number.isFinite(from) && Number.isFinite(to) && -1 <= from && from < to && to <= 1)) {
+      const band = multiple ? null : settings.band ?? (settings.split === 'middle' ? [-0.24, 0.24] : [0.58, 1]);
+      const bands = multiple ? regionsForReadings(observations.map(([x]) => x).sort((a, b) => a - b),
+        settings.split, 100 * testCount / n) : [band];
+      if (bands.some(([from, to]) => !(Number.isFinite(from) && Number.isFinite(to) && -1 <= from && from < to && to <= 1))) {
         throw new Error('Choose a test region from a smaller x to a larger x within −1 and 1.');
       }
       const training = [];
       const test = [];
-      for (const point of observations) (inRegion(point[0], band) ? test : training).push(point);
-      return { training, test, band };
+      for (const point of observations) (bands.some(b => inRegion(point[0], b)) ? test : training).push(point);
+      return { training, test, band, bands };
     }
 
-    if (!(settings.fraction > 0 && settings.fraction < 100)) throw new Error('Choose a test percentage between 0 and 100.');
-    if (observations.length < 2) throw new Error('A random split needs at least two available readings.');
     const points = observations.slice();
-    const testCount = Math.max(1, Math.min(points.length - 1, Math.round(points.length * settings.fraction / 100)));
     const splitDraw = randomSequence(settings.seed ^ 0x85ebca6b);
     for (let i = points.length - 1; i > 0; i--) {
       const j = Math.floor(splitDraw() * (i + 1));
       [points[i], points[j]] = [points[j], points[i]];
     }
-    return { training: points.slice(testCount), test: points.slice(0, testCount), band: null };
+    return { training: points.slice(testCount), test: points.slice(0, testCount), band: null, bands: [] };
   }
 
   function generate(settings) {
-    const sample = applyMissingData(measure(settings).observations, settings.missing);
+    const sample = applyMissingData(measure(settings).observations, settings.missing, settings.missingPercentage);
     return splitObservations(sample.observations, settings);
   }
 
@@ -268,7 +323,7 @@ function createModel(makeSources = createSources) {
     }
   }
 
-  return { generate, measure, applyMissingData, missingRegions, gapReference, splitObservations, bandForPercentage, medianTrainingDistance, freshSeed,
+  return { generate, measure, applyMissingData, regionsForReadings, gapReference, splitObservations, bandForPercentage, medianTrainingDistance, freshSeed,
     ...sources, fitModels, randomSequence };
 }
 

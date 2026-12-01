@@ -27,8 +27,7 @@ test('all missing patterns filter the same original readings and None restores e
     assert.deepEqual(observations, retained);
     observations.forEach((point, i) => assert.equal(point, retained[i]));
     if (count) assert.ok(observations.length < full.length);
-    const width = regions.reduce((sum, [a, b]) => sum + b - a, 0);
-    assert.ok(Math.abs(width - (count ? 0.5 : 0)) < 1e-14);
+    assert.equal(full.length - observations.length, count ? 250 : 0);
     assert.ok(observations.every(([x, y]) => Math.abs(x) <= 1 && Number.isFinite(y) && !regions.some(r => inside(x, r))));
     assert.deepEqual(sample, model.applyMissingData(full, missing));
     const grid = model.gapReference(settings.source, regions);
@@ -41,7 +40,42 @@ test('all missing patterns filter the same original readings and None restores e
   assert.deepEqual(model.applyMissingData(full, 'none').observations, original);
   assert.deepEqual(full, original);
   const bounds = [[-0.25, 30], [0, 40], [0.25, 50], [0.26, 60]];
-  assert.deepEqual(model.applyMissingData(bounds, 'center').observations, [bounds[3]]);
+  assert.deepEqual(model.applyMissingData(bounds, 'center').observations, [bounds[0], bounds[2], bounds[3]]);
+});
+
+test('all region patterns remove the same rounded number of readings at adjustable percentages', () => {
+  for (const n of [4, 17, 80, 300]) {
+    const full = model.measure({ ...settings, count: n }).observations;
+    for (const percent of [0, 0.25, 10, 25, 35, 75.5, 99, 100]) {
+      for (const pattern of ['edges', 'center', 'three', 'ten']) {
+        const { observations, regions } = model.applyMissingData(full, pattern, percent);
+        assert.equal(n - observations.length, Math.round(n * percent / 100));
+        assert.deepEqual(observations, full.filter(([x]) => !regions.some(band => inside(x, band))));
+        assert.ok(regions.every(([a, b], i) => -1 <= a && a < b && b <= 1 && (!i || regions[i - 1][1] < a)));
+        assert.equal(model.gapReference('sine', regions).length, regions.length ? 600 : 0);
+      }
+    }
+  }
+  const grid = model.gapReference('sine', [[-1, -0.5], [0.5, 0.75]]);
+  assert.equal(grid.filter(([x]) => x < 0).length, 400);
+});
+
+test('multi-region holdouts use available readings, preserve masking, and mark every held-out interval', () => {
+  const full = model.measure({ ...settings, count: 300 }).observations;
+  const { observations } = model.applyMissingData(full, 'center', 25);
+  for (const method of ['three', 'ten']) {
+    const split = model.splitObservations(observations, { split: method, fraction: 30 });
+    assert.equal(split.bands.length, method === 'three' ? 3 : 10);
+    assert.equal(split.test.length, 68);
+    assert.equal(split.training.length, 157);
+    assert.deepEqual(split.test, observations.filter(([x]) => split.bands.some(band => inside(x, band))));
+    assert.ok(split.training.every(([x]) => !split.bands.some(band => inside(x, band))));
+    for (const fraction of [1, 99]) {
+      const small = model.splitObservations(observations.slice(0, 2), { split: method, fraction });
+      assert.equal(small.training.length, 1);
+      assert.equal(small.test.length, 1);
+    }
+  }
 });
 
 test('random and regional splits reuse every measured point and preserve its order in the original sample', () => {
@@ -71,7 +105,7 @@ test('all four families fit without test readings and score the clean gaps indep
   const source = { type: 'polynomial', coefficients: [2] };
   const full = model.measure({ ...settings, source, scale: 0 });
   const { observations, regions } = model.applyMissingData(full.observations, 'center');
-  const split = model.splitObservations(observations, { split: 'region', band: [-0.25, 0.25] });
+  const split = model.splitObservations(observations, { split: 'region', band: regions[0] });
   const targets = model.gapReference(source, regions);
   assert.equal(split.test.length, 0);
   const fit = (family, test, gapTargets) => {
@@ -118,7 +152,8 @@ test('tied x positions stay together and small remaining samples have defined sp
   const band = model.bandForPercentage(xs, [-0.8, -0.2], 25, 'readings');
   assert.deepEqual(model.splitObservations(tied, { split: 'region', band }).test, tied.slice(0, 2));
   const same = Array(4).fill([0, 2]);
-  const { observations } = model.applyMissingData(same, 'center');
+  assert.deepEqual(model.applyMissingData(same, 'center', 25).observations, same);
+  const { observations } = model.applyMissingData(same, 'center', 100);
   assert.deepEqual(observations, []);
   assert.throws(() => model.splitObservations(observations, { split: 'random', fraction: 30 }), /two available/);
   assert.throws(() => model.bandForPercentage([], [-1, 1], 35, 'readings'), /no available/);

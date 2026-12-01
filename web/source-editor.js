@@ -4,14 +4,16 @@ function sourceName(source) {
   if (seriesDefinitions[source.type]) return seriesDefinitions[source.type].name + ' · seed ' + source.seed;
   if (source.type === 'step') {
     const jumps = source.jumps || [{ location: 0 }];
-    if (jumps.length === 1) return 'Step at x = ' + jumps[0].location;
-    return 'Step function · ' + jumps.length + ' jumps';
+    return jumps.length + '-step function';
   }
   if (source.type === 'sine') {
-    return source.components.length === 1 ? '1 sine wave' : source.components.length + ' sine waves';
+    const count = source.components.length;
+    return 'Sine (' + count + (count === 1 ? ' component)' : ' components)');
   }
   const degree = source.coefficients.findLastIndex(value => value !== 0);
-  return degree < 0 ? 'Zero polynomial' : 'Polynomial of degree ' + degree;
+  const limit = source.coefficients.length - 1;
+  const name = degree < 0 ? 'Zero polynomial' : 'Degree-' + degree + ' polynomial';
+  return degree === limit ? name : name + ' (limit ' + limit + ')';
 }
 
 function termLabel(power, basis) {
@@ -284,7 +286,6 @@ function createSourceEditor(model, accept) {
     switchSeries(count ? undefined : type);
     if (count?.validity.valid) updateRows(type, count.valueAsNumber);
     form.querySelectorAll('input[step="any"]:not(.stepped-number)').forEach(addSteppers);
-    get('source-summary').textContent = sourceType.selectedOptions[0].text;
     get('randomize-source').disabled = !count?.validity.valid;
     const invalid = form.querySelector('input:enabled:invalid:not([name="drawSeed"])');
     let message = '';
@@ -306,6 +307,7 @@ function createSourceEditor(model, accept) {
     get('use-source').disabled = canvas.hidden = values.hidden = !preview;
     get('series-axis-note').hidden = !activeSeries || !preview;
     get('preview-name').textContent = preview ? sourceName(preview) : '';
+    get('source-summary').textContent = preview ? sourceName(preview) : sourceType.selectedOptions[0].text;
     get('source-equation').textContent = preview ? sourceEquation(preview) : '';
     const record = JSON.stringify(preview);
     get('draw-status').textContent = drawnSeeds.has(record) ? 'Parameters drawn with source seed ' + drawnSeeds.get(record) + '.' : '';

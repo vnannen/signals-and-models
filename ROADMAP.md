@@ -8,7 +8,7 @@ Use the trial to find out which controls students can connect to Python and whic
 
 ## Compare missing-data patterns on one measurement draw
 
-The workflow is **Source → Measurements → Missing data → Split → Model**. Students can apply and remove several masks on the same noisy observations. Regional splits report the fraction of available readings and the fraction of the x range as the endpoints move. Both quantities can be used to size a test region. [300-reading classroom example](docs/validation/viewer-iterations.md#apply-different-gaps-to-one-measurement-draw)
+The workflow is **Source → Measurement → Missing data → Split → Model**. Students can hold the amount of missing data fixed while moving the gaps, then compare random, single-region and multiple-region holdouts on the remaining readings. Each mask hides the same chosen percentage of the original draw, initially 25%. For holdouts, the denominator is the available sample. Students can size a hand-selected region by share of readings or share of x. [Equal-count classroom exercise](README.md#open-the-viewer)
 
 **Next milestone.** Add straight-line interpolation between neighboring training readings. For an interior gap, let students inspect the two observations used, the predicted value and one residual at a held-out reading. Specify how the baseline handles an edge without a neighbor on both sides. A later selection exercise will reserve independent final readings before students compare candidate models.
 
