@@ -16,7 +16,11 @@
   <header class="masthead">
     <div class="frame heading">
       <h1>Statistical Data Viewer</h1>
-      <nav aria-label="Exercises"><a href="index.html" aria-current="page">Curve fitting</a><a href="forecast.html">Time-series forecasting</a></nav>
+      <nav aria-label="Exercises">
+        <a href="index.html" aria-current="page">Curve fitting</a>
+        <a href="forecast.html">Time-series forecasting</a>
+        <a href="web/one-sample-many-samples.ipynb" download>Download the worked example in Python</a>
+      </nav>
     </div>
   </header>
   <main class="frame workspace curve-workspace">
@@ -85,7 +89,6 @@
           <div class="source-actions">
             <button type="submit" id="use-source" class="primary">Use this source</button>
             <button type="button" id="cancel-source" hidden>Keep current experiment</button>
-            <button type="button" id="open-example">Open worked example</button>
           </div>
         </form>
       </details>
@@ -168,7 +171,10 @@
       </details>
     </aside>
     <section id="source-stage" class="panel plot-panel source-preview" aria-labelledby="preview-title">
-      <div class="panel-title"><h2 id="preview-title">Source preview</h2><span class="source-name" id="preview-name"></span></div>
+      <div class="panel-title">
+        <div class="plot-heading"><h2 id="preview-title">Source preview</h2><span class="source-name" id="preview-name"></span></div>
+        <button type="button" id="open-example">Open worked example</button>
+      </div>
       <p id="source-equation" class="source-equation"></p>
       <p id="series-axis-note" class="field-hint" hidden>The x axis runs from the first update (−1) to the last (+1). Between updates, the viewer joins the values with straight lines.</p>
       <canvas id="source-plot" role="img" aria-label="Clean source on the interval from minus one to one"></canvas>

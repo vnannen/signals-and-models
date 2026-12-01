@@ -1,0 +1,64 @@
+"""Bundle the offline browser viewer, editable notebook and a reading copy with its results."""
+
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from zipfile import ZIP_DEFLATED, ZipFile
+
+import nbformat
+from nbclient import NotebookClient
+from nbconvert import HTMLExporter
+from pygments.formatters import HtmlFormatter
+
+ROOT = Path(__file__).resolve().parents[1]
+NOTEBOOK = Path("web/one-sample-many-samples.ipynb")
+
+
+def reading_copy():
+    book = nbformat.read(ROOT / NOTEBOOK, as_version=4)
+    with TemporaryDirectory() as work:
+        NotebookClient(book, kernel_name="python3", timeout=90).execute(cwd=work)
+    template = """{% extends 'basic/index.html.j2' %}
+{% block codecell scoped %}
+{% if cell.metadata.get('jupyter', {}).get('source_hidden') %}
+<details><summary>Show the seed-replay code</summary>{{ super() }}</details>
+{% else %}{{ super() }}{% endif %}
+{% endblock codecell %}"""
+    exporter = HTMLExporter(template_name="basic", raw_template=template,
+                            exclude_input_prompt=True, exclude_output_prompt=True)
+    cells, _ = exporter.from_notebook_node(book)
+    colors = HtmlFormatter().get_style_defs(".highlight")
+    return f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Does the same polynomial win again?</title>
+<style>
+body {{ max-width: 52rem; margin: auto; padding: 1.5rem; color: #202a40; font: 1rem/1.55 system-ui, sans-serif; }}
+a {{ color: #17588c; }} nav {{ display: flex; flex-wrap: wrap; gap: 1.25rem; }}
+h1, h2, h3 {{ line-height: 1.2; }} h2 {{ margin-top: 2rem; }}
+.anchor-link {{ display: none; }} pre {{ padding: .8rem; overflow-x: auto; background: #f3f5f8; }}
+img {{ max-width: 100%; height: auto; }} th, td {{ padding: .25rem .6rem; text-align: right; }}
+{colors}
+</style></head><body>
+<nav><a href="index.html">Open the viewer</a><a href="{NOTEBOOK.as_posix()}" download>Download the editable notebook</a></nav>
+<main>{cells}</main></body></html>"""
+
+
+def main():
+    dist = ROOT / "dist"
+    dist.mkdir(exist_ok=True)
+    output = dist / "data-viewer-classroom.zip"
+    reader = reading_copy()
+    files = [Path("index.html"), Path("forecast.html"), NOTEBOOK]
+    for extension in ("*.js", "*.css"):
+        files.extend(sorted(path.relative_to(ROOT) for path in (ROOT / "web").glob(extension)))
+    with TemporaryDirectory(dir=dist) as work:
+        archive = Path(work) / output.name
+        with ZipFile(archive, "w", compression=ZIP_DEFLATED) as kit:
+            for name in files:
+                kit.write(ROOT / name, "data-viewer-classroom/" + name.as_posix())
+            kit.writestr("data-viewer-classroom/worked-notebook.html", reader)
+        archive.replace(output)
+    print(output)
+
+
+if __name__ == "__main__":
+    main()
