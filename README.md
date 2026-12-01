@@ -1,5 +1,7 @@
 # Signals & Models
 
+[**Open the student viewer**](https://vnannen.github.io/signals-and-models/)
+
 ## Purpose
 
 After feature engineering, the modeling question is which candidate will predict new observations most accurately. Students compare polynomial degrees on the same training and test samples and use both errors to explain their conclusions.
@@ -8,7 +10,7 @@ Signals & Models grew out of Volker Nannen’s thesis program, *Statistical Data
 
 ## Classroom exercise
 
-Unzip `signals-and-models-classroom.zip` and open `index.html` in Chrome. Choose **Open worked example** and predict whether degree 7 or 12 will have the lower test error. Choose **Reveal test results**. Open **Worked example in Python** to see how each step works, then **Download the editable notebook** to reproduce it in Jupyter. The final cells generate 50 fresh datasets under the same conditions and count how often each degree wins. Ask students which finding survives repetition. [Browser worksheet](worked-notebook.html) · [Student notebook](web/one-sample-many-samples.ipynb)
+In the viewer, choose **Open worked example** and predict whether degree 7 or 12 will have the lower test error. Choose **Reveal test results**. Open **Worked example in Python** to see how each step works, then **Download the editable notebook** to reproduce it in Jupyter. The final cells generate 50 fresh datasets under the same conditions and count how often each degree wins. Ask students which finding survives repetition. [Browser worksheet](https://vnannen.github.io/signals-and-models/worked-notebook.html) · [Student notebook](web/one-sample-many-samples.ipynb)
 
 The notebook needs NumPy, pandas and Matplotlib. The browser worksheet contains code, figures and results and opens offline. To prepare a fresh kit from a checkout with Jupyter, nbconvert and the three teaching libraries installed, run `python3 classroom/build_kit.py`. The output is `dist/signals-and-models-classroom.zip`. After editing the notebook, add `--refresh-preview` to update the checked-in worksheet. Run `python3 tests/check_classroom_notebook.py` with Node available to compare Python's measurements, splits and scores with the viewer.
 

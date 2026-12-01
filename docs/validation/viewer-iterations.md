@@ -16,6 +16,8 @@ The separate **Open worked example** reproduced the notebook's 56 training and 2
 
 All 34 model tests, the exact Python reference, the notebook comparison over 50 fresh draws and the packaged Mac smoke test passed. The classroom ZIP has SHA-256 `a265f721035d738dc25f42f32fa88690c80c99a6de0fc234ff925364bc600f9b`. The Apple Silicon ZIP has SHA-256 `f639bed507b0cf8c710fd5e0af415cfb770d3ce643055f1fc32601a953a7e99b`. A student pilot and an interpolation baseline are the next teaching checks. [Desktop test](../../desktop/smoke.test.mjs) · [Roadmap](../../ROADMAP.md)
 
+**Public delivery, 1 December 2026.** GitHub Pages served the repository root from `main` at revision `ffe89cb891b633244c3c2bb8cfc1edb8604e96fa`. In a fresh Chrome session without a GitHub login, the same exercise reproduced the 63/27 split and both polynomial scores. The worked example and forecast page also reproduced their scores. The worksheet downloaded the matching editable notebook. All 14 student-facing files fetched over HTTPS were byte-for-byte identical to the clean export. [Live viewer](https://vnannen.github.io/signals-and-models/) · [Live Python worksheet](https://vnannen.github.io/signals-and-models/worked-notebook.html) · [First deployed revision](https://github.com/vnannen/signals-and-models/commit/ffe89cb891b633244c3c2bb8cfc1edb8604e96fa)
+
 ## Sweeping four model families to 20
 
 **1 December 2026.** An automated walkthrough opened the extracted classroom ZIP in offline Chrome 158.0.8127.89. The ZIP and Apple Silicon app were built from a clean Git export of `dcc60f0b3a0cb78fa624879b465e3fffb6c9be0c`. [Student instructions](../../README.md#open-the-viewer)
