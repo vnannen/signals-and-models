@@ -2,6 +2,20 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## From a center gap to a held-out prediction
+
+**1 December 2026.** An automated classroom walkthrough opened `index.html` from the extracted classroom ZIP in offline Chrome 158.0.8127.89. All 14 distributed files matched a clean export of `6afb0171ce78a97bf6c33f16939606fed71c163e`. The [student instructions](../../README.md#open-the-viewer) follow the same steps.
+
+1. Choose the default degree-five polynomial in **Source**, then **Use this source**. Generate 100 measurements with Gaussian σ = 0.2 and measurement seed 23. The default **One large center gap** hides the middle 10 readings in x order. The hatched interval covers 12.83% of the x range on this draw. Predict how many of the remaining 90 readings a 30% holdout will use.
+2. Choose **Continue to split**. The Missing data panel folds, keyboard focus moves to Split, and the preview shows 27 of 90. Choose **Apply split** to assign 63 readings to training and 27 to testing.
+3. Keep the polynomial endpoint at degree 20 and choose **Fit 0 to degree**. The sweep produces 21 rows. Before revealing the test errors, choose between degrees 5 and 20. Degree 5 had training MSE 0.04378 and test MSE 0.03749. Degree 20 improved training MSE to 0.03551 and increased test MSE to 0.06038. Both test scores use the same 27 noisy held-out readings. Repeat with a fresh seed to see whether the ranking recurs.
+
+![The 100-reading exercise after measurement. The hatched center holds ten missing readings, and Continue to split is visible below the count of 90 available.](continue-to-split.png)
+
+The separate **Open worked example** reproduced the notebook's 56 training and 24 test readings. Test MSE was 0.1015 at degree 7 and 0.216 at degree 12. The Python worksheet opened, its notebook download matched the checked-in notebook byte for byte, and the forecasting page reproduced the default ARMA(1,1) test MSE of 5.298.
+
+All 34 model tests, the exact Python reference, the notebook comparison over 50 fresh draws and the packaged Mac smoke test passed. The classroom ZIP has SHA-256 `a265f721035d738dc25f42f32fa88690c80c99a6de0fc234ff925364bc600f9b`. The Apple Silicon ZIP has SHA-256 `f639bed507b0cf8c710fd5e0af415cfb770d3ce643055f1fc32601a953a7e99b`. A student pilot and an interpolation baseline are the next teaching checks. [Desktop test](../../desktop/smoke.test.mjs) · [Roadmap](../../ROADMAP.md)
+
 ## Sweeping four model families to 20
 
 **1 December 2026.** An automated walkthrough opened the extracted classroom ZIP in offline Chrome 158.0.8127.89. The ZIP and Apple Silicon app were built from a clean Git export of `dcc60f0b3a0cb78fa624879b465e3fffb6c9be0c`. [Student instructions](../../README.md#open-the-viewer)
