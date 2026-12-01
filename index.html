@@ -155,15 +155,15 @@
         <p id="split-lesson" class="field-hint">Compare random and regional holdouts on the same measurements.</p>
       </details>
       <details class="panel workflow-step" name="workflow" id="model-panel" hidden>
-        <summary><strong>Model:</strong> <span id="model-summary">Polynomial (10)</span></summary>
+        <summary><strong>Model:</strong> <span id="model-summary">Polynomial (20)</span></summary>
         <form id="fitting" aria-label="Fit a model">
           <label>Model family
             <select name="family"><option value="polynomial">Polynomial</option><option value="spline">Natural cubic spline</option><option value="trigonometric">Trigonometric regression</option><option value="tree">Regression tree</option></select>
           </label>
           <p id="spline-note" class="status" hidden>Boundary knots at the training extremes. Straight-line extrapolation beyond them.</p>
           <label id="period-field" hidden>Period<input name="period" type="number" min="0.05" max="20" step="any" value="2" required disabled></label>
-          <label><span id="complexity-label">Degree</span><input name="degree" type="number" min="0" max="100" value="10" required></label>
-          <p id="spline-limit" class="status" hidden></p>
+          <label><span id="complexity-label">Degree</span><input name="degree" type="number" min="0" max="100" value="20" required aria-describedby="complexity-limit"></label>
+          <p id="complexity-limit" class="status" hidden></p>
           <div class="actions">
             <button id="fit-single" class="primary" name="mode" value="single" type="submit">Fit degree</button>
             <button id="fit-sweep" name="mode" value="sweep" type="submit">Fit 0 to degree</button>

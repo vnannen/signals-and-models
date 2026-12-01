@@ -11,7 +11,7 @@ const output = path.join(import.meta.dirname, "..", "dist", name + "-" + process
 const binary = process.platform === "darwin" ? path.join(name + ".app", "Contents", "MacOS", name)
   : process.platform === "win32" ? name + ".exe" : name;
 
-test("the packaged viewer fits polynomials and forecasts a local CSV offline", async t => {
+test("the packaged viewer sweeps four curve models and forecasts a local CSV offline", async t => {
   const scratch = await mkdtemp(path.join(tmpdir(), "viewer-trial-"));
   let app;
   t.after(async () => {
@@ -115,11 +115,45 @@ test("the packaged viewer fits polynomials and forecasts a local CSV offline", a
   assert.equal(await page.locator("#missing-count").innerText(), "100 measured · 10 missing (10%) · 90 available");
   await page.locator("#split-panel > summary").click();
   await page.getByRole("button", { name: "Apply split" }).click();
-  assert.equal(await page.getByLabel("Degree", { exact: true }).inputValue(), "10");
-  await page.getByLabel("Model family").selectOption("trigonometric");
-  assert.equal(await page.getByLabel("Harmonics", { exact: true }).inputValue(), "10");
-  await page.getByLabel("Model family").selectOption("polynomial");
-  assert.equal(await page.getByLabel("Degree", { exact: true }).inputValue(), "10");
+  const family = page.getByLabel("Model family");
+  const families = [
+    { name: "polynomial", label: "Degree", fits: 21, size: 21, smallLimit: 8 },
+    { name: "spline", label: "Interior knots", fits: 22, size: 22, smallLimit: 7 },
+    { name: "trigonometric", label: "Harmonics", fits: 21, size: 41, smallLimit: 4 },
+    { name: "tree", label: "Maximum leaves", fits: 20, size: 20, smallLimit: 9 }
+  ];
+  for (const { name, label, fits, size } of families) {
+    await family.selectOption(name);
+    assert.equal(await page.getByLabel(label, { exact: true }).inputValue(), "20");
+    await page.locator("#fit-sweep").click();
+    const last = rows.filter({ has: page.locator('button[data-level="20"]') });
+    await last.waitFor({ state: "attached" });
+    await page.locator("#stop").waitFor({ state: "hidden" });
+    assert.equal(await rows.count(), fits);
+    assert.equal(await last.locator("td").nth(1).textContent(), String(size));
+  }
+
+  async function applyTestPercentage(value) {
+    await page.locator("#split-panel > summary").click();
+    await page.getByLabel("Test percentage of available readings").fill(value);
+    await page.getByRole("button", { name: "Apply split" }).click();
+  }
+  await applyTestPercentage("90");
+  assert.match(await page.locator("#message").innerText(), /9 training · 81 test/);
+  for (const { name, label, smallLimit } of families) {
+    await family.selectOption(name);
+    assert.equal(await page.getByLabel(label, { exact: true }).inputValue(), String(smallLimit));
+    assert.match(await page.locator("#complexity-limit").innerText(), /9 distinct training x values/);
+  }
+  await applyTestPercentage("30");
+  assert.equal(await page.getByLabel("Maximum leaves", { exact: true }).inputValue(), "20");
+  await family.selectOption("spline");
+  const knots = page.getByLabel("Interior knots", { exact: true });
+  await knots.fill("24");
+  await applyTestPercentage("90");
+  assert.equal(await knots.inputValue(), "7");
+  await applyTestPercentage("30");
+  assert.equal(await knots.inputValue(), "24");
   assert.deepEqual(errors, []);
   assert.deepEqual(remoteRequests, []);
 });

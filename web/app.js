@@ -12,13 +12,15 @@ const missingPercentage = byId('missing-percentage');
 const regionSizing = byId('region-sizing');
 const sourceStage = byId('source-stage');
 const experimentStage = byId('experiment-stage');
+const defaultComplexity = Number(fitting.elements.degree.defaultValue);
 const families = {
-  polynomial: { name: 'Polynomial', label: 'Degree', max: 100, initial: 10, first: 0, baseline: 0 },
-  spline: { name: 'Natural cubic spline', label: 'Interior knots', initial: 4, first: 0, baseline: -1 },
-  trigonometric: { name: 'Trigonometric', label: 'Harmonics', max: 16, initial: 10, first: 0, baseline: 0 },
-  tree: { name: 'Regression tree', label: 'Maximum leaves', max: 20, initial: 6, first: 1, baseline: 1 },
+  polynomial: { name: 'Polynomial', label: 'Degree', maxLevel: n => Math.min(100, n - 1), first: 0, baseline: 0 },
+  spline: { name: 'Natural cubic spline', label: 'Interior knots', maxLevel: n => n - 2, first: 0, baseline: -1 },
+  trigonometric: { name: 'Trigonometric', label: 'Harmonics', maxLevel: n => Math.min(20, Math.floor((n - 1) / 2)), first: 0, baseline: 0 },
+  tree: { name: 'Regression tree', label: 'Maximum leaves', maxLevel: n => Math.min(20, n), first: 1, baseline: 1 },
 };
 let family = 'polynomial';
+let requestedComplexity = defaultComplexity;
 const previousFits = new Map();
 const splitTrials = new Map();
 const usedSeeds = new Set();
@@ -116,15 +118,20 @@ function updateStatus() {
   setMessage(count + training + test + gap + runStatus);
 }
 
-function updateSplineLimit() {
-  if (family !== 'spline') return;
+function updateComplexityLimit() {
+  const spec = families[family];
   const input = fitting.elements.degree;
-  const maxKnots = Math.max(0, distinctTrainingX - 2);
-  input.max = maxKnots;
-  if (input.valueAsNumber > maxKnots) input.value = maxKnots;
-  byId('spline-limit').textContent = distinctTrainingX < 2
-    ? 'A spline needs at least two distinct training x values.'
-    : `Maximum ${maxKnots} interior knots for ${distinctTrainingX} distinct training x values.`;
+  const maximum = Math.max(spec.first, spec.maxLevel(distinctTrainingX));
+  input.min = spec.first;
+  input.max = maximum;
+  // Keep the intended endpoint when a smaller split temporarily limits the fit.
+  input.value = Math.min(maximum, requestedComplexity);
+  const note = byId('complexity-limit');
+  note.hidden = family !== 'spline' && maximum >= Math.max(defaultComplexity, requestedComplexity);
+  if (note.hidden) note.textContent = '';
+  else if (!distinctTrainingX) note.textContent = 'There are no training readings to fit.';
+  else if (family === 'spline' && distinctTrainingX < 2) note.textContent = 'A spline needs at least two distinct training x values.';
+  else note.textContent = `Upper limit ${maximum} for ${distinctTrainingX} distinct training x ${distinctTrainingX === 1 ? 'value' : 'values'}.`;
 }
 
 function updateFitControls() {
@@ -288,7 +295,7 @@ function applySplit() {
   const parts = proposedSplit;
   activeSplit = { ...parts, settings, distance: model.medianTrainingDistance(parts.training, parts.test) };
   distinctTrainingX = new Set(parts.training.map(([x]) => x)).size;
-  updateSplineLimit();
+  updateComplexityLimit();
   clearFits();
   updatePendingSettings();
   renderResults();
@@ -728,20 +735,14 @@ fitting.elements.family.addEventListener('change', () => {
   stopFit();
   family = fitting.elements.family.value;
   const spec = families[family];
-  const input = fitting.elements.degree;
-  input.min = spec.first;
-  input.max = spec.max ?? '';
-  input.value = spec.initial;
+  requestedComplexity = defaultComplexity;
   byId('complexity-label').textContent = spec.label;
   byId('period-field').hidden = family !== 'trigonometric';
   fitting.elements.period.disabled = family !== 'trigonometric';
   byId('fit-single').textContent = family === 'polynomial' ? 'Fit degree' : 'Fit model';
   byId('fit-sweep').textContent = family === 'polynomial' ? 'Fit 0 to degree' : 'Sweep fits';
   byId('spline-note').hidden = family !== 'spline';
-  byId('spline-limit').hidden = family !== 'spline';
-  if (family === 'spline') input.setAttribute('aria-describedby', 'spline-limit');
-  else input.removeAttribute('aria-describedby');
-  updateSplineLimit();
+  updateComplexityLimit();
   updateFitControls();
   results = [];
   selectedLevel = undefined;
@@ -749,6 +750,7 @@ fitting.elements.family.addEventListener('change', () => {
   renderResults();
 });
 fitting.addEventListener('input', event => {
+  if (event.target.name === 'degree' && event.target.validity.valid) requestedComplexity = event.target.valueAsNumber;
   if (event.target.name === 'degree' || event.target.name === 'period') updateModelSummary();
 });
 fitting.addEventListener('submit', event => {
@@ -801,7 +803,7 @@ byId('open-example').addEventListener('click', () => {
   sourceEditor.open(source, false);
   acceptSource(source);
   experiment.elements.count.value = 80;
-  fitting.elements.degree.value = 12;
+  requestedComplexity = 12;
   if (generate(23) && applySplit()) {
     byId('model-panel').open = true;
     fit(fitting.elements.degree.valueAsNumber, true);
