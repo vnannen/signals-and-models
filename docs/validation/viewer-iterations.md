@@ -2,6 +2,28 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Sweeping four model families to 20
+
+**1 December 2026.** An automated walkthrough opened the extracted classroom ZIP in offline Chrome 158.0.8127.89. The ZIP and Apple Silicon app were built from a clean Git export of `dcc60f0b3a0cb78fa624879b465e3fffb6c9be0c`. [Student instructions](../../README.md#open-the-viewer)
+
+1. Choose the degree-five polynomial source. Measure 100 readings with Gaussian σ = 0.2 and seed 23. Hide 10% in one large center gap and apply the random 30% holdout. The same 63 training readings fit every candidate. The same 27 held-out readings supply the test MSE.
+2. Select each model family in turn. Leave the displayed complexity at 20 and choose **Fit 0 to degree** or **Sweep fits**. Predict where test error will be lowest before choosing **Reveal test results**. The spline sweep includes the training mean and the straight line with zero interior knots. The tree sweep starts at one leaf. Trigonometric regression uses period 2.
+
+| Model at the sweep endpoint | Fitted size | Training MSE | Test MSE | Lowest test MSE in this sweep |
+| --- | --- | ---: | ---: | --- |
+| Degree-20 polynomial | 21 coefficients | 0.03551 | 0.06038 | 0.03731 at degree 7 |
+| Natural cubic spline with 20 interior knots | 22 coefficients | 0.03590 | 0.06263 | 0.03209 at 6 knots |
+| Trigonometric regression with 20 harmonics | 41 coefficients | 0.02150 | 707,574 | 0.03821 at 5 harmonics |
+| Regression tree with up to 20 leaves | 20 fitted leaves | 0.01522 | 0.06457 | 0.05184 at 13 leaves |
+
+![Regression tree with 20 leaves on seed 23. Training error falls through the sweep while the lowest test error occurs at 13 leaves.](sweep-models.png)
+
+Independent fits to the browser's training rows reproduced the four minima and endpoint errors using NumPy least squares, SciPy natural cubic splines with linear tails and scikit-learn regression trees. The 20-harmonic fit has full column rank on this sample. Its largest held-out error occurs at x ≈ −0.0555, where it predicts about −4,263 for a reading of 0.166. Repeating the exercise on another seed tests how much the result depends on the draw.
+
+3. Increase the random holdout to 90%. Nine distinct training positions remain. The viewer explains the resulting limits of degree 8, seven interior knots, four harmonics and nine leaves. All four sweeps completed at those limits. Returning to a 30% holdout restored 20. A manually chosen spline limit of 24 also returned to 24 after the same round trip.
+
+All 34 model tests, the exact Python reference and the notebook comparison passed. The fixed notebook example still fit degrees 0–12 on 56 training readings and reproduced its errors on 24 held-out readings. A separate offline trial launched the extracted Apple Silicon app and exercised all four sweeps. The 14 classroom ZIP files matched the clean source export, and the extracted app passed signature verification. The classroom ZIP has SHA-256 `8286bd0677a4176b327cd61a32f98772813597eecaf7282754f6a23e797f78d6`, and the Apple Silicon ZIP has SHA-256 `02e6c4814e81927437cccfd3e6c42462cf320b7c6a5e406c1a6f1ea5d5a07ea1`. [Desktop regression check](../../desktop/smoke.test.mjs)
+
 ## Overfitting on a degree-five source
 
 **1 December 2026.** Codex opened the extracted classroom ZIP's `index.html` in offline Chrome 158.0.8127.89. The ZIP and Apple Silicon app were built from a clean Git export of `1fb0eb5f77aa1c89fa861ea1f4db683a9e43a052`. [Student instructions](../../README.md#open-the-viewer)
