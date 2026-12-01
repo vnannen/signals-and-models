@@ -11,6 +11,8 @@ Use this checklist for each Signals & Models commit. A milestone also uses the [
 
 Update the README immediately when a change affects what a student clicks. Update requirements when an outcome or acceptance criterion has been agreed. For an ordinary fix, the commit and its test are usually sufficient.
 
+A design discussion can establish a requirement before implementation starts. Record the agreed outcome and an acceptance check in the requirements, put the reason in the project journal when it changes the design, and link open alternatives to the technical roadmap. Mark planned work clearly. The browser trial log records what someone has actually run.
+
 Record an unexpected result with the trial that produced it. Use the scientific journal for an observation about data or models, and the project journal for a decision that changes the design or the way we work. A short “Docs to revisit” line can name an open question, the relevant section and the evidence that would settle it. At the next milestone, review those notes together. [Scientific journal](scientific-journal.md) · [Project journal](project-journal.md) · [Browser trial log](validation/viewer-iterations.md)
 
 For example, a center sampling gap can leave zero measured responses to score. The trial log records the settings and the visible behavior. The requirements describe what a student should still be able to learn by fitting the available data.

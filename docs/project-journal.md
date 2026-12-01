@@ -1,5 +1,11 @@
 # Project journal
 
+## 2 December 2026 — Designing a lesson around recognizable events
+
+We chose an electrical heartbeat and diaphragm muscle activity for the first multisensor exercise. Both recur, but a student can point to the sharp spike of a beat and to the sustained growth in rapid fluctuations during a muscle burst. An eye blink supplies a different pulse for the EEG example. Separating an event's shape from its timing makes the active-to-quiet balance editable. One event gives room to edit its shape. Three events reveal two gaps while preserving the original draw.
+
+The task for PCA is to see whether combining sensors makes a chosen event easier to detect. Students can test this even when a component still contains several sources. We placed smoothing, slope and threshold controls after sensor inspection and PCA so students can compare their inferred onsets with known simulator times. [Planned requirements](requirements.md#planned-sensor-and-pca-exercise) · [PCA counterexample](scientific-journal.md#when-does-a-high-variance-component-mix-two-sources)
+
 ## 1 December 2026 — Taking the worked example into Python
 
 For the classroom pilot we kept the browser as the entry point and paired it with one inspectable Jupyter notebook. A common seed reproduces the viewer's actual measurements and split. Students can revisit an unusually poor prediction in either tool. The accompanying HTML contains the executed notebook and figures for a discussion on computers without a Python environment. [Classroom exercise](../README.md#classroom-exercise)

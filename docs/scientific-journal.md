@@ -2,6 +2,12 @@
 
 Record what an experiment shows about the data or the model. Give the inputs, observation, interpretation and limits. Follow-up investigations belong in the [technical roadmap](technical-roadmap.md). Decisions about the application belong in the [project journal](project-journal.md).
 
+## When does a high-variance component mix two sources?
+
+**2 December 2026, worked example.** Take four synchronous readings from each of two centered sources, `s1 = [1, 1, -1, -1]` and `s2 = [1, -1, 1, -1]`. They have equal variance and zero correlation. Form two noiseless sensors, `x1 = s1 + 0.5 s2` and `x2 = 0.5 s1 + s2`. Compute PCA on the two sensor columns.
+
+The first component follows their sum and explains 90% of the sensor variance. Its absolute Pearson correlation with **each** source is 1/√2, approximately 0.707. The second follows their difference and explains 10%. Thus a student can identify the highest-variance component correctly and still find both sources in it. Reversing the sign of a component reverses its signed correlations while preserving its explained variance and event timing. This is an analytical check for the planned lesson. [Proposed comparison](requirements.md#planned-sensor-and-pca-exercise)
+
 ## 1 December 2026 — What changes when the test count is fixed?
 
 On the 300-reading two-wave sine draw with 75 readings masked, each split used 68 test readings. A degree-seven polynomial gave test MSE 1.197 for one central region, 0.174 for three regions, 0.068 for ten regions and 0.074 for randomly scattered readings. The central region placed the typical test reading furthest from a training neighbor. The ten-region result also shows why the ordering of errors on one draw deserves testing on fresh draws. [Reproducible comparison](validation/viewer-iterations.md#compare-equal-count-masks-and-holdouts)

@@ -14,6 +14,16 @@ The published classroom viewer starts with a 10% center gap. Students use **Cont
 
 **Next milestone.** Add straight-line interpolation between neighboring training readings. For an interior gap, let students inspect the two observations used, the predicted value and one residual at a held-out reading. Specify how the baseline handles an edge without a neighbor on both sides. A later selection exercise will reserve independent final readings before students compare candidate models.
 
+## Planned multisensor lesson
+
+The sensor-ring exercise is a later teaching track. Its first classroom example pairs a heartbeat and a diaphragm burst with four sensors. The eye blink belongs in a separate EEG exercise.
+
+1. **Design a source that is recognizable by eye.** Edit one event, then zoom out to three from the same recording and inspect the quiet intervals. Try a new seed at the same settings.
+2. **Measure and compare.** Inspect the mixtures on a common time axis, then compute PCA. Compare component scores with the known sources, including a case where a high-variance component contains both sources.
+3. **Detect and evaluate.** Mark burst onsets on a sensor and on a component. Compare misses, false alarms during quiet time and timing errors on a fresh draw.
+
+[Acceptance checks](docs/requirements.md#planned-sensor-and-pca-exercise) · [Models and design illustrations](docs/technical-roadmap.md#which-pulse-and-burst-models-should-we-use) · [Worked PCA comparison](docs/scientific-journal.md#when-does-a-high-variance-component-mix-two-sources)
+
 ## Source generators from the thesis viewer
 
 Students can draw several polynomials of the same degree, several sums with the same number of frequencies, or several staircases with the same number of jumps. Every parameter is editable. The source menu also offers the driven pendulum, Thom map, Lorenz attractor and five-lag autoregression from the original C++. Each produces a trajectory that can be measured repeatedly. [Seeded examples and browser trial](docs/validation/viewer-iterations.md#recreate-a-source-and-measure-its-trajectory)
