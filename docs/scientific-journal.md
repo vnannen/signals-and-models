@@ -2,6 +2,10 @@
 
 Record what an experiment shows about the data or the model. Give the inputs, observation, interpretation and limits. Follow-up investigations belong in the [technical roadmap](technical-roadmap.md). Decisions about the application belong in the [project journal](project-journal.md).
 
+## 1 December 2026 — What changes when the test count is fixed?
+
+On the 300-reading two-wave sine draw with 75 readings masked, each split used 68 test readings. A degree-seven polynomial gave test MSE 1.197 for one central region, 0.174 for three regions, 0.068 for ten regions and 0.074 for randomly scattered readings. The central region placed the typical test reading furthest from a training neighbor. The ten-region result also shows why the ordering of errors on one draw deserves testing on fresh draws. [Reproducible comparison](validation/viewer-iterations.md#compare-equal-count-masks-and-holdouts)
+
 ## 30 November 2026 — What is 25% of a sample with a gap?
 
 On the 300-reading pendulum draw, removing the center quarter of the x range masked 71 readings. Choosing that same quarter as the test band held out 0 of the 229 available readings. Sizing the band to a quarter of the available readings held out 57 and required 44.85% of x near the same midpoint. The width describes a physical interval. The test percentage counts the observed locations still available inside it. The two percentages depend differently on the mask and the realized sampling positions. [Seeded trial](validation/viewer-iterations.md#apply-different-gaps-to-one-measurement-draw)

@@ -2,6 +2,27 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Compare equal-count masks and holdouts
+
+**1 December 2026.** Codex opened the extracted classroom ZIP in offline Chrome 158.0.8127.37 on an Apple Silicon Mac. The kit was built from a clean Git export of `d5d70973e246e129fd8a88cdffd92157446dd1fc`. This was an automated browser walkthrough. [Student instructions](../../README.md#open-the-viewer)
+
+1. Accept the default two-component sine source. Generate 300 readings with Gaussian σ = 0.2 and measurement seed 23. At 25% missing, both edges, one center gap, three gaps and ten gaps each hid 75 readings. Their widths covered 26.45%, 27.66%, 21.25% and 24.76% of x respectively. Changing to 35% hid 105. Choosing **None** restored the original 300 x and y values.
+2. Select ten missing gaps at 25%. Try each split on the 225 available readings. Set the automatic test percentage to 30. For the single region, start from the default endpoints and use **Set region size** at 30% of available readings. This gives [−0.32239, 0.329609]. For all four designs the readout counted 68 test readings (30.22%), leaving 157 for training.
+3. Fit through polynomial degree 12, inspect degree 7 and reveal both scores. For each split the model is refitted to its training observations. Test MSE uses the held-out noisy measurements. Source MSE uses the same clean curve evaluated across the ten missing intervals.
+
+| Test design | Median distance to nearest training x | Training MSE | Test MSE | Source MSE in gaps |
+| --- | ---: | ---: | ---: | ---: |
+| Random readings | 0.00404 | 0.08084 | 0.07360 | 0.01365 |
+| One central region | 0.16583 | 0.04782 | 1.1971 | 0.33934 |
+| Three regions | 0.05213 | 0.06750 | 0.17421 | 0.03638 |
+| Ten regions | 0.01215 | 0.08389 | 0.06823 | 0.01379 |
+
+![Offline viewer showing ten hatched missing intervals, ten test regions, 68 of 225 available readings held out and the selected degree-seven polynomial.](equal-count-holdouts.png)
+
+The walkthrough also checked the 10-step, degree-10 polynomial and 10-component sine headers, all measurement noise labels, the selected model degree, the two reveals and the original 80-reading worked example. At 100% missing, the split control was disabled. All 33 model tests and the exact Python reference passed. The Python notebook matched the viewer for the 25% center mask on seed 23 and reproduced the original paired comparison across 50 fresh draws. [Percentage and split checks](../../tests/missing-data.test.cjs) · [Notebook comparison](../../tests/check_classroom_notebook.py)
+
+The student ZIP contains 14 files and has SHA-256 `783be427d4d9cf757c95a4b8e005125c8c9ed57b5a4dc2951a7abf96cb4a8407`. The Apple Silicon ZIP from the same source has SHA-256 `1c6e9888ef925cb82e91119f02913b21ccc76320916cfc885df43299ceaf2d1f`. The extracted Mac app passed signature verification and the offline desktop test for fitting, opening the worksheet and forecasting an imported CSV.
+
 ## One sample and 50 fresh draws
 
 **1 December 2026.** Codex built the classroom ZIP from a clean Git export of `6e571759d1bdce05951acbb41033f6fa6dca6bc5`. The rehearsal used the extracted `index.html` in offline Chrome 158.0.8127.37 on an Apple Silicon Mac. A local Jupyter kernel ran every code cell in order to produce the reading copy. The student download contains the same editable notebook with its outputs cleared. [Classroom instructions](../../README.md#classroom-exercise)
