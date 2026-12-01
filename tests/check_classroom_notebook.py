@@ -1,5 +1,6 @@
 """Compare the runnable student notebook with the viewer's seeded measurements and fits."""
 
+from base64 import b64encode
 import json
 from pathlib import Path
 import subprocess
@@ -13,7 +14,10 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def main():
-    book = json.loads((ROOT / "web/one-sample-many-samples.ipynb").read_text())
+    notebook = (ROOT / "web/one-sample-many-samples.ipynb").read_bytes()
+    download = "data:application/octet-stream;base64," + b64encode(notebook).decode("ascii")
+    assert download in (ROOT / "worked-notebook.html").read_text(), "Refresh the browser worksheet after editing the notebook."
+    book = json.loads(notebook)
     lesson = {}
     with patch("matplotlib.pyplot.show"):
         for cell in book["cells"]:

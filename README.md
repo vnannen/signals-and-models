@@ -8,13 +8,13 @@ In this browser restoration of Volker Nannen’s Statistical Data Viewer, studen
 
 ## Classroom exercise
 
-Unzip `data-viewer-classroom.zip` and open `index.html` in Chrome. Choose **Open worked example** and predict whether degree 7 or 12 will have the lower test error. Choose **Reveal test results**. Then use **Download the worked example in Python** to reproduce the measurements, split and fits in Jupyter. The final cells generate 50 fresh datasets under the same conditions and count how often each degree wins. Ask students which finding survives repetition. [Student notebook](web/one-sample-many-samples.ipynb)
+Unzip `data-viewer-classroom.zip` and open `index.html` in Chrome. Choose **Open worked example** and predict whether degree 7 or 12 will have the lower test error. Choose **Reveal test results**. Open **Worked example in Python** to see how each step works, then **Download the editable notebook** to reproduce it in Jupyter. The final cells generate 50 fresh datasets under the same conditions and count how often each degree wins. Ask students which finding survives repetition. [Browser worksheet](worked-notebook.html) · [Student notebook](web/one-sample-many-samples.ipynb)
 
-The notebook needs NumPy, pandas and Matplotlib. The ZIP also contains `worked-notebook.html`, a reading copy with code, figures and results that opens offline in a browser. To prepare a fresh kit from a checkout with Jupyter, nbconvert and the three teaching libraries installed, run `python3 classroom/build_kit.py`. The output is `dist/data-viewer-classroom.zip`. Run `python3 tests/check_classroom_notebook.py` with Node available to compare Python's measurements, splits and scores with the viewer.
+The notebook needs NumPy, pandas and Matplotlib. The browser worksheet contains code, figures and results and opens offline. To prepare a fresh kit from a checkout with Jupyter, nbconvert and the three teaching libraries installed, run `python3 classroom/build_kit.py`. The output is `dist/data-viewer-classroom.zip`. After editing the notebook, add `--refresh-preview` to update the checked-in worksheet. Run `python3 tests/check_classroom_notebook.py` with Node available to compare Python's measurements, splits and scores with the viewer.
 
 ## Open the viewer
 
-To use the browser edition, open `index.html` in Chrome with `forecast.html` and the `web` folder beside it. Both editions start with the clean source and offer the same controls.
+To use the browser edition, open `index.html` in Chrome with `forecast.html`, `worked-notebook.html` and the `web` folder beside it. Both editions start with the clean source and offer the same controls.
 
 On an Apple Silicon Mac, unzip `statistical-data-viewer-macOS-arm64.zip` and double-click **Statistical Data Viewer**. The desktop ZIP is a local development build. [Build the desktop app](#build-the-desktop-app)
 

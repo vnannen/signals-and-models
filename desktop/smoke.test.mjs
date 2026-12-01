@@ -46,6 +46,15 @@ test("the packaged viewer fits polynomials and forecasts a local CSV offline", a
   assert.deepEqual(await rows.nth(7).locator("td").allTextContents(), ["7", "8", "0.05851", "0.1015"]);
   assert.deepEqual(await rows.nth(12).locator("td").allTextContents(), ["12", "13", "0.04095", "0.216"]);
 
+  const nextWindow = app.waitForEvent("window");
+  await page.getByRole("link", { name: "Worked example in Python" }).click();
+  const worksheet = await nextWindow;
+  await worksheet.getByRole("heading", { name: "Does the same polynomial win again?" }).waitFor();
+  assert.equal(await worksheet.getByRole("link", { name: "Download the editable notebook" }).getAttribute("download"),
+    "one-sample-many-samples.ipynb");
+  await worksheet.close();
+  assert.equal(await rows.nth(12).locator("td").last().innerText(), "0.216");
+
   await page.getByLabel("Degree", { exact: true }).fill("40");
   await page.getByRole("button", { name: "Fit degree", exact: true }).click();
   const degree40 = rows.filter({ has: page.locator('button[data-level="40"]') });

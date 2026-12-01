@@ -1,5 +1,7 @@
 """Bundle the offline browser viewer, editable notebook and a reading copy with its results."""
 
+import argparse
+from base64 import b64encode
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile
@@ -27,6 +29,8 @@ def reading_copy():
                             exclude_input_prompt=True, exclude_output_prompt=True)
     cells, _ = exporter.from_notebook_node(book)
     colors = HtmlFormatter().get_style_defs(".highlight")
+    # Chrome gives local files separate origins. A data URL downloads from the open page.
+    notebook_data = b64encode((ROOT / NOTEBOOK).read_bytes()).decode("ascii")
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Does the same polynomial win again?</title>
@@ -38,15 +42,21 @@ h1, h2, h3 {{ line-height: 1.2; }} h2 {{ margin-top: 2rem; }}
 img {{ max-width: 100%; height: auto; }} th, td {{ padding: .25rem .6rem; text-align: right; }}
 {colors}
 </style></head><body>
-<nav><a href="index.html">Open the viewer</a><a href="{NOTEBOOK.as_posix()}" download>Download the editable notebook</a></nav>
+<nav><a href="index.html">Open the viewer</a>
+<a href="data:application/octet-stream;base64,{notebook_data}" download="{NOTEBOOK.name}">Download the editable notebook</a></nav>
 <main>{cells}</main></body></html>"""
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--refresh-preview", action="store_true", help="Update the viewer's checked-in reading copy.")
+    args = parser.parse_args()
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
     output = dist / "data-viewer-classroom.zip"
     reader = reading_copy()
+    if args.refresh_preview:
+        (ROOT / "worked-notebook.html").write_text(reader, encoding="utf-8")
     files = [Path("index.html"), Path("forecast.html"), NOTEBOOK]
     for extension in ("*.js", "*.css"):
         files.extend(sorted(path.relative_to(ROOT) for path in (ROOT / "web").glob(extension)))
