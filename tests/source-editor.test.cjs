@@ -1,27 +1,42 @@
 const assert = require('node:assert/strict');
 const test = require('node:test');
-const { generate, sourceValue, sourcePoints, sourcePreset, fitModels } = require('../web/model.js').createModel();
+const { generate, sourceValue, sourcePoints, sourcePreset, originalSourcePreset, fitModels } = require('../web/model.js').createModel();
 
 const settings = {
   count: 80, seed: 23, coverage: 'uniform', noise: 'gaussian', scale: 0.2,
   split: 'random', fraction: 30,
 };
 
-test('editable presets reproduce the earlier seeded sources', () => {
+test('named source recipes still reproduce the earlier seeded experiments', () => {
   const original = {
     sine: x => 0.72 * Math.sin(2 * Math.PI * x) + 0.28 * Math.cos(5 * Math.PI * x),
     polynomial: x => (0.8 * x - 0.65) * x * x + 0.4 * x + 0.25,
     step: x => x < 0 ? -0.65 : 0.65,
   };
   for (const [type, expected] of Object.entries(original)) {
-    const preset = sourcePreset(type);
+    const preset = originalSourcePreset(type);
     const observations = generate({ ...settings, source: preset, scale: 0 });
     assert.deepEqual(observations, generate({ ...settings, source: type, scale: 0 }));
     for (const [x, y] of [...observations.training, ...observations.test]) assert.equal(y, expected(x));
   }
-  sourcePreset('polynomial').coefficients[0] = 99;
-  assert.equal(sourcePreset('polynomial').coefficients[0], 0.25);
-  assert.deepEqual(sourcePoints(sourcePreset('step')), [[-1, -0.65], [0, -0.65], [0, 0.65], [1, 0.65]]);
+  assert.deepEqual(sourcePoints(originalSourcePreset('step')), [[-1, -0.65], [0, -0.65], [0, 0.65], [1, 0.65]]);
+});
+
+test('new curve presets start with five active frequencies, degree five or five distinct jumps', () => {
+  const { components } = sourcePreset('sine');
+  assert.equal(components.length, 5);
+  assert.equal(new Set(components.map(w => w.frequency)).size, 5);
+  assert.ok(components.every(w => w.frequency > 0 && w.amplitude !== 0));
+  const polynomial = sourcePreset('polynomial');
+  assert.equal(polynomial.coefficients.length, 6);
+  assert.notEqual(polynomial.coefficients[5], 0);
+  polynomial.coefficients[5] = 0;
+  assert.notEqual(sourcePreset('polynomial').coefficients[5], 0);
+  const steps = sourcePreset('step');
+  assert.equal(steps.jumps.length, 5);
+  assert.ok(steps.jumps.every(({ location, delta }, i) =>
+    location > (i ? steps.jumps[i - 1].location : -1) && location < 1 && delta !== 0));
+  assert.equal(sourcePoints(steps).length, 12);
 });
 
 test('one and three waves use cycles per x unit and phases in degrees', () => {

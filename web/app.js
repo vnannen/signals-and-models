@@ -13,9 +13,9 @@ const regionSizing = byId('region-sizing');
 const sourceStage = byId('source-stage');
 const experimentStage = byId('experiment-stage');
 const families = {
-  polynomial: { name: 'Polynomial', label: 'Degree', max: 100, initial: 12, first: 0, baseline: 0 },
+  polynomial: { name: 'Polynomial', label: 'Degree', max: 100, initial: 10, first: 0, baseline: 0 },
   spline: { name: 'Natural cubic spline', label: 'Interior knots', initial: 4, first: 0, baseline: -1 },
-  trigonometric: { name: 'Trigonometric', label: 'Harmonics', max: 16, initial: 5, first: 0, baseline: 0 },
+  trigonometric: { name: 'Trigonometric', label: 'Harmonics', max: 16, initial: 10, first: 0, baseline: 0 },
   tree: { name: 'Regression tree', label: 'Maximum leaves', max: 20, initial: 6, first: 1, baseline: 1 },
 };
 let family = 'polynomial';
@@ -796,9 +796,12 @@ byId('cancel-source').addEventListener('click', () => {
   byId('source-heading').focus();
 });
 byId('open-example').addEventListener('click', () => {
-  const source = model.sourcePreset('sine');
+  // Match the fixed dataset and sweep in the Python worksheet.
+  const source = model.originalSourcePreset('sine');
   sourceEditor.open(source, false);
   acceptSource(source);
+  experiment.elements.count.value = 80;
+  fitting.elements.degree.value = 12;
   if (generate(23) && applySplit()) {
     byId('model-panel').open = true;
     fit(fitting.elements.degree.valueAsNumber, true);

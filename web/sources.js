@@ -26,7 +26,22 @@ const seriesDefinitions = {
 };
 
 function createSources(randomSequence) {
-  const presets = {
+  const curveDefaults = {
+    sine: { type: 'sine', components: [
+      { frequency: 0.5, amplitude: 0.33, phase: 0 },
+      { frequency: 1, amplitude: 0.29, phase: 90 },
+      { frequency: 1.5, amplitude: 0.26, phase: -45 },
+      { frequency: 2, amplitude: 0.23, phase: 60 },
+      { frequency: 2.5, amplitude: 0.20, phase: 120 },
+    ] },
+    polynomial: { type: 'polynomial', basis: 'chebyshev', coefficients: [0.05, 0.18, -0.19, 0.23, 0.21, -0.34] },
+    step: { type: 'step', initial: -0.6, jumps: [
+      { location: -0.7, delta: 1 }, { location: -0.4, delta: -0.3 }, { location: -0.05, delta: 0.65 },
+      { location: 0.3, delta: -1.35 }, { location: 0.7, delta: 0.35 },
+    ] },
+  };
+  // Named recipes from the original browser experiments must replay their recorded measurements.
+  const namedSources = {
     sine: { type: 'sine', components: [
       { frequency: 1, amplitude: 0.72, phase: 0 },
       { frequency: 2.5, amplitude: 0.28, phase: 90 },
@@ -35,11 +50,14 @@ function createSources(randomSequence) {
     step: { type: 'step', initial: -0.65, jumps: [{ location: 0, delta: 1.3 }] },
   };
   for (const [type, spec] of Object.entries(seriesDefinitions)) {
-    presets[type] = { type, intervals: spec.intervals, seed: 23, processNoise: 0.5, scale: 10, offset: 0,
+    namedSources[type] = { type, intervals: spec.intervals, seed: 23, processNoise: 0.5, scale: 10, offset: 0,
       ...Object.fromEntries(spec.parameters.map(([key, , value]) => [key, value])) };
   }
   function sourcePreset(type) {
-    return structuredClone(presets[type]);
+    return structuredClone(curveDefaults[type] ?? namedSources[type]);
+  }
+  function originalSourcePreset(type) {
+    return structuredClone(namedSources[type]);
   }
 
   function nextValue(source) {
@@ -112,7 +130,7 @@ function createSources(randomSequence) {
   }
 
   function sourceValue(x, source) {
-    if (!source || typeof source === 'string') source = presets[source] || presets.sine;
+    if (!source || typeof source === 'string') source = namedSources[source] || namedSources.sine;
     if (seriesDefinitions[source.type]) {
       if (x < -1 || x > 1) return 0;
       const points = trajectory(source);
@@ -122,7 +140,7 @@ function createSources(randomSequence) {
       return index === source.intervals ? y : y + (position - index) * (points[index + 1][1] - y);
     }
     if (source.type === 'step') {
-      if (!source.jumps) source = presets.step;
+      if (!source.jumps) source = namedSources.step;
       let y = source.initial;
       for (const jump of source.jumps) {
         if (x < jump.location) break;
@@ -159,10 +177,10 @@ function createSources(randomSequence) {
   }
 
   function sourcePoints(source) {
-    if (typeof source === 'string') source = presets[source];
+    if (typeof source === 'string') source = namedSources[source];
     if (seriesDefinitions[source.type]) return trajectory(source).map(point => point.slice());
     if (source.type === 'step') {
-      if (!source.jumps) source = presets.step;
+      if (!source.jumps) source = namedSources.step;
       let y = source.initial;
       const points = [[-1, y]];
       for (const { location, delta } of source.jumps) {
@@ -259,7 +277,7 @@ function createSources(randomSequence) {
     return source;
   }
 
-  return { sourcePreset, sourceValue, sourcePoints, randomSource };
+  return { sourcePreset, originalSourcePreset, sourceValue, sourcePoints, randomSource };
 }
 
 if (typeof module !== 'undefined') module.exports = { createSources };

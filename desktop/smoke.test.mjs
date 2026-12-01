@@ -68,11 +68,11 @@ test("the packaged viewer fits polynomials and forecasts a local CSV offline", a
   assert.ok(Number.isFinite(Number(cells[2])));
 
   await page.locator("#missing-panel > summary").click();
-  assert.equal(await page.getByLabel("Total percentage of measured readings to hide").inputValue(), "20");
+  assert.equal(await page.getByLabel("Total percentage of measured readings to hide").inputValue(), "10");
   for (const label of ["three medium gaps", "10 small gaps"]) {
     await page.getByLabel("Missing pattern").selectOption({ label });
-    assert.equal(await page.locator("#missing-summary").innerText(), label + " (20%)");
-    assert.equal(await page.locator("#missing-count").innerText(), "80 measured · 16 missing (20%) · 64 available");
+    assert.equal(await page.locator("#missing-summary").innerText(), label + " (10%)");
+    assert.equal(await page.locator("#missing-count").innerText(), "80 measured · 8 missing (10%) · 72 available");
   }
 
   await page.getByRole("link", { name: "Time-series forecasting" }).click();
@@ -98,7 +98,23 @@ test("the packaged viewer fits polynomials and forecasts a local CSV offline", a
   assert.equal(await seasonal.locator("td").last().innerText(), "0");
 
   await page.getByRole("link", { name: "Curve fitting" }).click();
-  await page.getByRole("button", { name: "Open worked example" }).waitFor();
+  assert.equal(await page.locator("#source-summary").innerText(), "Sine (5 components)");
+  await page.getByLabel("Source family").selectOption("step");
+  assert.equal(await page.locator("#source-summary").innerText(), "5-step function");
+  await page.getByLabel("Source family").selectOption("polynomial");
+  assert.equal(await page.locator("#source-summary").innerText(), "Degree-5 polynomial");
+  await page.getByRole("button", { name: "Use this source" }).click();
+  assert.equal(await page.getByLabel("Observations", { exact: true }).inputValue(), "100");
+  await page.getByRole("button", { name: "Generate data", exact: true }).click();
+  await page.getByLabel("Missing pattern").selectOption("ten");
+  assert.equal(await page.locator("#missing-count").innerText(), "100 measured · 10 missing (10%) · 90 available");
+  await page.locator("#split-panel > summary").click();
+  await page.getByRole("button", { name: "Apply split" }).click();
+  assert.equal(await page.getByLabel("Degree", { exact: true }).inputValue(), "10");
+  await page.getByLabel("Model family").selectOption("trigonometric");
+  assert.equal(await page.getByLabel("Harmonics", { exact: true }).inputValue(), "10");
+  await page.getByLabel("Model family").selectOption("polynomial");
+  assert.equal(await page.getByLabel("Degree", { exact: true }).inputValue(), "10");
   assert.deepEqual(errors, []);
   assert.deepEqual(remoteRequests, []);
 });

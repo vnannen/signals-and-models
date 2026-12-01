@@ -14,6 +14,8 @@ Source evaluation and the non-polynomial fit families use double precision. Poly
 
 ## How a source is drawn
 
+A new curve experiment copies one of three editable presets with five active sine frequencies, a degree-five polynomial in the Chebyshev basis, or five signed jumps. The worked example loads its original two-wave source, 80 readings and degree-12 sweep explicitly. Stored recipes that name a source by string still resolve to their original parameters so their seeds can be replayed. [Preset and replay tests](../tests/source-editor.test.cjs)
+
 Random polynomial weights have similar magnitudes on the nonconstant Chebyshev terms. Each term is bounded on [−1, 1]. For degrees of three or more, the generator checks the range of the curve in each quarter of the domain and favors draws that vary across all four. Clenshaw evaluation avoids expansion into powers of x. The sampled preview includes extra points near both endpoints. Sine draws take one frequency from each of several separated bands, with independent phases and comparable amplitudes. Both generators rescale all terms together. The step generator spaces locations across the domain, mixes two ranges of jump sizes and changes direction when a proposed jump would leave its permitted range. These distributions give students examples to compare at a fixed complexity. [Shape and replay checks](../tests/source-generators.test.cjs)
 
 ## Historical time series

@@ -26,7 +26,7 @@ function createModel(makeSources = createSources) {
     return x >= from && x <= to;
   }
 
-  function applyMissingData(observations, pattern = 'none', percentage = 20) {
+  function applyMissingData(observations, pattern = 'none', percentage = 10) {
     const positions = observations.map(([x]) => x).sort((a, b) => a - b);
     const regions = regionsForReadings(positions, pattern, percentage);
     const available = regions.length ? observations.filter(([x]) => !regions.some(region => inRegion(x, region))) : observations;

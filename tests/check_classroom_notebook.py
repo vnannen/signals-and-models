@@ -26,7 +26,7 @@ def main():
 
     reference = r"""
 const model = require('./web/model.js').createModel();
-const settings = { source: model.sourcePreset('sine'), count: 80, noise: 'gaussian', scale: 0.2 };
+const settings = { source: model.originalSourcePreset('sine'), count: 80, noise: 'gaussian', scale: 0.2 };
 const seeds = [23, ...Array.from({ length: 50 }, (_, i) => 1000 + i)];
 const records = [];
 for (const seed of seeds) {
@@ -50,7 +50,7 @@ process.stdout.write(JSON.stringify(records));
         readings = lesson["measure"](seed, 80, 0.2)
         np.testing.assert_array_equal(readings["x"], np.array(row["observations"])[:, 0])
         np.testing.assert_allclose(readings["y"], np.array(row["observations"])[:, 1], rtol=0, atol=2e-14)
-        missing_percent = 20 if row["mask"] == "center" else 0
+        missing_percent = 10 if row["mask"] == "center" else 0
         available = lesson["available_readings"](readings, missing_percent)
         train, test = lesson["split_readings"](available, seed, 0.30)
         assert train.index.tolist() == row["training"] and test.index.tolist() == row["test"]

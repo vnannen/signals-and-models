@@ -8,7 +8,7 @@ Use the trial to find out which controls students can connect to Python and whic
 
 ## Compare missing-data patterns on one measurement draw
 
-The workflow is **Source → Measurement → Missing data → Split → Model**. Students can hold the amount of missing data fixed while moving the gaps, then compare random, single-region and multiple-region holdouts on the remaining readings. Each mask hides the same chosen percentage of the original draw, initially 20%. For holdouts, the denominator is the available sample. Students can size a hand-selected region by share of readings or share of x. [Tested classroom milestone](docs/validation/viewer-iterations.md#twenty-percent-missing-across-all-gaps)
+The workflow is **Source → Measurement → Missing data → Split → Model**. Students can hold the amount of missing data fixed while moving the gaps, then compare random, single-region and multiple-region holdouts on the remaining readings. Each mask hides the same chosen percentage of the original draw, initially 10%. For holdouts, the denominator is the available sample. Students can size a hand-selected region by share of readings or share of x. [Student instructions](README.md#open-the-viewer)
 
 The next distribution trial is to open the viewer and its Python worksheet from a student-facing GitHub Pages link using this local milestone.
 

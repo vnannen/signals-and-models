@@ -26,7 +26,7 @@
   <main class="frame workspace curve-workspace">
     <aside aria-label="Experiment settings">
       <details class="panel workflow-step" name="workflow" id="source-panel" open>
-        <summary id="source-heading"><strong>Source:</strong> <span id="source-summary">Sine (2 components)</span></summary>
+        <summary id="source-heading"><strong>Source:</strong> <span id="source-summary">Sine (5 components)</span></summary>
         <form id="source-editor" aria-label="Design a source" novalidate>
           <label>Source family
             <select name="sourceType">
@@ -36,9 +36,9 @@
           </label>
           <fieldset id="draw-fields">
             <legend>Source complexity</legend>
-            <label>Number of frequencies<input type="number" name="waveCount" min="1" max="100" step="1" value="2" required></label>
-            <label hidden>Source degree<input type="number" name="sourceDegree" min="0" max="100" step="1" value="3" required disabled></label>
-            <label hidden>Number of jumps<input type="number" name="jumpCount" min="0" max="100" step="1" value="1" required disabled></label>
+            <label>Number of frequencies<input type="number" name="waveCount" min="1" max="100" step="1" value="5" required></label>
+            <label hidden>Source degree<input type="number" name="sourceDegree" min="0" max="100" step="1" value="5" required disabled></label>
+            <label hidden>Number of jumps<input type="number" name="jumpCount" min="0" max="100" step="1" value="5" required disabled></label>
             <div class="paired draw-controls">
               <label>Source seed (optional)<input type="number" name="drawSeed" min="0" max="999999" step="1" placeholder="Random"></label>
               <button type="button" id="randomize-source">Randomize parameters</button>
@@ -63,7 +63,7 @@
           </fieldset>
           <fieldset id="step-fields" hidden disabled>
             <legend>Step heights and locations</legend>
-            <label>Starting level<input type="number" name="initial" min="-1e100" max="1e100" step="any" value="-0.65" required></label>
+            <label>Starting level<input type="number" name="initial" min="-1e100" max="1e100" step="any" value="-0.6" required></label>
             <p class="field-hint">Each step is one jump. At its location, add the signed change (Δ) to the current level.</p>
             <div class="source-table-wrap">
               <table class="source-terms"><thead><tr><th scope="col">Jump</th><th scope="col">Location (x)</th><th scope="col">Change (Δ)</th></tr></thead><tbody id="jump-terms"></tbody></table>
@@ -101,7 +101,7 @@
             </label>
             <label><span id="scale-label">Std. dev.</span><input name="scale" type="number" min="0" max="10" step="any" value="0.2" required></label>
           </div>
-          <label>Observations<input name="count" type="number" min="4" max="5000" value="80" required></label>
+          <label>Observations<input name="count" type="number" min="4" max="5000" value="100" required></label>
           <button class="primary" type="submit">Generate data</button>
           <p id="seed-display" class="field-hint" aria-live="polite">Each draw uses a new random seed.</p>
           <p id="generation-error" class="status error" role="alert" hidden></p>
@@ -122,7 +122,7 @@
             <option value="ten">10 small gaps</option>
           </select>
         </label>
-        <label>Total percentage of measured readings to hide<input id="missing-percentage" type="number" value="20" min="0" max="100" step="any" required disabled></label>
+        <label>Total percentage of measured readings to hide<input id="missing-percentage" type="number" value="10" min="0" max="100" step="any" required disabled></label>
         <p id="missing-count" class="status" role="status"></p>
         <p class="field-hint">Switch patterns on the same readings. The percentage is rounded to a whole reading. Choose None to restore the sample.</p>
       </details>
@@ -155,14 +155,14 @@
         <p id="split-lesson" class="field-hint">Compare random and regional holdouts on the same measurements.</p>
       </details>
       <details class="panel workflow-step" name="workflow" id="model-panel" hidden>
-        <summary><strong>Model:</strong> <span id="model-summary">Polynomial (12)</span></summary>
+        <summary><strong>Model:</strong> <span id="model-summary">Polynomial (10)</span></summary>
         <form id="fitting" aria-label="Fit a model">
           <label>Model family
             <select name="family"><option value="polynomial">Polynomial</option><option value="spline">Natural cubic spline</option><option value="trigonometric">Trigonometric regression</option><option value="tree">Regression tree</option></select>
           </label>
           <p id="spline-note" class="status" hidden>Boundary knots at the training extremes. Straight-line extrapolation beyond them.</p>
           <label id="period-field" hidden>Period<input name="period" type="number" min="0.05" max="20" step="any" value="2" required disabled></label>
-          <label><span id="complexity-label">Degree</span><input name="degree" type="number" min="0" max="100" value="12" required></label>
+          <label><span id="complexity-label">Degree</span><input name="degree" type="number" min="0" max="100" value="10" required></label>
           <p id="spline-limit" class="status" hidden></p>
           <div class="actions">
             <button id="fit-single" class="primary" name="mode" value="single" type="submit">Fit degree</button>

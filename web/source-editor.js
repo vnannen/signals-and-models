@@ -201,7 +201,7 @@ function createSourceEditor(model, accept) {
       sourceDegree.value = source.coefficients.length - 1;
       basis.value = source.basis || 'powers';
     } else {
-      if (!source.jumps) source = model.sourcePreset('step');
+      if (!source.jumps) source = model.originalSourcePreset('step');
       jumps.replaceChildren();
       source.jumps.forEach(addJump);
       jumpCount.value = source.jumps.length;

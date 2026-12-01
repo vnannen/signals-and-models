@@ -27,7 +27,7 @@ test('all missing patterns filter the same original readings and None restores e
     assert.deepEqual(observations, retained);
     observations.forEach((point, i) => assert.equal(point, retained[i]));
     if (count) assert.ok(observations.length < full.length);
-    assert.equal(full.length - observations.length, count ? 200 : 0);
+    assert.equal(full.length - observations.length, count ? 100 : 0);
     assert.ok(observations.every(([x, y]) => Math.abs(x) <= 1 && Number.isFinite(y) && !regions.some(r => inside(x, r))));
     assert.deepEqual(sample, model.applyMissingData(full, missing));
     const grid = model.gapReference(settings.source, regions);
@@ -40,7 +40,8 @@ test('all missing patterns filter the same original readings and None restores e
   assert.deepEqual(model.applyMissingData(full, 'none').observations, original);
   assert.deepEqual(full, original);
   const bounds = [[-0.25, 30], [0, 40], [0.25, 50], [0.26, 60]];
-  assert.deepEqual(model.applyMissingData(bounds, 'center').observations, [bounds[0], bounds[2], bounds[3]]);
+  assert.deepEqual(model.applyMissingData(bounds, 'center').observations, bounds);
+  assert.deepEqual(model.applyMissingData(bounds, 'center', 25).observations, [bounds[0], bounds[2], bounds[3]]);
 });
 
 test('all region patterns remove the same rounded number of readings at adjustable percentages', () => {
@@ -61,14 +62,14 @@ test('all region patterns remove the same rounded number of readings at adjustab
 });
 
 test('multi-region holdouts use available readings, preserve masking, and mark every held-out interval', () => {
-  const full = model.measure({ ...settings, count: 300 }).observations;
+  const full = model.measure({ ...settings, count: 100 }).observations;
   const { observations } = model.applyMissingData(full, 'center');
-  assert.equal(observations.length, 240);
+  assert.equal(observations.length, 90);
   for (const method of ['three', 'ten']) {
     const split = model.splitObservations(observations, { split: method, fraction: 30 });
     assert.equal(split.bands.length, method === 'three' ? 3 : 10);
-    assert.equal(split.test.length, 72);
-    assert.equal(split.training.length, 168);
+    assert.equal(split.test.length, 27);
+    assert.equal(split.training.length, 63);
     assert.deepEqual(split.test, observations.filter(([x]) => split.bands.some(band => inside(x, band))));
     assert.ok(split.training.every(([x]) => !split.bands.some(band => inside(x, band))));
     for (const fraction of [1, 99]) {
