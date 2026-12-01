@@ -1,5 +1,11 @@
 # Restoration roadmap
 
+## Classroom trial with one experiment and many draws
+
+The browser and a Jupyter notebook now share one reproducible experiment. Students compare degrees 7 and 12 on the same held-out measurements, reproduce both errors in Python, and repeat the comparison on 50 fresh datasets. A reading copy with executed cells and plots supports classroom discussion in Chrome. [Classroom kit](README.md#classroom-exercise) · [Trial results](docs/validation/viewer-iterations.md#one-sample-and-50-fresh-draws)
+
+Use the trial to find out which controls students can connect to Python and which cell they want to edit. The longer-term design is for a visual control to produce an editable Python cell and for the plot to use that cell's output. A possible first implementation is the missing-data or interpolation step. Check that the exported cell runs independently in Jupyter and that a change to the gap preserves the measurement draw. A decision about running a Python kernel inside the viewer can follow that trial.
+
 ## Compare missing-data patterns on one measurement draw
 
 The workflow is **Source → Measurements → Missing data → Split → Model**. Students can apply and remove several masks on the same noisy observations. Regional splits report the fraction of available readings and the fraction of the x range as the endpoints move. Both quantities can be used to size a test region. [300-reading classroom example](docs/validation/viewer-iterations.md#apply-different-gaps-to-one-measurement-draw)

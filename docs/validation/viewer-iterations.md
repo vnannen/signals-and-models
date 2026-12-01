@@ -2,6 +2,18 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## One sample and 50 fresh draws
+
+**1 December 2026.** Codex built the classroom ZIP from a clean Git export of `6e571759d1bdce05951acbb41033f6fa6dca6bc5`. The rehearsal used the extracted `index.html` in offline Chrome 158.0.8127.37 on an Apple Silicon Mac. A local Jupyter kernel ran every code cell in order to produce the reading copy. The student download contains the same editable notebook with its outputs cleared. [Classroom instructions](../../README.md#classroom-exercise)
+
+1. Choose **Open worked example**. Keep the two-wave source, 80 uniform positions, Gaussian y noise with standard deviation 0.2, seed 23, no missing interval and a random 30% test split. Predict which degree will do better before choosing **Reveal test results**. Chrome showed 56 training and 24 test readings. Training and test MSE were 0.05851 and 0.1015 for degree 7, and 0.04095 and 0.216 for degree 12.
+2. Choose **Worked example in Python**. The worksheet opened in a second tab while the fitted curve and scores stayed in the first. **Download the editable notebook** saved a byte-for-byte match of the project notebook. The four plots, result tables and seed-replay code were accessible offline. The worksheet also opened in a separate window of a temporary Electron build and left the original fit in place.
+3. Keep the source, count, noise distribution, mask, split fraction and the two candidate degrees fixed. For each seed from 1000 through 1049, generate new positions and noise, split the new sample and fit both candidates anew. Degree 7 had lower test MSE on **27 of 50** draws, and degree 12 on **23 of 50**. On seed 1022, the test x range extended beyond both training extremes. Replaying this seed in the viewer gave degree 12 a training MSE of 0.03565 and test MSE of 360.6. A win count and the magnitude of a loss describe different aspects of performance.
+
+![Test mean squared errors for degrees 7 and 12 on each of 50 fresh draws. The highest point belongs to degree 12 on seed 1022.](repeated-polynomial-errors.png)
+
+The cross-language check compared every x, noisy y, split assignment and both MSEs on the 51 seeds. It also checked the center-mask variant for seed 23. NumPy's ordinary least-squares fit matched the viewer's high-precision fit at the two teaching degrees within relative tolerance 10⁻⁸ and absolute tolerance 10⁻¹¹. The 31 JavaScript tests, the exact Python exercise and the Electron smoke test passed. The delivered ZIP had 14 files and SHA-256 `d8a48b018c0f54b376dabab7b70ba569898c324a9c06ae3864f51fd83cc4f846`. Student feedback is still to be collected. [Cross-language check](../../tests/check_classroom_notebook.py) · [Next teaching milestone](../../ROADMAP.md#compare-missing-data-patterns-on-one-measurement-draw)
+
 ## Apply different gaps to one measurement draw
 
 **30 November 2026.** Codex tested the curve-fitting page in Google Chrome over localhost. The final walkthrough, screenshot, 31 automated checks and exact Python exercise used a clean Git export of `081ca4cfe0f604da5cfceb222d87b614404a047a`. Earlier trials in this log used the revisions named in their entries. In particular, their gap recipes drew replacement points until they reached the requested count.

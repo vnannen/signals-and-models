@@ -1,5 +1,11 @@
 # Project journal
 
+## 1 December 2026 — Taking the worked example into Python
+
+For the classroom pilot we kept the browser as the entry point and paired it with one inspectable Jupyter notebook. A common seed reproduces the viewer's actual measurements and split. Students can revisit an unusually poor prediction in either tool. The accompanying HTML contains the executed notebook and figures for a discussion on computers without a Python environment. [Classroom exercise](../README.md#classroom-exercise)
+
+The proposed direction is to let students take over individual generated Python cells. Feedback on which step students want to edit will guide the first such control. The current notebook covers the two-wave polynomial exercise. Its NumPy fits are checked against the viewer's high-precision solver at the teaching degrees. [Trial evidence](validation/viewer-iterations.md#one-sample-and-50-fresh-draws) · [Roadmap](../ROADMAP.md#classroom-trial-with-one-experiment-and-many-draws)
+
 ## 26 November 2026 — Choosing the first checkpoint
 
 The slides give us a user task and published errors. A visually similar curve could still conceal a numerical error. We chose to write down the inputs and expected outputs for a hand-checkable case before selecting a browser arithmetic library. It will check fitting, sample separation and error reporting. The historical degree-100 case must separately test numerical fidelity.
