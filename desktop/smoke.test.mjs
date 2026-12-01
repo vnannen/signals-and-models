@@ -125,7 +125,12 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
   assert.equal(await counts.innerText(), "100 measured · 10 missing (10%) · 90 available");
   await pattern.selectOption("ten");
   assert.equal(await counts.innerText(), "100 measured · 10 missing (10%) · 90 available");
-  await page.locator("#split-panel > summary").click();
+  await page.getByRole("button", { name: "Continue to split" }).press("Enter");
+  assert.equal(await pattern.isVisible(), false);
+  assert.equal(await page.getByLabel("Split method").isVisible(), true);
+  assert.equal(await page.locator("#split-panel > summary").evaluate(summary => summary === document.activeElement), true);
+  assert.match(await page.locator("#region-share").innerText(), /27 of 90 available readings/);
+  assert.equal(await page.locator("#model-panel").isVisible(), false);
   await page.getByRole("button", { name: "Apply split" }).click();
   const family = page.getByLabel("Model family");
   const families = [

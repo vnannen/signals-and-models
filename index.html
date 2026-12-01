@@ -125,6 +125,7 @@
         <label>Total percentage of measured readings to hide<input id="missing-percentage" type="number" value="10" min="0" max="100" step="any" required></label>
         <p id="missing-count" class="status" role="status"></p>
         <p class="field-hint">Switch patterns on the same readings. The percentage is rounded to a whole reading. Choose None to restore the sample.</p>
+        <button id="continue-to-split" class="primary" type="button" aria-controls="split-panel">Continue to split</button>
       </details>
       <details class="panel workflow-step" name="workflow" id="split-panel" hidden>
         <summary><strong>Split:</strong> <span id="split-summary">Random (30%)</span></summary>

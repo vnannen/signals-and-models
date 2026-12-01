@@ -686,6 +686,10 @@ missingPercentage.addEventListener('input', () => {
 missingPercentage.addEventListener('change', () => {
   if (!missingPercentage.validity.valid) missingPercentage.value = missingData.percentage;
 });
+byId('continue-to-split').addEventListener('click', () => {
+  splitPanel.open = true;
+  splitPanel.querySelector('summary').focus();
+});
 regionSizing.addEventListener('submit', event => {
   event.preventDefault();
   if (!missingData?.observations.length || pendingSettings) return;

@@ -126,7 +126,7 @@ input:disabled, select:disabled { background-color: #edf0f4; color: #647083; bor
 .pending { padding-left: 9px; border-left: 3px solid #be7d42; }
 .reveals { display: flex; flex-wrap: wrap; gap: 7px; }
 .seed-replay { margin-top: 10px; }
-#apply-split { width: 100%; }
+.workflow-step > button.primary { width: 100%; }
 #data-plot.region-select { cursor: crosshair; touch-action: none; }
 .legend .measured-key::before { width: 8px; height: 8px; border: 0; border-radius: 50%; background: #485b71; }
 .legend .gap-key::before { height: 10px; border: 1px solid #86aaa5; background: repeating-linear-gradient(130deg, #e5f1ef 0 3px, #a2c6c1 3px 4px); }
