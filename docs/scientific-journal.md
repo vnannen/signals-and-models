@@ -2,6 +2,21 @@
 
 Record what an experiment shows about the data or the model. Give the inputs, observation, interpretation and limits. Follow-up investigations belong in the [technical roadmap](technical-roadmap.md). Decisions about the application belong in the [project journal](project-journal.md).
 
+## Would a three-dimensional sensor array separate the heartbeat and diaphragm better?
+
+PCA receives one column per sensor. A source contributes a pattern of weights across those columns. If two patterns overlap, the direction of greatest variance can contain both sources. A mirror pair above and below a plane illustrates when depth matters. Every sensor in the plane is equidistant from the pair and gives them identical distance weights. An off-plane sensor can distinguish them. [Hyvärinen on the variance criterion and source recovery](https://www.cs.helsinki.fi/u/ahyvarin/papers/Hyva15Fest.pdf)
+
+In a controlled simulation, S1 was the default heartbeat and S2 the default diaphragm. Both used source seed 23. Four sensors used inverse-distance weights, 256 readings over ten seconds and Gaussian noise with σ = 0.5 on measurement seed 23. For the three-dimensional comparison, the sources stayed in place and the four sensors moved to the vertices of a regular tetrahedron at the original radius. Each channel received exactly the same noise samples as in the ring trial. These are absolute Pearson correlations for the first two components.
+
+| Sensor layout | PC1 with heartbeat | PC1 with diaphragm | PC2 with heartbeat | PC2 with diaphragm |
+| --- | ---: | ---: | ---: | ---: |
+| Ring | 0.471 | 0.742 | 0.460 | 0.291 |
+| Tetrahedron | 0.482 | 0.699 | 0.318 | 0.195 |
+
+The tetrahedral positions in channel order were (1,1,1), (1,−1,−1), (−1,1,−1) and (−1,−1,1), scaled by 1.25/√3. For this orientation the two strongest source matches both weakened. An independent NumPy singular value decomposition reproduced the viewer’s opening ring results. A separate noiseless planar trial with eight sensors, four sources (sine, step, heartbeat and diaphragm), 2,001 observations and inverse-square weights had four nonzero components, explaining 61.4%, 19.1%, 13.1% and 6.4% of the variance. [Sensor and PCA implementation](../web/separation-model.js)
+
+For a classroom trial with recognizable sources, keep four sensors on the ring. Set heartbeat amplitude to 4, use the default diaphragm, and take 2,001 readings with inverse-square weights, Gaussian σ = 0.1 and seed 23. PC1 correlated +0.966 with the heartbeat and +0.229 with the diaphragm. PC2 correlated −0.247 with the heartbeat and +0.965 with the diaphragm. At 200 samples/s the rapid oscillations under the muscle envelope are also easier to inspect. Students can change the distance rule on the same draw and predict how the matrix will change. [Try the classroom settings](../README.md#try-heartbeat-and-muscle-activity)
+
 ## Why can a close curve fit still have a large test error?
 
 On measurement seed 23, a degree-7 polynomial predicted −0.126 at x = −0.9545 after the four most extreme training responses were excluded. The simulated instrument recorded 109.705 at that held-out position. Its squared error accounts for 98.87% of the total squared error on the 30 test readings. The same fitted curve had MSE 0.1506 at 600 positions on the clean signal.
