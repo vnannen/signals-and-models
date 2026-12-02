@@ -226,7 +226,7 @@ function updatePendingSettings() {
   byId('fraction-field').hidden = splitting.elements.fraction.disabled = region;
   byId('region-fields').hidden = byId('region-fields').disabled = !region;
   regionSizing.hidden = !region;
-  regionSizing.querySelector('button').disabled = !count;
+  regionSizing.querySelector('button[type="submit"]').disabled = !count;
   const { from, to } = splitting.elements;
   to.setCustomValidity(region && from.valueAsNumber >= to.valueAsNumber ? 'To x must be greater than From x.' : '');
   const random = splitting.elements.split.value === 'random';

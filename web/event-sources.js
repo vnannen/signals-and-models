@@ -1,5 +1,7 @@
 'use strict';
 
+const maxPreviewEvents = 30;
+
 const eventWaveforms = {
   heartbeat: {
     type: 'pulse', name: 'Heartbeat',
@@ -69,7 +71,7 @@ function createEventSources(randomSequence) {
     const events = [];
     let start = vary(quiet) / 2;
     let deferredQuiet = 0;
-    while (start < seconds || events.length < 3) {
+    while (start < seconds || events.length < maxPreviewEvents) {
       const duration = vary(active);
       const end = start + duration;
       let gap = vary(quiet);
@@ -125,8 +127,15 @@ function createEventSources(randomSequence) {
 
   function preview(source, window = 'recording') {
     const events = realization(source);
-    const last = window === 'one' ? events[0] : events[2];
-    const end = window === 'recording' ? seconds : last.end + last.gap / 2;
+    let end = seconds;
+    if (window !== 'recording') {
+      const count = window === 'one' ? 1 : window === 'three' ? 3 : window;
+      if (!Number.isInteger(count) || count < 1 || count > maxPreviewEvents) {
+        throw new Error('Enter a whole number from 1 to ' + maxPreviewEvents + '.');
+      }
+      const last = events[count - 1];
+      end = last.end + last.gap / 2;
+    }
     const points = [[0, 0]];
     const intervals = [];
     for (const event of events) {

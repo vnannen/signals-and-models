@@ -51,6 +51,13 @@
 .separation-table { font-size: .875rem; }
 .separation-table th, .separation-table td { min-width: 3.5rem; }
 .separation-table th[scope=row] { text-align: left; }
+#correlation-section { --negative-r: #e4a06a; --positive-r: #71add6; }
+#correlations td { color: #17283b; background-color: #e5e9ec; }
+.correlation-scale { display: flex; justify-content: space-between; width: min(100%, 20rem); margin-top: 9px; padding-top: 7px; color: #405168; font-size: .78rem;
+  background: linear-gradient(to right, var(--negative-r), white 50%, var(--positive-r)) top / 100% 5px no-repeat; }
+.correlation-scale > span { flex: 1; }
+.correlation-scale > span:nth-child(2) { text-align: center; }
+.correlation-scale > span:last-child { text-align: right; }
 #loading-section { margin-top: 10px; }
 @media (max-width: 780px) {
   .separation-workspace { grid-template-columns: minmax(0, 1fr); gap: 12px; }

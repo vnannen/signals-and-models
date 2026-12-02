@@ -2,6 +2,14 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Inspect a sensor before revealing its clean mixture
+
+In the opening four-sensor recording, E1 shows 256 measured points. **Show clean mixture** overlays the noiseless signal for E1. E2 opens with points, and returning to E1 restores its overlay. A new recording hides the overlay for every sensor. Changing the Gaussian standard deviation with the mouse or keyboard arrows gave 1.1 and 1.3 from 1.2, and 1.2 and 1.3 from 1.21.
+
+After **Compute principal components** and **Reveal sources**, the first row showed +0.590 and +0.698 in two shades of blue. Flipping PC1 changed both signs and both cells turned orange. Swapping the sources moved the numbers and colors together. A component with zero variance showed a gray dash.
+
+In the Pulse and Burst editors, **Event counter** comes first and the fixed seed last. A 30-event preview includes all 30 events and their quiet intervals. The full-recording checkbox switches to ten seconds and back to the chosen count. Editing the count after computing PCA preserved the scores. [Offline browser checks](../../desktop/smoke.test.mjs) · [Event timing and measurement checks](../../tests/event-sources.test.cjs)
+
 ## Start with one comparison and repeat a draw
 
 Open each exercise offline. **Measurements in this split** shows 70 training and 30 test readings on Curve fitting, or 63 and 27 with the default center gap on Missing data. The test responses and clean source start hidden. One **Compare models 0–20** produces 21 polynomial fits. Edit the maximum degree to 8. **Apply changes** now runs degrees 0–8. **Discard changes** instead restores the previous settings and scores.

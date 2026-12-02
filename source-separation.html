@@ -10,6 +10,7 @@
   <script defer src="web/sources.js"></script>
   <script defer src="web/model.js"></script>
   <script defer src="web/panel-edits.js"></script>
+  <script defer src="web/number-controls.js"></script>
   <script defer src="web/plot.js"></script>
   <script defer src="web/source-editor.js"></script>
   <script defer src="web/separation-model.js"></script>
@@ -55,7 +56,7 @@
           <label>Observations per sensor<input name="count" type="number" min="4" max="5000" step="1" value="256" required></label>
           <div class="paired">
             <label>Sensor noise<select name="noise"><option value="none">None</option><option value="gaussian" selected>Gaussian</option><option value="uniform">Uniform</option><option value="exponential">Symmetric exponential</option><option value="cauchy">Cauchy</option></select></label>
-            <label><span id="noise-unit">Std. dev.</span><input name="scale" type="number" min="0" max="10" step="any" value="0.5" required></label>
+            <label><span id="noise-unit">Std. dev.</span><input data-step-label="Noise scale" name="scale" type="number" min="0" max="10" step="any" value="0.5" required></label>
           </div>
           <label>Fixed seed (optional)<input name="seed" type="number" min="0" max="999999" step="1" placeholder="Blank for a fresh draw"></label>
           <p id="measurement-status" class="field-hint" role="status"></p>
@@ -67,9 +68,12 @@
     <div class="results">
       <div id="signal-preview" tabindex="-1" role="region" aria-label="Selected signal">
         <section class="panel plot-panel sensor-view" id="sensor-preview-panel" aria-labelledby="sensor-title">
-          <div class="panel-title"><h2 id="sensor-title">Sensor 1</h2><span id="sensor-count-note" class="source-name"></span></div>
-          <div class="legend"><span class="clean-key">Clean mixture</span><span class="readings-key">Measured points</span></div>
-          <canvas id="sensor-plot" role="img" aria-label="Selected sensor mixture and measured observations"></canvas>
+          <div class="panel-title">
+            <div class="plot-heading"><h2 id="sensor-title">Sensor 1</h2><span id="sensor-count-note" class="source-name"></span></div>
+            <label class="scale-choice"><input type="checkbox" id="show-clean-mixture" aria-controls="sensor-plot"> Show clean mixture</label>
+          </div>
+          <div class="legend"><span class="readings-key">Measured points</span><span id="clean-mixture-key" class="clean-key" hidden>Clean mixture</span></div>
+          <canvas id="sensor-plot" role="img" aria-label="Measured sensor observations"></canvas>
           <h3>Source weights</h3>
           <div id="mixture-weights" class="weight-list"></div>
         </section>
@@ -104,7 +108,10 @@
         <div id="correlation-section" hidden>
           <h3>Component–source correlations</h3>
           <div class="table-wrap"><table class="model-table separation-table" id="correlations" aria-label="Signed Pearson correlation of each component with each source"></table></div>
-          <p class="field-hint">Values near +1 or −1 indicate similar or inverted shapes. A dash means the correlation is undefined.</p>
+          <div class="correlation-scale" aria-label="Correlation color scale">
+            <span>−1 · inverted</span><span>0</span><span>+1 · aligned</span>
+          </div>
+          <p class="field-hint">Darker colors indicate a stronger correlation. A gray dash means one of the signals is constant.</p>
         </div>
         <details id="loading-section" hidden><summary>Component weights by sensor</summary>
           <div class="table-wrap"><table class="model-table separation-table" id="loadings" aria-label="Weights of centered sensor signals in each component"></table></div>

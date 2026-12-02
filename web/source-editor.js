@@ -46,6 +46,10 @@ function createSourceEditor(model, accept, previewChanged) {
   const mount = get('source-form-mount');
   const template = document.createElement('template');
   template.innerHTML = `<form id="source-editor" aria-label="Design a source" novalidate>
+  <div id="event-preview-controls" hidden>
+    <label>Event counter<input name="eventCount" type="number" min="1" max="${maxPreviewEvents}" step="1" value="1" required aria-describedby="event-window-note"></label>
+    <label><input name="fullRecording" type="checkbox"> Preview full 10-second recording</label>
+  </div>
   <label>Source family
     <select name="sourceType">
       <optgroup label="Curves"><option value="sine">Sine waves</option><option value="polynomial">Polynomial</option><option value="step">Step function</option></optgroup>
@@ -53,7 +57,6 @@ function createSourceEditor(model, accept, previewChanged) {
       <optgroup label="Time series"><option value="pendulum">Driven pendulum</option><option value="thom">Thom map</option><option value="lorenz">Lorenz attractor</option><option value="autoregression">Autoregressive time series</option></optgroup>
     </select>
   </label>
-  <label>Fixed source seed (optional)<input type="number" name="drawSeed" min="0" max="999999" step="1" placeholder="Blank for a fresh draw"></label>
   <fieldset id="draw-fields">
     <legend>Source complexity</legend>
     <label>Number of frequencies<input type="number" name="waveCount" min="1" max="100" step="1" value="5" required></label>
@@ -95,17 +98,10 @@ function createSourceEditor(model, accept, previewChanged) {
       <label>Current event seed<input readonly name="eventSeed" type="number" min="0" max="999999" step="1" required></label>
       <button type="button" id="new-event-realization">New realization</button>
     </div>
-    <label>Preview window<select name="eventWindow">
-      <option value="one">One event</option><option value="three">Three events</option><option value="recording">Measurement window · 10 s</option>
-    </select></label>
   </fieldset>
   <fieldset id="series-fields" hidden disabled>
     <legend>Time series parameters</legend>
     <div id="series-parameters" class="parameter-grid"></div>
-    <div class="paired draw-controls">
-      <label>Current source seed<input readonly name="seriesSeed" type="number" min="0" max="999999" step="1" required></label>
-      <button type="button" id="new-realization">New realization</button>
-    </div>
     <p class="field-hint">A noise width of 0.5 draws each push uniformly from −0.25 to +0.25. The source seed fixes these pushes. Choose measurement noise in the next step.</p>
     <details><summary>Output scale and offset</summary>
       <div class="paired">
@@ -113,7 +109,12 @@ function createSourceEditor(model, accept, previewChanged) {
         <label>Offset<input name="seriesOffset" type="number" step="any" min="-1e100" max="1e100" required></label>
       </div>
     </details>
+    <div class="paired draw-controls">
+      <label>Current source seed<input readonly name="seriesSeed" type="number" min="0" max="999999" step="1" required></label>
+      <button type="button" id="new-realization">New realization</button>
+    </div>
   </fieldset>
+  <label>Fixed source seed (optional)<input type="number" name="drawSeed" min="0" max="999999" step="1" placeholder="Blank for a fresh draw"></label>
   <p id="source-error" class="status error" role="status" hidden></p>
   <p id="replace-source-note" class="field-hint" hidden>Using this edited source will clear the current measurements and fits.</p>
 </form>`;
@@ -126,7 +127,7 @@ function createSourceEditor(model, accept, previewChanged) {
   const jumps = get('jump-terms');
   const seriesFields = get('series-parameters');
   const eventFields = get('event-parameters');
-  const { eventShape, eventSeed, eventWindow } = form.elements;
+  const { eventShape, eventSeed, eventCount, fullRecording } = form.elements;
   const eventDrafts = new Map(), chosenShapes = new Map();
   let activeEvent, activeShape, eventPlot;
   const canvas = get('source-plot');
@@ -149,44 +150,6 @@ function createSourceEditor(model, accept, previewChanged) {
     if (max !== undefined) input.max = max;
     input.value = value;
     return input;
-  }
-
-  // Native number arrows cannot step a field with step="any". Keep arbitrary
-  // typed decimals and give the visible arrows and arrow keys the same increment.
-  function nudge(input, direction) {
-    const value = Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : 0;
-    const change = Math.max(Number(input.dataset.increment), Math.abs(value) * Number.EPSILON);
-    const next = Number((value + direction * change).toPrecision(15));
-    input.value = Math.max(input.min === '' ? -Infinity : Number(input.min),
-      Math.min(input.max === '' ? Infinity : Number(input.max), next));
-    input.dispatchEvent(new Event('input', { bubbles: true }));
-  }
-
-  function addSteppers(input) {
-    input.dataset.increment ||= '0.1';
-    const label = input.parentElement.closest('label');
-    let container = input.parentElement;
-    if (label) {
-      container = document.createElement('div');
-      label.replaceWith(container);
-      container.append(label);
-    }
-    container.classList.add('stepped-field');
-    input.classList.add('stepped-number');
-    const name = input.getAttribute('aria-label') || label.textContent.trim();
-    const controls = document.createElement('span');
-    controls.className = 'number-buttons';
-    for (const [direction, verb] of [[1, 'Increase'], [-1, 'Decrease']]) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.tabIndex = -1;
-      button.className = direction > 0 ? 'number-up' : 'number-down';
-      button.setAttribute('aria-label', verb + ' ' + name);
-      button.title = verb + ' by ' + input.dataset.increment;
-      button.addEventListener('click', () => nudge(input, direction));
-      controls.append(button);
-    }
-    container.append(controls);
   }
 
   function tableRow(table) {
@@ -384,7 +347,7 @@ function createSourceEditor(model, accept, previewChanged) {
   }
 
   function draw() {
-    if (preview && canvas.clientWidth) {
+    if (preview && curve.length && canvas.clientWidth) {
       const color = getComputedStyle(canvas).getPropertyValue('--source-color').trim() || '#164e9b';
       const graph = eventPlot ? sourcePlot(canvas, curve, [], [0, eventPlot.end], 'Time (s)', 'Signal') : sourcePlot(canvas, curve);
       path(graph, curve, color);
@@ -411,9 +374,14 @@ function createSourceEditor(model, accept, previewChanged) {
     switchSeries(seriesType);
     switchEvent(eventType);
     if (count?.validity.valid) updateRows(type, count.valueAsNumber);
-    form.querySelectorAll('input[step="any"]:not(.stepped-number)').forEach(addSteppers);
+    enableDecimalSteppers(form);
     get('randomize-source').disabled = !count?.validity.valid;
-    const invalid = form.querySelector('input:enabled:invalid:not([name="drawSeed"])');
+    get('event-preview-controls').hidden = !eventType;
+    fullRecording.disabled = !eventType;
+    eventCount.disabled = !eventType || fullRecording.checked;
+    const validWindow = fullRecording.checked || eventCount.validity.valid;
+    const previewWindow = fullRecording.checked ? 'recording' : eventCount.valueAsNumber;
+    const invalid = form.querySelector('input:enabled:invalid:not([name="drawSeed"], [name="eventCount"])');
     let message = '';
     preview = null;
     eventPlot = null;
@@ -423,8 +391,8 @@ function createSourceEditor(model, accept, previewChanged) {
     } else {
       try {
         const source = readSource(type);
-        eventPlot = eventType ? model.eventPreview(source, eventWindow.value) : null;
-        curve = eventPlot ? eventPlot.points : model.sourcePoints(source);
+        if (eventType && validWindow) eventPlot = model.eventPreview(source, previewWindow);
+        curve = eventType ? (eventPlot?.points ?? []) : model.sourcePoints(source);
         preview = lastValid = source;
       } catch (problem) {
         message = problem.message;
@@ -432,7 +400,7 @@ function createSourceEditor(model, accept, previewChanged) {
     }
     error.textContent = message;
     error.hidden = !message;
-    canvas.hidden = !preview;
+    canvas.hidden = !preview || !curve.length;
     values.hidden = !preview || Boolean(eventType);
     canvas.setAttribute('aria-label', eventType ? 'Clean event signal over time in seconds' : 'Clean source on the interval from minus one to one');
     const cycle = preview && eventType ? 60 / preview.rate : 0;
@@ -440,11 +408,13 @@ function createSourceEditor(model, accept, previewChanged) {
     get('event-timing').textContent = cycle ? 'On average, ' + format(activeTime) + ' s active and '
       + format(cycle - activeTime) + ' s quiet per event. Active and quiet durations vary independently.' : '';
     const note = get('event-window-note');
-    note.hidden = !eventPlot;
-    if (eventPlot) {
-      const windowLabel = eventWindow.value === 'one' ? 'One complete event' : 'Three complete events';
-      note.textContent = eventWindow.value === 'recording' ? 'Full ten-second measurement window.'
-        : windowLabel + ' from 0 to ' + format(eventPlot.end) + ' s. Measurements span the first ten seconds.';
+    note.hidden = !eventType || (!eventPlot && validWindow);
+    if (eventType && !validWindow) {
+      note.textContent = 'Enter a whole number from 1 to ' + maxPreviewEvents + ' in the event counter.';
+    } else if (eventPlot) {
+      const countLabel = eventCount.valueAsNumber === 1 ? '1 complete event' : eventCount.value + ' complete events';
+      note.textContent = fullRecording.checked ? 'Full ten-second measurement window.'
+        : countLabel + ' from 0 to ' + format(eventPlot.end) + ' s. Measurements span the first ten seconds.';
     }
     const normalizedNote = get('source-interval-note');
     if (normalizedNote) normalizedNote.hidden = Boolean(eventType);
@@ -455,7 +425,7 @@ function createSourceEditor(model, accept, previewChanged) {
     const record = JSON.stringify(preview);
     get('draw-status').textContent = drawnSeeds.has(record) ? 'Parameters drawn with source seed ' + drawnSeeds.get(record) + '.' : '';
     get('replace-source-note').hidden = !preview || !measuredSource || record === measuredSource;
-    previewChanged?.(preview, Boolean(measuredSource && record !== measuredSource), eventWindow.value);
+    previewChanged?.(preview, Boolean(measuredSource && record !== measuredSource), previewWindow);
     if (preview) {
       if (!eventType) values.querySelectorAll('dd').forEach((output, i) => {
         output.textContent = format(model.sourceValue(i - 1, preview));
@@ -468,14 +438,14 @@ function createSourceEditor(model, accept, previewChanged) {
     const type = sourceType.value;
     const source = preview ?? (lastValid?.type === type && (!activeShape || lastValid.shape === activeShape)
       ? lastValid : model.sourcePreset(type, activeShape));
-    const saved = { source, window: eventWindow.value, parameterSeed: drawSeed.value };
+    const saved = { source, eventCount: eventCount.value, fullRecording: fullRecording.checked, parameterSeed: drawSeed.value };
     // A briefly empty or invalid field still belongs to the student's unfinished edit.
     if (!preview) saved.fields = Object.fromEntries(Array.from(form.querySelectorAll('input:enabled, select:enabled'),
       field => [field.name || field.getAttribute('aria-label'), field.value]));
     return saved;
   }
 
-  function open(source, hasMeasurements, { accepted = source, window = 'one', parameterSeed = '', fields } = {}) {
+  function open(source, hasMeasurements, { accepted = source, eventCount: countValue = '1', fullRecording: showRecording = false, parameterSeed = '', fields } = {}) {
     lastValid = source;
     measuredSource = hasMeasurements ? JSON.stringify(accepted) : undefined;
     activeSeries = undefined;
@@ -483,7 +453,8 @@ function createSourceEditor(model, accept, previewChanged) {
     activeEvent = activeShape = undefined;
     eventDrafts.clear();
     chosenShapes.clear();
-    eventWindow.value = window;
+    eventCount.value = countValue;
+    fullRecording.checked = showRecording;
     if (eventWaveforms[source.shape]) {
       chosenShapes.set(source.type, source.shape);
       eventDrafts.set(source.shape, source);
@@ -533,11 +504,6 @@ function createSourceEditor(model, accept, previewChanged) {
       if (!count) (activeSeries ? seriesSeed : eventSeed).value = drawSeed.value;
     }
     refresh();
-  });
-  form.addEventListener('keydown', event => {
-    if (!event.target.classList.contains('stepped-number') || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
-    event.preventDefault();
-    nudge(event.target, event.key === 'ArrowUp' ? 1 : -1);
   });
   form.addEventListener('submit', event => {
     event.preventDefault();

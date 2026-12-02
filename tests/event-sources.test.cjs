@@ -30,6 +30,27 @@ test('one and three events are views of the same seeded recording, including the
   }
 });
 
+test('counting up to thirty complete events preserves their timing and the ten-second measurements', () => {
+  for (const [type, shape] of [['pulse', 'heartbeat'], ['pulse', 'blink'], ['burst', 'muscle'], ['burst', 'vibration']]) {
+    const source = { ...model.sourcePreset(type, shape), rate: 12 };
+    const settings = { sensorCount: 2, count: 100, weighting: 'linear', noise: 'gaussian', scale: 0.5, seed: 23 };
+    const measured = measure(model, [source], settings);
+    const longest = model.eventPreview(source, 30);
+    assert.ok(longest.end > model.recordingSeconds);
+    for (let count = 1; count <= 30; count++) {
+      const view = model.eventPreview(source, count);
+      assert.equal(view.intervals.length, count);
+      assert.deepEqual(view.intervals, longest.intervals.slice(0, count));
+      assert.ok(view.end > view.intervals.at(-1).end);
+      if (count < 30) assert.ok(view.end < longest.intervals[count].start);
+      assert.deepEqual(view.points.at(-1), [view.end, 0]);
+    }
+    assert.equal(model.eventPreview(source, 'recording').end, model.recordingSeconds);
+    assert.deepEqual(measure(model, [source], settings), measured);
+    for (const invalid of [0, 31, 1.5, NaN]) assert.throws(() => model.eventPreview(source, invalid), /whole number/);
+  }
+});
+
 test('the heartbeat has signed QRS deflections and a blink has an asymmetric peak and optional pairs', () => {
   const pulse = { ...model.sourcePreset('pulse'), variation: 0 };
   const { start, end } = model.eventPreview(pulse, 'one').intervals[0];

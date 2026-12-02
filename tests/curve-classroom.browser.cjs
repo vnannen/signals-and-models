@@ -69,6 +69,11 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
   assert.deepEqual(await selectedScores(), compared);
   const initial = await lastSample();
   await summary('source').click();
+  await field('sourceType').selectOption('pulse');
+  await field('eventCount').fill('30');
+  assert.match(await get('event-window-note').innerText(), /30 complete events/);
+  assert.equal(await get('source-plot').isVisible(), true);
+  await action('source','Discard changes').click();
   await field('waveCount').fill('');
   assert.equal(await action('source','Apply changes').isDisabled(), true);
   assert.equal(await action('source','Generate new source').count(), 0);
@@ -118,6 +123,12 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
   assert.deepEqual(await get('error-zoom').locator('option').allTextContents(),
     ['Full range', 'Trim outer 10%', 'Trim outer 20%', 'Trim outer 50%']);
   await summary('split').click();
+  await field('fraction').fill('1.21');
+  await field('fraction').press('ArrowDown');
+  assert.equal(await field('fraction').inputValue(), '1.2');
+  await field('fraction').fill('1.21');
+  await field('fraction').press('ArrowUp');
+  assert.equal(await field('fraction').inputValue(), '1.3');
   await field('fraction').fill('40');
   await summary('measurement').click();
   await field('count').fill('120');

@@ -117,7 +117,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.locator('#scores button[data-level="12"]').waitFor({ state: "attached" });
   await page.locator("#missing-panel > summary").click();
   assert.equal(await page.getByLabel("Missing pattern").inputValue(), "none");
-  assert.equal(await page.getByLabel("Total percentage of measured readings to hide").inputValue(), "10");
+  assert.equal(await page.getByLabel("Total percentage of measured readings to hide", { exact: true }).inputValue(), "10");
   for (const [label, detail] of [
     ["Three medium gaps", ""],
     ["10 small gaps", " · 8 separate gaps at this sample size and percentage."]
@@ -235,7 +235,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.locator("#model-panel > summary").click();
   await family.selectOption("interpolation");
   await page.getByLabel("Smoothing", {exact: true}).selectOption("box");
-  await page.getByLabel("Maximum box width (x units)").fill("0.4");
+  await page.getByLabel("Maximum box width (x units)", { exact: true }).fill("0.4");
   await page.locator("#model-panel").getByRole("button", {name: "Apply changes"}).click();
   await page.locator('#scores tr[data-level="0.4"]').waitFor({state: "attached"});
   assert.equal(await rows.count(), 11);
@@ -257,7 +257,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
 
   async function applyTestPercentage(value) {
     await page.locator("#split-panel > summary").click();
-    await page.getByLabel("Test percentage of available readings").fill(value);
+    await page.getByLabel("Test percentage of available readings", { exact: true }).fill(value);
     await page.locator("#split-panel").getByRole("button", { name: "Apply changes" }).click();
   }
   await applyTestPercentage("90");
@@ -285,12 +285,74 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   assert.match(await measurementHeading.innerText(), /Gaussian \(σ = 0\.5\).*256 readings/);
   await measurementHeading.click();
   assert.equal(await page.getByLabel("Sensor noise").inputValue(), "gaussian");
-  assert.equal(await page.getByLabel("Std. dev.").inputValue(), "0.5");
+  const deviation = page.getByLabel("Std. dev.", { exact: true });
+  assert.equal(await deviation.inputValue(), "0.5");
+  for (const [start, up, down] of [["1.2", "1.3", "1.1"], ["1.21", "1.3", "1.2"]]) {
+    for (const [key, verb, expected] of [["ArrowUp", "Increase", up], ["ArrowDown", "Decrease", down]]) {
+      await deviation.fill(start);
+      await deviation.press(key);
+      assert.equal(await deviation.inputValue(), expected);
+      await deviation.fill(start);
+      await page.getByRole("button", {name: verb + " Noise scale", exact: true}).click();
+      assert.equal(await deviation.inputValue(), expected);
+    }
+  }
+  await deviation.fill("1.21");
+  assert.equal(await deviation.evaluate(input => input.checkValidity()), true);
+  await page.locator("#measurement-panel").getByRole("button", {name: "Discard changes"}).click();
+
+  const showMixture = page.getByRole("checkbox", { name: "Show clean mixture" });
+  const cleanKey = page.locator("#clean-mixture-key");
+  const checkSensorPlot = expected => page.waitForFunction(showClean => {
+    const canvas = document.getElementById("sensor-plot");
+    const { data } = canvas.getContext("2d").getImageData(0, 0, canvas.width, canvas.height);
+    let readings = false, clean = false;
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i] === 20 && data[i + 1] === 108 && data[i + 2] === 123) clean = true;
+      if (data[i] > 150 && data[i + 1] < 115 && data[i + 2] < 85) readings = true;
+    }
+    return readings && clean === showClean;
+  }, expected);
+  assert.equal(await showMixture.isChecked(), false);
+  assert.equal(await cleanKey.isVisible(), false);
+  await checkSensorPlot(false);
+  await showMixture.check();
+  await checkSensorPlot(true);
+  assert.equal(await cleanKey.isVisible(), true);
+  await showMixture.uncheck();
+  await checkSensorPlot(false);
+  await showMixture.check();
+  await page.getByRole("button", { name: "Inspect sensor 2", exact: true }).click();
+  assert.equal(await showMixture.isChecked(), false);
+  await page.getByRole("button", { name: "Inspect sensor 1", exact: true }).click();
+  assert.equal(await showMixture.isChecked(), true);
   await page.getByRole("button", { name: "Compute principal components" }).click();
   assert.match(await page.locator("#pca-status").innerText(), /4 of 4/);
   await page.getByRole("button", { name: "Reveal sources" }).click();
   assert.deepEqual(await page.locator("#correlations tbody tr").first().locator("td").allTextContents(), ["+0.590", "+0.698"]);
   const correlationTable = await page.locator("#correlations").innerText();
+  const correlationCells = page.locator("#correlations tbody tr").first().locator("td");
+  const cellColor = cell => cell.evaluate(td => {
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.fillStyle = getComputedStyle(td).backgroundColor;
+    ctx.fillRect(0, 0, 1, 1);
+    return [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3);
+  });
+  const blue = await cellColor(correlationCells.first());
+  const strongerBlue = await cellColor(correlationCells.nth(1));
+  assert.ok(blue[2] > blue[0] && strongerBlue[0] < blue[0]);
+  const flipPC1 = page.getByRole("button", {name: "Flip PC1 sign"});
+  await flipPC1.click();
+  const orange = await cellColor(correlationCells.first());
+  assert.ok(orange[0] > orange[2]);
+  assert.deepEqual(await correlationCells.allTextContents(), ["-0.590", "-0.698"]);
+  await flipPC1.click();
+  await page.locator("#order-0").selectOption("1");
+  assert.deepEqual(await cellColor(correlationCells.first()), strongerBlue);
+  await page.locator("#order-0").selectOption("0");
+  await showMixture.uncheck();
+  await showMixture.check();
+  assert.equal(await page.locator("#correlations").innerText(), correlationTable);
   await measurementHeading.click();
   await systemHeading.click();
   assert.equal(await page.locator("#sensor-ring").isVisible(), false);
@@ -312,7 +374,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   const sensorCount = page.getByLabel("Sensors", { exact: true });
   await sourceCount.selectOption("4");
   await sensorCount.selectOption("12");
-  assert.equal(await page.getByRole("button", { name: "Inspect sensor 12" }).count(), 0);
+  assert.equal(await page.getByRole("button", { name: "Inspect sensor 12", exact: true }).count(), 0);
   await systemHeading.click();
   assert.equal(await page.locator("#system-panel .edit-actions").isVisible(), false);
   await systemHeading.click();
@@ -322,7 +384,10 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await sourceCount.selectOption("4");
   await sensorCount.selectOption("12");
   await page.locator("#system-panel").getByRole("button", {name: "Apply changes"}).click();
-  await page.getByRole("button", { name: "Inspect sensor 12" }).click();
+  await page.getByRole("button", { name: "Inspect sensor 1", exact: true }).click();
+  assert.equal(await showMixture.isChecked(), false);
+  await checkSensorPlot(false);
+  await page.getByRole("button", { name: "Inspect sensor 12", exact: true }).click();
   assert.equal(await systemHeading.innerText(), "4 sources · 12 sensors");
   assert.equal(await page.locator("#other-signals button:visible").count(), 15);
   await sourceCount.selectOption("1");
@@ -334,7 +399,24 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   assert.equal(await page.locator("#edit-panel").getAttribute("open"), null);
   await editFirstSource.click();
   await page.getByLabel("Source family").selectOption("burst");
-  await page.getByLabel("Preview window").selectOption("three");
+  const counter = page.getByRole("spinbutton", { name: "Event counter", exact: true });
+  const fullRecording = page.getByRole("checkbox", { name: "Preview full 10-second recording" });
+  assert.equal(await counter.inputValue(), "1");
+  const editChoices = await page.locator("#source-editor :is(input, select):visible").evaluateAll(fields => fields.map(f => f.name));
+  assert.deepEqual(editChoices.slice(0, 3), ["eventCount", "fullRecording", "sourceType"]);
+  assert.equal(editChoices.at(-1), "drawSeed");
+  await counter.fill("30");
+  assert.match(await page.locator("#event-window-note").innerText(), /30 complete events/);
+  await fullRecording.check();
+  assert.equal(await counter.isDisabled(), true);
+  assert.match(await page.locator("#event-window-note").innerText(), /Full ten-second/);
+  await fullRecording.uncheck();
+  assert.equal(await counter.inputValue(), "30");
+  await counter.fill("31");
+  assert.match(await page.locator("#event-window-note").innerText(), /1 to 30/);
+  assert.equal(await page.locator("#source-plot").isVisible(), false);
+  await counter.fill("30");
+  assert.equal(await page.locator("#source-plot").isVisible(), true);
   await page.locator("#edit-panel").getByRole("button", { name: "Apply changes" }).click();
   assert.match(await page.locator("#source-list").innerText(), /Diaphragm muscle/);
   assert.equal(await page.locator("#source-preview-panel").isVisible(), true);
@@ -344,6 +426,17 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.locator("#measurement-panel").getByRole("button", { name: "Apply changes" }).click();
   await page.getByRole("button", { name: "Compute principal components" }).click();
   assert.match(await page.locator("#component-plots h4").first().innerText(), /100%/);
+  await page.getByRole("button", {name: "Reveal sources"}).click();
+  const undefinedCell = page.locator("#correlations tbody tr").nth(1).locator("td");
+  assert.equal(await undefinedCell.innerText(), "—");
+  const gray = await cellColor(undefinedCell);
+  assert.ok(Math.max(...gray) - Math.min(...gray) < 12 && Math.max(...gray) < 255);
+  const eventCorrelations = await page.locator("#correlations").innerText();
+  await editFirstSource.click();
+  await counter.fill("7");
+  assert.match(await page.locator("#event-window-note").innerText(), /7 complete events/);
+  assert.equal(await page.locator("#edit-panel.has-edits").count(), 0);
+  assert.equal(await page.locator("#correlations").innerText(), eventCorrelations);
 
   const sensors = page.locator("#measurement-panel");
   await sensors.getByRole("button", {name: "Generate new data", exact: true}).waitFor();

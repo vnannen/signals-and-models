@@ -99,6 +99,7 @@ td button { padding: 3px 12px; }
 #draw-status:empty { display: none; }
 .parameter-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 12px; }
 .stepped-field { position: relative; min-width: 0; }
+.stepped-field:has(> label[hidden]), .stepped-field:has(input:disabled) > .number-buttons { display: none; }
 .stepped-field > label { margin-bottom: 0; }
 .stepped-field input.stepped-number { appearance: textfield; padding-right: 23px; }
 .stepped-number::-webkit-inner-spin-button, .stepped-number::-webkit-outer-spin-button { appearance: none; margin: 0; }

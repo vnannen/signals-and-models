@@ -26,7 +26,7 @@ document.querySelector('.curve-workspace').innerHTML = `
             <label>Y noise
               <select name="noise"><option value="gaussian">Gaussian</option><option value="uniform">Uniform</option><option value="exponential">Symmetric exponential</option><option value="cauchy">Cauchy</option><option value="none">None</option></select>
             </label>
-            <label><span id="scale-label">Std. dev.</span><input name="scale" type="number" min="0" max="10" step="any" value="0.2" required></label>
+            <label><span id="scale-label">Std. dev.</span><input data-step-label="Noise scale" name="scale" type="number" min="0" max="10" step="any" value="0.2" required></label>
           </div>
           <label>Observations<input name="count" type="number" min="4" max="5000" value="100" required></label>
           <label>Fixed seed (optional)<input name="seed" type="number" min="0" max="999999" step="1" placeholder="Blank for a fresh draw"></label>
@@ -93,7 +93,7 @@ document.querySelector('.curve-workspace').innerHTML = `
             <label><span id="smoothing-label">Smoothing</span><select name="smoothing" aria-labelledby="smoothing-label"><option value="none">None</option><option value="box">Box</option><option value="gaussian">Gaussian</option></select></label>
             <div id="window-fields" hidden>
               <label><span id="order-label">Order</span><select name="order" aria-labelledby="order-label"><option value="before">Smooth then interpolate</option><option value="after">Interpolate then smooth</option></select></label>
-              <label><span id="width-label">Maximum box width (x units)</span><input name="width" type="number" value="0.2" min="0" step="any" required disabled></label>
+              <label><span id="width-label">Maximum box width (x units)</span><input data-step-label="Smoothing width" name="width" type="number" value="0.2" min="0" step="any" required disabled></label>
               <p class="field-hint">Compare width zero with ten equally spaced widths through the maximum. The x interval runs from −1 to 1.</p>
             </div>
             <p class="field-hint">Joins consecutive training readings. Predictions stop at the first and last training x.</p>
