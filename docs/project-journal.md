@@ -1,5 +1,9 @@
 # Project journal
 
+## Give students two recognizable components on the first draw
+
+The earlier opening used inverse-distance gains and Gaussian σ = 0.5. Students trying to identify a physical source immediately faced components that resembled both. We kept the opening sine wave, staircase, four sensors and sample times, tested the three distance rules, and chose linear falloff with Gaussian σ = 0.01. The first reveal now gives each leading component a distinct best match. The previous settings remain available for investigating a harder mixture. Feedback on the six illustrated story choices will guide a later decision about classroom presets. [Matched comparisons](scientific-journal.md#which-distance-rule-gives-two-recognizable-opening-components) · [Student trial](validation/viewer-iterations.md#match-the-opening-sine-and-step-before-adding-noise)
+
 ## Starting with a question and a sample
 
 Students found the unframed signals abstract. The first screen now presents measured readings and a training–test split so the class can make a prediction after one click. The six proposed stories give the same workflows a sensor and a concrete question. Students can mark what they recognize and suggest different wording before the pictures become presets. [Story choices](../ROADMAP.md#story-choices-for-the-classroom)
@@ -30,7 +34,7 @@ A student comparing a source with several noisy sensors needs to know they all b
 
 ## 2 December 2026 — Holding the sources fixed while adding sensors
 
-Students can compare two, four and six sensors on one realization. Keeping the source positions and the noise at shared sensor angles fixed lets them attribute differences to the new channels. The opening ring uses independent Gaussian measurements with σ = 0.5. A noise-free run remains the single-source control. Heartbeat and muscle burst are now editable sources in both exercises. The event editor starts with one complete event and can show three with the surrounding quiet. [Student exercise](../README.md#try-heartbeat-and-muscle-activity) · [Verified comparison](validation/viewer-iterations.md#comparing-sensor-counts-on-pulse-and-burst-sources)
+Students can compare two, four and six sensors on one realization. Keeping the source positions and the noise at shared sensor angles fixed lets them attribute differences to the new channels. The ring in this trial used independent Gaussian measurements with σ = 0.5. A noise-free run remains the single-source control. Heartbeat and muscle burst are now editable sources in both exercises. The event editor starts with one complete event and can show three with the surrounding quiet. [Student exercise](../README.md#try-heartbeat-and-muscle-activity) · [Verified comparison](validation/viewer-iterations.md#comparing-sensor-counts-on-pulse-and-burst-sources)
 
 ## 2 December 2026 — Putting sensor mixtures and PCA first
 

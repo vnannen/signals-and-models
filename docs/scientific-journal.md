@@ -2,6 +2,19 @@
 
 Record what an experiment shows about the data or the model. Give the inputs, observation, interpretation and limits. Follow-up investigations belong in the [technical roadmap](technical-roadmap.md). Decisions about the application belong in the [project journal](project-journal.md).
 
+## Which distance rule gives two recognizable opening components?
+
+On the existing five-component sine and five-step sources, keep the four sensors, 256 sampling times and measurement seed 23 fixed. Compare the three offered gain rules at the same Gaussian standard deviation. The table gives signed Pearson correlations for the stronger match in each row of the reveal matrix.
+
+| Distance rule | Gaussian σ | PC1 with step | PC2 with sine |
+| --- | ---: | ---: | ---: |
+| Inverse distance | 0.01 | +0.786 | +0.793 |
+| Inverse square | 0.01 | +0.864 | +0.870 |
+| Linear falloff | 0.01 | +0.901 | +0.905 |
+| Linear falloff, noiseless control | 0 | +0.902 | +0.907 |
+
+The previous inverse-distance opening at σ = 0.5 gave +0.698 and +0.479. In the new linear opening with σ = 0.01, both components still contain some of the other waveform. Across measurement seeds 1 through 50, all 100 intended absolute correlations lay between 0.8992 and 0.9086 and the largest cross-match was 0.4372. An independent NumPy singular value decomposition of each centered measurement matrix agreed with the viewer's absolute correlations to within 6 × 10⁻¹⁴. These trials vary the measurement noise on a fixed pair of sources. The following heartbeat experiment examines a different pair. [Student walkthrough](validation/viewer-iterations.md#match-the-opening-sine-and-step-before-adding-noise) · [Numerical regression check](../tests/source-separation.test.cjs)
+
 ## Would a three-dimensional sensor array separate the heartbeat and diaphragm better?
 
 PCA receives one column per sensor. A source contributes a pattern of weights across those columns. If two patterns overlap, the direction of greatest variance can contain both sources. A mirror pair above and below a plane illustrates when depth matters. Every sensor in the plane is equidistant from the pair and gives them identical distance weights. An off-plane sensor can distinguish them. [Hyvärinen on the variance criterion and source recovery](https://www.cs.helsinki.fi/u/ahyvarin/papers/Hyva15Fest.pdf)
@@ -13,7 +26,7 @@ In a controlled simulation, S1 was the default heartbeat and S2 the default diap
 | Ring | 0.471 | 0.742 | 0.460 | 0.291 |
 | Tetrahedron | 0.482 | 0.699 | 0.318 | 0.195 |
 
-The tetrahedral positions in channel order were (1,1,1), (1,−1,−1), (−1,1,−1) and (−1,−1,1), scaled by 1.25/√3. For this orientation the two strongest source matches both weakened. An independent NumPy singular value decomposition reproduced the viewer’s opening ring results. A separate noiseless planar trial with eight sensors, four sources (sine, step, heartbeat and diaphragm), 2,001 observations and inverse-square weights had four nonzero components, explaining 61.4%, 19.1%, 13.1% and 6.4% of the variance. [Sensor and PCA implementation](../web/separation-model.js)
+The tetrahedral positions in channel order were (1,1,1), (1,−1,−1), (−1,1,−1) and (−1,−1,1), scaled by 1.25/√3. For this orientation the two strongest source matches both weakened. An independent NumPy singular value decomposition reproduced the viewer’s ring results for these settings. A separate noiseless planar trial with eight sensors, four sources (sine, step, heartbeat and diaphragm), 2,001 observations and inverse-square weights had four nonzero components, explaining 61.4%, 19.1%, 13.1% and 6.4% of the variance. [Sensor and PCA implementation](../web/separation-model.js)
 
 For a classroom trial with recognizable sources, keep four sensors on the ring. Set heartbeat amplitude to 4, use the default diaphragm, and take 2,001 readings with inverse-square weights, Gaussian σ = 0.1 and seed 23. PC1 correlated +0.966 with the heartbeat and +0.229 with the diaphragm. PC2 correlated −0.247 with the heartbeat and +0.965 with the diaphragm. At 200 samples/s the rapid oscillations under the muscle envelope are also easier to inspect. Students can change the distance rule on the same draw and predict how the matrix will change. [Try the classroom settings](../README.md#try-heartbeat-and-muscle-activity)
 

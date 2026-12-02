@@ -2,9 +2,26 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Match the opening sine and step before adding noise
+
+On 3 December 2026, Codex followed the student instructions in offline Chrome 158.0.8127.89. The two starting points were the home page in a clean Git export of app source `096e58ab08f67fbac31233fec8ee79c3e45e90f9` and the home page in the extracted classroom ZIP built from that export. This was an automated browser walkthrough. A student pilot of the new opening settings is pending.
+
+1. Open `index.html`. **Curve fitting** shows 70 training and 30 test readings. Choose **Source separation**. The first draw contains a five-component sine source (S1), a five-step source (S2), four sensors, 256 readings per sensor over ten seconds and measurement seed 23. The sensor summary reports **Linear falloff** and **Gaussian (σ = 0.01)**. A selected sensor initially shows the measured points.
+2. Choose **Compute principal components** and predict which source each of the first two scores resembles. Choose **Reveal sources**. PC1 explains 64.43% of sensor variance and most closely follows the step. PC2 explains 35.53% and most closely follows the sine. Put S2 beside PC1 to compare the jump locations. PCA uses the centered sensor columns. Only the reveal uses the simulated source values.
+3. In **Sensor measurements**, enter standard deviation **0.5** and fixed seed **23**, choose **Apply changes**, compute again and reveal. The two recordings use the same source realizations, weights, sample times and noise draws. Increasing the scale of that noise weakens both matches.
+
+| Gaussian σ | PC1 with sine | PC1 with step | PC2 with sine | PC2 with step |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.01 | +0.424 | +0.901 | +0.905 | −0.434 |
+| 0.5 | +0.377 | +0.639 | +0.538 | −0.308 |
+
+![The first two component scores, both original waveforms and the color-coded matrix for the opening recording.](opening-pca-matches.png)
+
+Both copies produced the displayed table offline. The clean export passed 58 model tests, both browser suites, the exact polynomial reference and the Python notebook comparison on 50 fresh datasets. A separate NumPy calculation checked the PCA matches on 50 noise seeds. The classroom ZIP contained 29 files. All 28 copied files matched the export byte for byte, and the remaining file was the executed notebook reading copy. The reviewed ZIP has SHA-256 `c8240bca01bdcfdd3e9517269a86538d3d9ef54b7926bfce7da36719afb4b0de`. [Noise-seed results](../scientific-journal.md#which-distance-rule-gives-two-recognizable-opening-components) · [Browser assertions](../../desktop/smoke.test.mjs)
+
 ## Inspect a sensor before revealing its clean mixture
 
-In the opening four-sensor recording, E1 shows 256 measured points. **Show clean mixture** overlays the noiseless signal for E1. E2 opens with points, and returning to E1 restores its overlay. A new recording hides the overlay for every sensor. Changing the Gaussian standard deviation with the mouse or keyboard arrows gave 1.1 and 1.3 from 1.2, and 1.2 and 1.3 from 1.21.
+In this earlier trial, the four-sensor recording used inverse-distance weights, Gaussian σ = 0.5 and seed 23. E1 showed 256 measured points. **Show clean mixture** overlays the noiseless signal for E1. E2 opens with points, and returning to E1 restores its overlay. A new recording hides the overlay for every sensor. Changing the Gaussian standard deviation with the mouse or keyboard arrows gave 1.1 and 1.3 from 1.2, and 1.2 and 1.3 from 1.21.
 
 After **Compute principal components** and **Reveal sources**, the first row showed +0.590 and +0.698 in two shades of blue. Flipping PC1 changed both signs and both cells turned orange. Swapping the sources moved the numbers and colors together. A component with zero variance showed a gray dash.
 

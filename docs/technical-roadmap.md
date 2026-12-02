@@ -85,6 +85,8 @@ At 15 events/min and 40% mean active time, a four-second cycle contains 1.6 s of
 
 The current ring uses up to three sensors per source and unnormalized inverse-distance, inverse-square or linear gains. The linear gain ranges from one at the nearest possible separation to zero at the farthest. Keep the sources fixed, select a sensor, switch the distance rule and inspect which source gains or loses influence. Future experiments could mute a source while preserving all positions and noise draws, or introduce signed electrode polarity for the EMG example. [Sensor-ring walkthrough](validation/viewer-iterations.md#source-separation-on-a-sensor-ring)
 
+The four-sensor opening now gives a repeatable reference for varying measurement noise. A separate investigation can vary the source parameters and amplitudes while retaining the geometry, then check whether the same two matches persist or change order. [Fixed-source, 50-seed comparison](scientific-journal.md#which-distance-rule-gives-two-recognizable-opening-components)
+
 Constant traces have an undefined correlation, shown as a dash. For nearly tied eigenvalues, investigate how to show that small changes can rotate components within the same subspace. Compare the 256-reading opening sample with 2,001 readings over the same ten seconds to investigate how sampling affects the detail visible in a muscle burst. Before scoring a detector, settle the matching tolerance for onsets and how to report false alarms for a recording with zero quiet time. [Student acceptance checks](requirements.md#source-separation-exercise)
 
 ## Earlier questions about extrapolation

@@ -1,5 +1,11 @@
 # Signals & Models roadmap
 
+## Match the sources in the opening recording
+
+Students can compute PCA on the opening four-sensor recording, identify the staircase in PC1 and the sine in PC2, then repeat the comparison with stronger sensor noise. They can inspect the measured points before revealing the clean mixture. The same viewer opens the curve and missing-data exercises ready for a first comparison, retains the shared-settings exercise and includes the six illustrated story choices for class discussion. [Opening PCA trial and screenshot](docs/validation/viewer-iterations.md#match-the-opening-sine-and-step-before-adding-noise) · [First curve comparison](docs/validation/viewer-iterations.md#start-with-one-comparison-and-repeat-a-draw) · [Story choices](#story-choices-for-the-classroom)
+
+The next student trial is to predict the matches from the traces before revealing the matrix and explain which match weakens when sensor noise increases. The next source-separation development milestone is to mark detected muscle-burst onsets on a selected trace and compare them with the simulator’s event times. [Planned detector exercise](#later-smoothing-and-event-detection)
+
 ## Story choices for the classroom
 
 Ask students to choose one illustrated problem for each proposed label, **Fit a curve**, **Fill the gaps** and **Untangle signals**. The ball appears twice so the class can compare recovering a complete flight and estimating its hidden peak using the same recording. For the chest and head stories, ask students to identify the sensors and the signals they expect to find before running PCA. [Illustrated selection and feedback sheet](classroom/story-selection.docx)
