@@ -2,6 +2,17 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Replay a downloaded curve experiment in Jupyter
+
+On 3 December 2026, offline Chrome downloaded a notebook from each curve exercise in the notebook-export preview based on classroom milestone `0ef9fde`. A fresh Jupyter kernel ran each download in an empty working directory. Both rendered the source, readings, fitted curve and error plots. The Missing data notebook also plotted the available readings and shaded gaps. Both ran the final degree comparison on ten fresh datasets.
+
+| Browser exercise and applied settings | Readings used for fitting | Test readings | Degree | Training MSE | Test MSE | Clean-source MSE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Curve fitting, shared sine example, Cauchy noise, seed 23 | 66 | 30 | 7 | 1.20159426 | 406.70389388 | 0.15058274 |
+| Missing data, Chebyshev polynomial source, Gaussian σ = 0.2, seed 41, three gaps totaling 15%, fixed split seed 0 | 56 | 26 | 7 | 0.03066420 | 0.05077649 | 0.00553320 |
+
+The source score covers the whole interval in the first row and the gaps in the second. Both downloads reproduced all three browser scores. A separate nine-case check compared measured values, assignment of individual readings and MSEs across entire polynomial sweeps, including degrees 0–100 on 154 retained training readings. With three retained readings the sweep ended at degree 2. A region with no test readings produced an empty test score. [Reproducible browser–Python checks](../../tests/check_exported_notebook.py) · [Student instructions](../../README.md#take-your-own-experiment-into-python)
+
 ## Match the opening sine and step before adding noise
 
 On 3 December 2026, Codex followed the student instructions in offline Chrome 158.0.8127.89. The two starting points were the home page in a clean Git export of app source `096e58ab08f67fbac31233fec8ee79c3e45e90f9` and the home page in the extracted classroom ZIP built from that export. This was an automated browser walkthrough. A student pilot of the new opening settings is pending.

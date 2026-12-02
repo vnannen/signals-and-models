@@ -55,19 +55,37 @@
     };
   }
 
-  byId('export-settings').addEventListener('click', () => {
-    if (!acceptedSource) { status('Apply a valid source before exporting.', true); return; }
-    const data = settingsFile();
-    const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], {type: 'application/json'});
+  function download(name, data, mime) {
+    const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], {type: mime});
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = exercise + '-' + (data.measurement?.seed ?? 'source') + '.json';
+    link.download = name;
     document.body.append(link);
     link.click();
     link.remove();
     setTimeout(() => URL.revokeObjectURL(url), 30000);
-    status('Exported ' + link.download + '.');
+    status('Exported ' + name + '.');
+  }
+
+  byId('export-settings').addEventListener('click', () => {
+    if (!acceptedSource) { status('Apply a valid source before exporting.', true); return; }
+    const data = settingsFile();
+    download(exercise + '-' + (data.measurement?.seed ?? 'source') + '.json', data, 'application/json');
+  });
+
+  byId('export-notebook').addEventListener('click', () => {
+    try {
+      if (!measurement || !activeSplit) throw new Error('Generate measurements and apply a training–test split before exporting a notebook.');
+      const data = settingsFile();
+      const notebook = curveNotebook.build(data);
+      if (!medianOutliers(activeSplit.training, data.model.ignoreOutliers ? data.model.outlierPercent : 0).retained.length) {
+        throw new Error('The notebook needs at least one retained training reading. Adjust the mask, split or outlier setting.');
+      }
+      download(exercise + '-' + data.measurement.seed + '.ipynb', notebook, 'application/x-ipynb+json');
+    } catch (error) {
+      status(error.message, true);
+    }
   });
 
   function restore(data) {

@@ -78,6 +78,8 @@ In **Source separation**, students first investigate which known sources can be 
 
 For the Python classroom trial, a student can reproduce the two-wave worked example in a notebook and repeat a paired comparison on independently generated datasets. Keeping the source, noise law, missing pattern, sample size, split rule and candidate degrees fixed makes the scope of the conclusion explicit. Matching seeds in both tools must reproduce the readings and their training and test assignments. [Student exercise](../README.md#classroom-exercise)
 
+A student can also download the applied settings and editable Python for their own supported curve experiment, including one with missing regions. Running the notebook must reproduce the measured values, holdout membership, training exclusions and selected model’s training, test and clean-source MSE. The student can change the number of fresh draws and compare candidate degrees on paired samples. Unapplied panel edits stay in the viewer. [Export instructions and supported families](../README.md#take-your-own-experiment-into-python)
+
 | Stakeholder | What they need | How to check |
 | --- | --- | --- |
 | Student | Compare fits, predict which degree will generalize, and explain the result using evidence. | Ask a student to complete the experiment from a course link and explain their choice. |

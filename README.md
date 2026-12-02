@@ -14,6 +14,14 @@ In the viewer, choose **Load notebook experiment** and predict whether degree 7 
 
 The notebook needs NumPy, pandas and Matplotlib. The browser worksheet contains code, figures and results and opens offline. To prepare a fresh kit from a checkout with Jupyter, nbconvert and the three teaching libraries installed, run `python3 classroom/build_kit.py`. The output is `dist/signals-and-models-classroom.zip`. After editing the notebook, add `--refresh-preview` to update the checked-in worksheet. Run `python3 tests/check_classroom_notebook.py` with Node available to compare Python's measurements, splits and scores with the viewer.
 
+### Take your own experiment into Python
+
+Open **Curve fitting** or **Missing data** and choose **Export Python notebook** at the bottom of the sidebar. It uses the settings you last applied. Click a degree in the error table before exporting to study that fit. You can also export before comparing models. The notebook then selects the highest degree the training sample supports, up to your chosen maximum.
+
+Open the downloaded `.ipynb` in Jupyter with NumPy, pandas and Matplotlib. Run the cells in order. The first settings cell contains your source parameters, measurement seed, split and model choices. Pause before revealing the test scores and predict which degree will do best. The last cell compares two degrees on ten fresh datasets. Edit `comparison_degree` or `repeat_draws` in the settings cell to try another comparison.
+
+This version exports sine, step and polynomial sources fitted with polynomials. It replays all five noise choices, all gap and holdout patterns, and training-only outlier exclusion. Python’s arbitrary-precision integers handle the highest polynomial degrees. The notebook runs independently of the viewer after download. [Browser and Python comparison](tests/check_exported_notebook.py)
+
 ### Replay a shared fit
 
 Extract the classroom ZIP, open `index.html` in Chrome and choose **Import settings** at the bottom of the sidebar. Open `classroom/cauchy-curve.json`. Everyone starts with the same 100 noisy readings, a degree-7 polynomial and both answers hidden. [Example settings](classroom/cauchy-curve.json)

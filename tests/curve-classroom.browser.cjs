@@ -26,10 +26,12 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
     await get('import-settings').click();
     await (await next).setFiles({name: 'seminar.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data))});
   }
-  async function download() {
+  async function download(id = 'export-settings') {
     const next = page.waitForEvent('download');
-    await get('export-settings').click();
-    const stream = await (await next).createReadStream();
+    await get(id).click();
+    const file = await next;
+    if (id === 'export-notebook') assert.match(file.suggestedFilename(), /\.ipynb$/);
+    const stream = await file.createReadStream();
     const chunks = [];
     for await (const chunk of stream) chunks.push(chunk);
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
@@ -71,6 +73,9 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
   await summary('source').click();
   await field('sourceType').selectOption('pulse');
   await field('eventCount').fill('30');
+  const appliedBook = await download('export-notebook');
+  assert.equal(appliedBook.metadata.signals_and_models.settings.source.type, 'sine');
+  assert.equal(appliedBook.metadata.signals_and_models.settings.measurement.seed, initial.seed);
   assert.match(await get('event-window-note').innerText(), /30 complete events/);
   assert.equal(await get('source-plot').isVisible(), true);
   await action('source','Discard changes').click();
@@ -197,6 +202,10 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
   await get('full-fit').check();
   const scores = await selectedScores();
   const data = await download();
+  const notebook = await download('export-notebook');
+  assert.equal(notebook.nbformat, 4);
+  assert.deepEqual(notebook.metadata.signals_and_models.settings, data);
+  assert.deepEqual(await selectedScores(), scores);
   assert.equal(data.exercise, 'curve-fitting');
   assert.equal(data.version, 2);
   assert.equal(data.source.components.length, 2);
@@ -308,8 +317,19 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
   await get('source-stage').waitFor();
   assert.equal(await get('selected-fit').isVisible(), false);
   assert.deepEqual((await download()).source, sourceOnly.source);
+  await get('export-notebook').click();
+  assert.match(await get('file-status').innerText(), /Generate measurements/);
   await summary('measurement').click();
   await action('measurement','Generate new data').click();
   assert.equal(await get('selected-name').innerText(), 'Measurements in this split');
+  await upload({...data, model:{family:'tree',maximum:5,ignoreOutliers:false,outlierPercent:5},
+    view:{...data.view,selectedLevel:3}});
+  await page.waitForSelector('#scores tr[data-level="3"]', {state:'attached'});
+  await get('stop').waitFor({state:'hidden'});
+  const treeScores = await selectedScores();
+  await get('export-notebook').click();
+  assert.match(await get('file-status').innerText(), /Polynomial fit/);
+  assert.equal((await download()).model.family, 'tree');
+  assert.deepEqual(await selectedScores(), treeScores);
   assert.deepEqual(errors, []);
 });

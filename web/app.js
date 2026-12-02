@@ -188,6 +188,7 @@ function updateFitControls() {
   byId('stop').hidden = !worker;
   const busy = Boolean(fitJob || worker);
   byId('export-settings').disabled = busy;
+  byId('export-notebook').disabled = busy;
   const minimum = ['spline', 'interpolation'].includes(draft) ? 2 : 1;
   const valid = distinctTrainingX >= minimum && !busy && fitting.matches(':valid');
   const edited = fieldsDiffer(modelFields, modelFieldsApplied);
