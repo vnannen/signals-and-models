@@ -2,6 +2,24 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Recover the original curve before reconstructing gaps
+
+On 2 December 2026, Codex ran the student workflow in offline Chrome 158.0.8127.89 and in the packaged Apple Silicon app with Electron 45.5.0. The HTML, JavaScript and desktop build inputs came from `855fff5d8e160f3fb76a03b60261c92bc9c20c31`. The browser test also runs against a clean Git export. These are automated and browser trials. The student pilot follows.
+
+1. Open **Curve fitting → Open worked example**. It uses the two-wave source, 80 readings, Gaussian σ = 0.2, measurement seed 23 and a random 30% holdout. Compare polynomial degrees 0–12. Pick degree 7 or 12, reveal the test set and then reveal the source.
+
+   | Degree | Training MSE (56 readings) | Test MSE (24 readings) | Whole-curve MSE (600 positions) |
+   | ---: | ---: | ---: | ---: |
+   | 7 | 0.05851 | 0.1015 | 0.04646 |
+   | 12 | 0.04095 | 0.2160 | 0.1254 |
+
+   The source stayed out of both the plot trace and its y range after measurement, including when test readings were visible. Revealing the source restored its full trace. In a separate default draw, all 100 readings reached the split, with 70 allocated to training and 30 to test. [Worked-example screenshot](whole-curve-recovery.png)
+2. Open **Missing data**. Use the default degree-five polynomial source, 100 readings, Gaussian σ = 0.2, seed 23, a 10% center gap and a random 30% holdout. The mask leaves 90 readings, giving 63 training and 27 test. Compare degrees 0–20. Degree 5 gives training MSE 0.04378, test MSE 0.03749 and gap MSE 0.005956. In this draw, the three lowest test errors are at degrees 7, 6 and 5. The three lowest gap errors are at degrees 9, 10 and 8. The two rankings answer different questions on the very same fit. [Missing-data screenshot](missing-gap-recovery.png)
+3. On those measurements, apply **Both edges**, split, and choose **Linear interpolation** with no smoothing. Revealing the source displays the complete dashed curve and reports zero of 600 gap positions covered. Applying **None** restores the readings and reports that there is no gap to score. The source can still be revealed. For an interior gap, the four-reading box fixture gives 3.5 when smoothing first and 2 when interpolating first. [Numerical fixtures](../../tests/interpolation.test.cjs)
+4. Change the mask percentage on an existing fit, fold the panel, reopen it and discard the edit. The chosen fit, scores and seed persist. The desktop and browser checks repeat this with a sensor-count draft and computed PCA. In a 390-pixel viewport, both curve plots measured 287 pixels high and the page fit the viewport width. [Offline interaction checks](../../desktop/smoke.test.mjs)
+
+All 50 numerical and model tests passed, including changing held-out and clean responses while checking that interpolation predictions stayed fixed. The exact Python reference passed. The Python notebook matched the browser on the worked sample and all 50 fresh datasets. The offline classroom ZIP contains both HTML entry points and their shared scripts.
+
 ## Browsing sources and sensors on one recording
 
 **2 December 2026.** Codex followed the student exercise in an automated walkthrough using Chrome 158.0.8127.89. The browser opened `index.html` offline from a clean export of `c97cc63adb8c11e98e92ac5bc3fd778e5db092ac`. The question was whether a student could move between the source waveforms, sensor readings and PCA results while comparing the same recording. [Student instructions](../../README.md#source-separation)

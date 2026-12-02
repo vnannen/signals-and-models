@@ -2,6 +2,10 @@
 
 Record what an experiment shows about the data or the model. Give the inputs, observation, interpretation and limits. Follow-up investigations belong in the [technical roadmap](technical-roadmap.md). Decisions about the application belong in the [project journal](project-journal.md).
 
+## Does the degree with the best test error also recover the gap best?
+
+On the degree-five polynomial source with 100 Gaussian-noisy readings (σ = 0.2, seed 23), hiding the middle ten readings leaves 63 training and 27 test readings after the random split. Across degrees 0–20, degree 20 minimizes the training error, degree 7 minimizes test error and degree 9 minimizes clean-source MSE inside the gap. The test target contains measurement noise and lies outside the mask. The gap target samples the clean signal only inside the mask. Students can repeat the draw or move the mask to see how those choices change the rankings. [Settings and comparison](validation/viewer-iterations.md#recover-the-original-curve-before-reconstructing-gaps)
+
 ## What changed when more sensors measured the same bursts?
 
 On measurement seed 23, PC1’s correlation with the synthetic diaphragm source increased from +0.514 to +0.596 to +0.655 as the array grew from two to four to six sensors. PC2’s heartbeat correlation increased from +0.436 to +0.522 to +0.585. The experiment used 2,001 readings, linear distance weights and independent Gaussian noise with σ = 0.5. The same two physical locations supplied identical readings throughout. To investigate generalization, repeat the comparison on fresh measurement seeds and then on different source realizations. Match absolute correlations when a component changes sign. [Settings and results](validation/viewer-iterations.md#comparing-sensor-counts-on-pulse-and-burst-sources)

@@ -2,7 +2,7 @@
 
 ## Curve fitting before missing data
 
-The first exercise asks students to design a signal, measure it, fit competing models to training readings and predict which one will recover the original curve. They can reveal held-out measurements and the full clean source independently. **Missing data** follows with the same controls and a separate masking stage. The clean curve disappears after measurement in both exercises. [Curve fitting](index.html) · [Missing data](missing-data.html) · [Student instructions](README.md#open-the-viewer)
+The first exercise asks students to design a signal, measure it, fit competing models to training readings and predict which one will recover the original curve. They can reveal held-out measurements and the full clean source independently. **Missing data** follows with the same controls and a separate masking stage. The clean curve disappears after measurement in both exercises. [Curve fitting](index.html) · [Missing data](missing-data.html) · [Student instructions](README.md#open-the-viewer) · [Seeded results and screenshots](docs/validation/viewer-iterations.md#recover-the-original-curve-before-reconstructing-gaps)
 
 A classroom trial can ask students to choose a model with both scores hidden, then explain any change of rank when the test and clean-source scores are revealed. Estimating unknown sine frequencies remains a separate future milestone. The current trigonometric family uses the specified period. [Frequency estimation](docs/technical-roadmap.md#how-can-students-estimate-sinusoidal-frequencies)
 
