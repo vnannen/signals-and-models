@@ -6,6 +6,15 @@ function format(value) {
   return Number(value.toPrecision(4)).toString();
 }
 
+function noiseLabel(law, scale) {
+  if (law === 'none') return 'No noise';
+  const [name, parameter] = {
+    gaussian: ['Gaussian', 'σ = '], uniform: ['Uniform', '±'],
+    exponential: ['Symmetric exponential', 'b = '], cauchy: ['Cauchy', 'γ = '],
+  }[law];
+  return Number.isFinite(scale) ? name + ' (' + parameter + scale + ')' : name;
+}
+
 function plot(canvas, xDomain, yDomain, xLabel, yLabel, xTicks, yTicks, yFormat = format, xFormat = format) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;

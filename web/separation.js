@@ -11,7 +11,10 @@
   const usedSeeds = new Set([23]);
   const settings = { ...readForm(), seed: 23 };
   let record, components, correlations, signs, sourceOrder;
-  let selectedSensor = 0, editing = null, revealed = false, drawFrame = 0;
+  const editPanel = get('edit-panel'), strip = get('other-signals');
+  const drafts = new Map();
+  let selected = { kind: 'sensor', index: 0 };
+  let editorIndex = null, revealed = false, drawFrame = 0;
 
   function element(tag, label, css) {
     const node = document.createElement(tag);
@@ -49,6 +52,9 @@
   function status() {
     const draft = readForm();
     const pending = Object.keys(draft).some(k => k === 'scale' && draft.noise === 'none' ? false : draft[k] !== settings[k]);
+    const weightLabel = { inverse: '1/d', 'inverse-square': '1/d²', linear: 'Linear falloff' }[settings.weighting];
+    get('measurement-summary').textContent = noiseLabel(settings.noise, settings.scale) + ' · ' + record.time.length
+      + ' readings · ' + weightLabel + (pending ? ' · edits pending' : '');
     const sampleRate = (record.time.length - 1) / model.recordingSeconds;
     get('measurement-status').textContent = 'Seed ' + record.seed + ' · ' + record.time.length
       + ' observations per sensor · ' + format(sampleRate) + ' samples/s.'
@@ -69,7 +75,9 @@
     record = api.measure(model, candidateSources.slice(0, n), { ...next, sensorCount });
     if (candidateSources !== sources) candidateSources.forEach((source, i) => { sources[i] = source; });
     Object.assign(settings, next);
-    selectedSensor = Math.min(selectedSensor, sensorCount - 1);
+    selected.index = Math.min(selected.index, (selected.kind === 'source' ? n : sensorCount) - 1);
+    get('system-summary').textContent = n + (n === 1 ? ' source' : ' sources')
+      + ' · ' + sensorCount + (sensorCount === 1 ? ' sensor' : ' sensors');
     components = null;
     correlations = null;
     revealed = false;
@@ -77,8 +85,8 @@
     replay.elements.seed.value = String(record.seed);
     usedSeeds.add(record.seed);
     showError('');
-    buildRing();
-    showSensor();
+    buildSignals();
+    showSelection();
     clearResults(previousPca);
     status();
   }
@@ -90,46 +98,84 @@
     node.style.top = (100 * ringFraction(-point.y)) + '%';
   }
 
-  function buildRing() {
+  function addThumbnail(kind, index, label, name, color) {
+    const card = button(undefined, () => {
+      selectSignal(kind, index);
+      // The selected thumbnail leaves this list. Give keyboard users a stable focus target.
+      const preview = get('signal-preview');
+      preview.focus({ preventScroll: true });
+      const top = preview.getBoundingClientRect().top;
+      if (top < 0 || top >= innerHeight) preview.scrollIntoView({ block: 'start' });
+    }, 'signal-card');
+    card.title = label;
+    card.dataset.kind = kind;
+    card.dataset.index = String(index);
+    card.style.setProperty('--signal-color', color);
+    card.setAttribute('aria-label', 'Preview ' + kind + ' ' + (index + 1) + (kind === 'source' ? ', ' + name : ''));
+    card.setAttribute('aria-controls', 'signal-preview');
+    const chart = element('canvas');
+    chart.setAttribute('aria-hidden', 'true');
+    card.append(element('span', label, 'card-name'), chart);
+    strip.append(card);
+  }
+
+  function buildSignals() {
     const nodes = get('ring-nodes'), legend = get('source-list');
     nodes.replaceChildren();
     legend.replaceChildren();
+    strip.replaceChildren();
     record.sourcePositions.forEach((point, i) => {
       const label = 'S' + (i + 1), name = sourceName(sources[i]);
-      const edit = () => editing === i ? closeEditor(true) : openEditor(i);
+      const edit = () => selectSignal('source', i, true);
       const node = button(label, edit, 'ring-node source-node');
-      node.id = 'ring-source-' + i;
       node.dataset.source = String(i);
       node.setAttribute('aria-label', 'Edit source ' + (i + 1) + ', ' + name);
+      node.setAttribute('aria-controls', 'signal-preview edit-panel');
       node.title = label + ' · ' + name;
       node.style.setProperty('--source-color', colors[i]);
       position(node, point);
       nodes.append(node);
       const key = button(label + ' · ' + name, edit);
       key.dataset.source = String(i);
+      key.setAttribute('aria-controls', 'signal-preview edit-panel');
       key.style.setProperty('--source-color', colors[i]);
       legend.append(key);
+      addThumbnail('source', i, label + ' · ' + name, name, colors[i]);
     });
     record.sensorPositions.forEach((point, i) => {
-      const node = button('E' + (i + 1), () => {
-        selectedSensor = i;
-        closeEditor(false);
-        showSensor();
-      }, 'ring-node sensor-node');
+      const label = 'E' + (i + 1);
+      const node = button(label, () => selectSignal('sensor', i), 'ring-node sensor-node');
       node.dataset.sensor = String(i);
       node.setAttribute('aria-label', 'Inspect sensor ' + (i + 1));
+      node.setAttribute('aria-controls', 'signal-preview');
       node.title = 'Sensor ' + (i + 1);
       position(node, point);
       nodes.append(node);
+      addThumbnail('sensor', i, 'Sensor ' + label, '', '#9b4c29');
     });
-    selections();
   }
 
-  function selections() {
-    document.querySelectorAll('button[data-source]').forEach(node =>
-      node.setAttribute('aria-pressed', Number(node.dataset.source) === editing ? 'true' : 'false'));
-    document.querySelectorAll('button[data-sensor]').forEach(node =>
-      node.setAttribute('aria-pressed', Number(node.dataset.sensor) === selectedSensor ? 'true' : 'false'));
+  function selectSignal(kind, index, edit = false) {
+    selected = { kind, index };
+    if (kind === 'sensor') editPanel.open = false;
+    else if (edit) editPanel.open = true;
+    showSelection();
+  }
+
+  function showSelection() {
+    const isSource = selected.kind === 'source';
+    const index = selected.index;
+    get('sensor-preview-panel').hidden = isSource;
+    get('source-preview-panel').hidden = !isSource;
+    loadEditor(isSource ? index : Math.min(editorIndex ?? 0, record.truth.length - 1));
+    get('signal-preview').setAttribute('aria-labelledby', isSource ? 'preview-title' : 'sensor-title');
+    if (!isSource) showSensor(index);
+    for (const node of get('system-panel').querySelectorAll('button[data-source], button[data-sensor]')) {
+      node.setAttribute('aria-pressed', node.dataset[selected.kind] === String(index) ? 'true' : 'false');
+    }
+    for (const card of strip.children) {
+      card.hidden = card.dataset.kind === selected.kind && Number(card.dataset.index) === index;
+    }
     scheduleDraw();
   }
 
@@ -142,69 +188,74 @@
     ctx.scale(dpr, dpr);
     const x = p => size * ringFraction(p.x);
     const y = p => size * ringFraction(-p.y);
-    const sensor = record.sensorPositions[selectedSensor], weights = record.weights[selectedSensor];
-    const max = Math.max(...weights);
-    record.sourcePositions.forEach((source, i) => {
+    const index = selected.index;
+    const links = selected.kind === 'sensor'
+      ? record.sourcePositions.map((_, s) => [s, index])
+      : record.sensorPositions.map((_, e) => [index, e]);
+    const maximum = Math.max(...links.map(([s, e]) => record.weights[e][s]));
+    for (const [s, e] of links) {
+      const source = record.sourcePositions[s], sensor = record.sensorPositions[e];
       ctx.beginPath();
       ctx.moveTo(x(source), y(source));
       ctx.lineTo(x(sensor), y(sensor));
-      ctx.strokeStyle = colors[i];
+      ctx.strokeStyle = colors[s];
       ctx.globalAlpha = 0.65;
-      ctx.lineWidth = 0.7 + 3.1 * weights[i] / max;
+      ctx.lineWidth = 0.7 + 3.1 * record.weights[e][s] / maximum;
       ctx.stroke();
-    });
+    }
   }
 
   const editor = createSourceEditor(model, source => {
-    const index = editing;
-    if (index === null) return;
     const next = sources.slice();
-    next[index] = source;
+    next[editorIndex] = source;
     try {
-      // Verify the new mixture before replacing an accepted source.
-      recording(settings, next);
-      closeEditor(true);
+      if (JSON.stringify(source) !== JSON.stringify(sources[editorIndex])) recording(settings, next);
+      editor.syncExperiment(sources[editorIndex], true);
+      editPanel.open = false;
+      editPanel.querySelector('summary').focus({ preventScroll: true });
     } catch (error) {
-      showError(error.message);
+      get('source-error').textContent = error.message;
+      get('source-error').hidden = false;
     }
+  }, (source, changed) => {
+    const state = changed ? (source ? 'Unapplied edit' : 'Incomplete edit') : '';
+    get('source-edit-state').textContent = get('preview-edit-state').textContent = state;
   });
   get('cancel-source').hidden = false;
   get('cancel-source').textContent = 'Cancel edit';
-  get('cancel-source').addEventListener('click', () => closeEditor(true));
+  get('cancel-source').addEventListener('click', () => {
+    editor.open(sources[editorIndex], true);
+    editPanel.open = false;
+    editPanel.querySelector('summary').focus({ preventScroll: true });
+  });
   get('replace-source-note').textContent = 'Using this edit updates the measurements and clears the previous component scores.';
+  editPanel.addEventListener('toggle', () => {
+    if (editPanel.open && selected.kind !== 'source') selectSignal('source', editorIndex);
+  });
 
-  function openEditor(i) {
-    editing = i;
-    for (const id of ['edit-panel', 'source-preview-panel']) {
-      get(id).hidden = false;
-      get(id).style.setProperty('--source-color', colors[i]);
-    }
-    get('edit-title').textContent = 'Edit source S' + (i + 1);
-    get('preview-title').textContent = 'S' + (i + 1) + ' preview';
-    editor.open(sources[i], true);
-    selections();
-    get('source-editor').elements.sourceType.focus({ preventScroll: false });
+  function loadEditor(index) {
+    if (editorIndex === index) return;
+    if (editorIndex !== null) drafts.set(editorIndex, editor.snapshot());
+    editorIndex = index;
+    const saved = drafts.get(index);
+    const accepted = sources[index];
+    get('edit-title').textContent = 'Edit source S' + (index + 1);
+    get('preview-title').textContent = 'Source S' + (index + 1);
+    editPanel.style.setProperty('--source-color', colors[index]);
+    get('source-preview-panel').style.setProperty('--source-color', colors[index]);
+    editor.open(saved?.source ?? accepted, true, { ...saved, accepted });
   }
 
-  function closeEditor(returnFocus) {
-    const index = editing;
-    editing = null;
-    get('edit-panel').hidden = get('source-preview-panel').hidden = true;
-    selections();
-    if (returnFocus && index !== null) get('ring-source-' + index)?.focus({ preventScroll: true });
-  }
-
-  function showSensor() {
-    get('sensor-title').textContent = 'Sensor ' + (selectedSensor + 1) + ' · E' + (selectedSensor + 1);
+  function showSensor(index) {
+    get('sensor-title').textContent = 'Sensor ' + (index + 1) + ' · E' + (index + 1);
     get('sensor-count-note').textContent = record.time.length + ' readings';
     const list = get('mixture-weights');
     list.replaceChildren();
-    record.weights[selectedSensor].forEach((w, j) => {
+    record.weights[index].forEach((w, j) => {
       const chip = element('span', 'S' + (j + 1) + ' × ' + format(w), 'source-chip');
       chip.style.setProperty('--source-color', colors[j]);
       list.append(chip);
     });
-    selections();
   }
 
   function trace(canvas, values, color, label, readings, sign = 1) {
@@ -224,13 +275,54 @@
     }
   }
 
+  function drawThumbnails() {
+    for (const card of strip.children) {
+      if (card.hidden) continue;
+      const canvas = card.querySelector('canvas'), w = canvas.clientWidth, h = canvas.clientHeight;
+      if (!w || !h) continue;
+      const i = Number(card.dataset.index);
+      const signal = card.dataset.kind === 'source' ? record.truth[i] : record.measured[i];
+      const low = Math.min(...signal), high = Math.max(...signal);
+      const ratio = devicePixelRatio || 1;
+      canvas.width = Math.round(w * ratio);
+      canvas.height = Math.round(h * ratio);
+      const ctx = canvas.getContext('2d');
+      ctx.scale(ratio, ratio);
+      ctx.strokeStyle = card.style.getPropertyValue('--signal-color');
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      signal.forEach((value, j) => {
+        const x = 2 + (w - 4) * j / (signal.length - 1);
+        const y = low === high ? h / 2 : 3 + (h - 6) * (high - value) / (high - low);
+        if (j === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+    }
+  }
+
+  function updateScrollControls() {
+    const end = strip.scrollWidth - strip.clientWidth;
+    get('signal-scroll').hidden = end <= 1;
+    get('previous-signals').disabled = strip.scrollLeft <= 1;
+    get('next-signals').disabled = strip.scrollLeft >= end - 1;
+  }
+  for (const [id, direction] of [['previous-signals', -1], ['next-signals', 1]]) {
+    get(id).addEventListener('click', () => strip.scrollBy({ left: direction * strip.clientWidth * 0.85 }));
+  }
+  strip.addEventListener('scroll', updateScrollControls, { passive: true });
+
   function scheduleDraw() {
     if (drawFrame) return;
     drawFrame = requestAnimationFrame(() => {
       drawFrame = 0;
       if (!record) return;
       drawRing();
-      trace(get('sensor-plot'), record.clean[selectedSensor], '#146c7b', 'Signal', record.measured[selectedSensor]);
+      drawThumbnails();
+      updateScrollControls();
+      if (selected.kind === 'sensor') {
+        trace(get('sensor-plot'), record.clean[selected.index], '#146c7b', 'Signal', record.measured[selected.index]);
+      }
       document.querySelectorAll('canvas[data-component]').forEach(canvas => {
         const i = Number(canvas.dataset.component);
         trace(canvas, components[i].scores, '#344f8a', 'Score', null, signs[i]);
@@ -367,7 +459,6 @@
 
   for (const id of ['source-count', 'sensor-count']) get(id).addEventListener('change', () => {
     if (id === 'source-count') setSensorOptions(Number(get('sensor-count').value));
-    closeEditor(false);
     recording();
   });
   form.addEventListener('input', () => {
@@ -389,6 +480,6 @@
   });
   get('reveal-sources').addEventListener('click', () => { revealed = !revealed; showResults(); });
   const observer = new ResizeObserver(scheduleDraw);
-  for (const id of ['sensor-ring', 'sensor-plot', 'pca-traces']) observer.observe(get(id));
+  for (const id of ['sensor-ring', 'sensor-plot', 'other-signals', 'pca-traces']) observer.observe(get(id));
   recording();
 })();

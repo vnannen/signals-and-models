@@ -41,7 +41,7 @@ function sourceEquation(source) {
   return 'f(x) = ' + (sum || '0');
 }
 
-function createSourceEditor(model, accept) {
+function createSourceEditor(model, accept, previewChanged) {
   const get = id => document.getElementById(id);
   const mount = get('source-form-mount');
   const template = document.createElement('template');
@@ -141,7 +141,7 @@ function createSourceEditor(model, accept) {
   const usedSeeds = new Set();
   const drawnSeeds = new Map();
   const seriesDrafts = new Map();
-  let activeSeries, preview, measuredSource;
+  let activeSeries, preview, lastValid, measuredSource;
   let curve = [];
 
   function numberInput(label, value, min, max, step = 'any', increment = 0.1) {
@@ -431,7 +431,7 @@ function createSourceEditor(model, accept) {
         const source = readSource(type);
         eventPlot = eventType ? model.eventPreview(source, eventWindow.value) : null;
         curve = eventPlot ? eventPlot.points : model.sourcePoints(source);
-        preview = source;
+        preview = lastValid = source;
       } catch (problem) {
         message = problem.message;
       }
@@ -461,6 +461,7 @@ function createSourceEditor(model, accept) {
     const record = JSON.stringify(preview);
     get('draw-status').textContent = drawnSeeds.has(record) ? 'Parameters drawn with source seed ' + drawnSeeds.get(record) + '.' : '';
     get('replace-source-note').hidden = !preview || !measuredSource || record === measuredSource;
+    previewChanged?.(preview, Boolean(measuredSource && record !== measuredSource), eventWindow.value);
     if (preview) {
       if (!eventType) values.querySelectorAll('dd').forEach((output, i) => {
         output.textContent = format(model.sourceValue(i - 1, preview));
@@ -469,14 +470,26 @@ function createSourceEditor(model, accept) {
     }
   }
 
-  function open(source, hasMeasurements) {
-    measuredSource = hasMeasurements ? JSON.stringify(source) : undefined;
+  function snapshot() {
+    const type = sourceType.value;
+    const source = preview ?? (lastValid?.type === type && (!activeShape || lastValid.shape === activeShape)
+      ? lastValid : model.sourcePreset(type, activeShape));
+    const saved = { source, window: eventWindow.value, parameterSeed: drawSeed.value };
+    // A briefly empty or invalid field still belongs to the student's unfinished edit.
+    if (!preview) saved.fields = Object.fromEntries(Array.from(form.querySelectorAll('input:enabled, select:enabled'),
+      field => [field.name || field.getAttribute('aria-label'), field.value]));
+    return saved;
+  }
+
+  function open(source, hasMeasurements, { accepted = source, window = 'one', parameterSeed = '', fields } = {}) {
+    lastValid = source;
+    measuredSource = hasMeasurements ? JSON.stringify(accepted) : undefined;
     activeSeries = undefined;
     seriesDrafts.clear();
     activeEvent = activeShape = undefined;
     eventDrafts.clear();
     chosenShapes.clear();
-    eventWindow.value = 'one';
+    eventWindow.value = window;
     if (eventWaveforms[source.shape]) {
       chosenShapes.set(source.type, source.shape);
       eventDrafts.set(source.shape, source);
@@ -484,8 +497,17 @@ function createSourceEditor(model, accept) {
     for (const type of Object.keys(counts)) loadCurve(source.type === type ? source : model.sourcePreset(type));
     if (seriesDefinitions[source.type]) seriesDrafts.set(source.type, source);
     sourceType.value = source.type;
-    drawSeed.value = '';
+    drawSeed.value = parameterSeed;
+    const count = counts[source.type];
+    if (fields && count) count.value = fields[count.name];
     refresh();
+    if (fields) {
+      for (const field of form.querySelectorAll('input:enabled, select:enabled')) {
+        const key = field.name || field.getAttribute('aria-label');
+        if (Object.hasOwn(fields, key)) field.value = fields[key];
+      }
+      refresh();
+    }
   }
 
   get('randomize-source').addEventListener('click', () => {
@@ -522,5 +544,5 @@ function createSourceEditor(model, accept) {
     measuredSource = hasMeasurements ? JSON.stringify(source) : undefined;
     refresh();
   }
-  return { open, syncExperiment };
+  return { open, snapshot, syncExperiment };
 }

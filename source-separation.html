@@ -28,20 +28,26 @@
   </header>
   <main class="frame workspace separation-workspace">
     <aside aria-label="Source separation settings">
-      <section class="panel">
-        <h2>System</h2>
+      <details class="panel workflow-step system-panel" id="system-panel" open>
+        <summary><strong id="system-summary">2 sources · 4 sensors</strong></summary>
         <div class="paired">
           <label>Sources<select id="source-count" aria-label="Sources"></select></label>
           <label>Sensors<select id="sensor-count" aria-label="Sensors" aria-describedby="sensor-limit"></select></label>
         </div>
-        <p id="sensor-limit" class="field-hint" aria-live="polite"></p>
-      </section>
-      <section class="panel source-config" id="edit-panel" hidden aria-labelledby="edit-title">
-        <h2 id="edit-title">Edit source</h2><p class="field-hint" id="source-summary"></p>
+        <p id="sensor-limit" class="field-hint"></p>
+        <div id="sensor-ring" role="group" aria-label="Sources inside the ring and sensors outside">
+          <span class="ring-outline" aria-hidden="true"></span>
+          <canvas id="ring-lines" aria-hidden="true"></canvas>
+          <div id="ring-nodes"></div>
+        </div>
+        <div id="source-list" class="source-list" aria-label="Edit sources"></div>
+      </details>
+      <details class="panel workflow-step source-config" id="edit-panel">
+        <summary><strong id="edit-title">Edit source S1</strong><span id="source-summary"></span><span id="source-edit-state" class="edit-state"></span></summary>
         <div id="source-form-mount"></div>
-      </section>
-      <section class="panel">
-        <h2>Sensor measurements</h2>
+      </details>
+      <details class="panel workflow-step" id="measurement-panel">
+        <summary><strong>Sensor measurements</strong><span id="measurement-summary"></span></summary>
         <form id="sensor-settings">
           <label>Distance weighting<select name="weighting"><option value="inverse">Inverse distance · 1/d</option><option value="inverse-square">Inverse square · 1/d²</option><option value="linear">Linear falloff · near 1 to far 0</option></select></label>
           <label>Observations per sensor<input name="count" type="number" min="4" max="5000" step="1" value="256" required></label>
@@ -60,38 +66,37 @@
           </form>
         </details>
         <p id="sensor-error" class="status error" role="alert" hidden></p>
-      </section>
+      </details>
     </aside>
     <div class="results">
-      <div class="separation-overview">
-        <section class="panel system-panel" aria-labelledby="ring-title">
-          <h2 id="ring-title">Sensor ring</h2>
-          <p class="field-hint">Select a source to edit it or a sensor to inspect its mixture.</p>
-          <div id="sensor-ring" role="group" aria-label="Sources inside the ring and sensors outside">
-            <span class="ring-outline" aria-hidden="true"></span>
-            <canvas id="ring-lines" aria-hidden="true"></canvas>
-            <div id="ring-nodes"></div>
-          </div>
-          <div id="source-list" class="source-list" aria-label="Edit sources"></div>
-        </section>
-        <section class="panel plot-panel sensor-view" aria-labelledby="sensor-title">
+      <div id="signal-preview" tabindex="-1" role="region" aria-label="Selected signal">
+        <section class="panel plot-panel sensor-view" id="sensor-preview-panel" aria-labelledby="sensor-title">
           <div class="panel-title"><h2 id="sensor-title">Sensor 1</h2><span id="sensor-count-note" class="source-name"></span></div>
           <div class="legend"><span class="clean-key">Clean mixture</span><span class="readings-key">Measured points</span></div>
           <canvas id="sensor-plot" role="img" aria-label="Selected sensor mixture and measured observations"></canvas>
           <h3>Source weights</h3>
           <div id="mixture-weights" class="weight-list"></div>
         </section>
+        <section id="source-preview-panel" class="panel plot-panel source-config" hidden aria-labelledby="preview-title">
+          <div class="panel-title"><h2 id="preview-title">Source preview</h2><span id="preview-name" class="source-name"></span><span id="preview-edit-state" class="edit-state"></span></div>
+          <p id="source-equation" class="source-equation"></p>
+          <p class="field-hint" id="source-interval-note">The source interval from −1 to +1 spans the ten-second recording.</p>
+          <p id="series-axis-note" class="field-hint" hidden>The x axis runs from the first update to the last.</p>
+          <p id="event-window-note" class="field-hint" hidden></p>
+          <canvas id="source-plot" role="img" aria-label="Draft waveform of the selected source"></canvas>
+          <dl id="source-values" class="source-values"><div><dt>f(−1)</dt><dd></dd></div><div><dt>f(0)</dt><dd></dd></div><div><dt>f(1)</dt><dd></dd></div></dl>
+        </section>
       </div>
-      <section id="source-preview-panel" class="panel plot-panel source-config" hidden aria-labelledby="preview-title">
-        <div class="panel-title"><h2 id="preview-title">Source preview</h2><span id="preview-name" class="source-name"></span></div>
-        <p id="source-equation" class="source-equation"></p>
-        <p class="field-hint" id="source-interval-note">The source interval from −1 to +1 spans the ten-second recording.</p>
-        <p id="series-axis-note" class="field-hint" hidden>The x axis runs from the first update to the last.</p>
-        <p id="event-window-note" class="field-hint" hidden></p>
-        <canvas id="source-plot" role="img" aria-label="Draft waveform of the selected source"></canvas>
-        <dl id="source-values" class="source-values"><div><dt>f(−1)</dt><dd></dd></div><div><dt>f(0)</dt><dd></dd></div><div><dt>f(1)</dt><dd></dd></div></dl>
+      <section class="panel" id="signal-browser" aria-labelledby="other-signals-title">
+        <div class="panel-title"><h2 id="other-signals-title">Other signals</h2>
+          <div id="signal-scroll" class="signal-scroll" hidden>
+            <button type="button" id="previous-signals" aria-label="Previous signals" aria-controls="other-signals" title="Previous signals">‹</button>
+            <button type="button" id="next-signals" aria-label="Next signals" aria-controls="other-signals" title="Next signals">›</button>
+          </div>
+        </div>
+        <div id="other-signals" class="signal-strip" role="group" aria-labelledby="other-signals-title"></div>
       </section>
-      <section class="panel plot-panel" aria-labelledby="pca-title">
+      <section class="panel plot-panel" id="pca-panel" aria-labelledby="pca-title">
         <div class="panel-title"><h2 id="pca-title">Principal components</h2>
           <div class="reveals"><button type="button" class="primary" id="compute-pca">Compute principal components</button><button type="button" id="reveal-sources" aria-pressed="false" hidden>Reveal sources</button></div>
         </div>

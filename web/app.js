@@ -83,11 +83,7 @@ function xCoverage(bands) {
 
 function measurementLabel() {
   const { noise, scale } = experiment.elements;
-  if (noise.value === 'none') return 'No noise';
-  const name = noise.selectedOptions[0].text;
-  if (!scale.validity.valid) return name;
-  const symbol = { gaussian: 'σ = ', uniform: '±', exponential: 'b = ', cauchy: 'γ = ' }[noise.value];
-  return name + ' (' + symbol + scale.valueAsNumber + ')';
+  return noiseLabel(noise.value, scale.validity.valid ? scale.valueAsNumber : NaN);
 }
 
 function testScore(value) {

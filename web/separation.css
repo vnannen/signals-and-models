@@ -1,10 +1,25 @@
-.separation-workspace { grid-template-columns: minmax(250px, 310px) minmax(0, 1fr); align-items: start; }
+.separation-workspace { grid-template-columns: minmax(255px, 320px) minmax(0, 1fr); align-items: start; }
 .separation-workspace aside { gap: 12px; }
 .separation-workspace h3 { margin: 15px 0 7px; color: #31455a; font-size: .96rem; }
 .separation-workspace #sensor-settings > button { width: 100%; margin-top: 6px; }
 .separation-workspace .results { min-width: 0; }
-.separation-overview { display: grid; grid-template-columns: minmax(245px, .87fr) minmax(285px, 1.13fr); gap: 14px; align-items: stretch; }
-.separation-overview > *, .trace-columns > * { min-width: 0; }
+.trace-columns > *, #signal-preview { min-width: 0; }
+.separation-workspace .workflow-step > summary { align-content: center; }
+#edit-panel > summary > strong, #measurement-panel > summary > strong { flex-basis: 100%; }
+#source-summary, #measurement-summary { font-size: .86rem; line-height: 1.45; color: #405673; }
+.edit-state { color: #89521c; font-size: .8rem; }
+.edit-state:empty { display: none; }
+.system-panel .field-hint { margin-bottom: 0; }
+#signal-preview:focus-visible { outline-offset: 3px; border-radius: 12px; }
+#signal-browser { min-width: 0; }
+.signal-strip { display: flex; gap: 8px; overflow-x: auto; padding: 5px 3px; margin: 4px -3px -3px; scroll-snap-type: x proximity; scroll-behavior: smooth; }
+.signal-card { display: flex; flex-direction: column; justify-content: space-between; flex: 0 0 166px; min-width: 0; padding: 8px 10px 6px; background: #f9fbfd; color: #253e57; border-color: #cfdae3; text-align: left; scroll-snap-align: start; }
+.signal-card:hover { background: #edf4fa; }
+.card-name { display: block; line-height: 1.25; overflow-wrap: anywhere; font-size: .81rem; }
+.signal-card canvas { height: 39px; margin-top: 5px; }
+.signal-scroll { display: flex; gap: 5px; }
+.signal-scroll button { min-width: 34px; min-height: 30px; padding: 0 8px 2px; font-size: 1.15rem; }
+@media (prefers-reduced-motion: reduce) { .signal-strip { scroll-behavior: auto; } }
 #sensor-ring { width: min(100%, 310px); aspect-ratio: 1; position: relative; margin: 2px auto 8px; }
 .ring-outline { position: absolute; inset: calc(100% / 6); border: 2px solid #8eacbf; border-radius: 50%; background: #edf4f7; }
 #ring-lines { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -21,7 +36,7 @@
 .source-chip { padding: 3px 6px; color: #33475b; border: 1px solid #d5dfe6; border-radius: 5px; }
 .source-list button::before, .source-chip::before { content: ''; width: 8px; height: 8px; background: var(--source-color); border-radius: 50%; flex: none; }
 .source-config { border-left: 4px solid var(--source-color); }
-#sensor-plot { height: clamp(180px, 27vh, 257px); }
+#sensor-plot, .separation-workspace #source-plot { height: clamp(225px, 34vh, 340px); }
 .legend .clean-key::before { border-color: #146c7b; }
 .legend .readings-key::before { width: 7px; height: 7px; border: 0; border-radius: 50%; background: #ad512b; }
 .trace-columns { display: grid; grid-template-columns: minmax(0,1fr); gap: 13px; margin-top: 8px; }
@@ -37,14 +52,16 @@
 .separation-table th, .separation-table td { min-width: 3.5rem; }
 .separation-table th[scope=row] { text-align: left; }
 #loading-section { margin-top: 10px; }
-@media (max-width: 1100px) and (min-width: 781px) {
-  .separation-overview { grid-template-columns: 1fr; }
-}
 @media (max-width: 780px) {
-  .separation-workspace { grid-template-columns: 1fr; }
-  .separation-overview { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px),1fr)); }
+  .separation-workspace { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .separation-workspace > aside, .separation-workspace > .results { display: contents; }
+  #system-panel { order: 1; }
+  #signal-preview { order: 2; }
+  #signal-browser { order: 3; }
+  #edit-panel { order: 4; }
+  #measurement-panel { order: 5; }
+  #pca-panel { order: 6; }
 }
 @media (max-width: 570px) {
   .trace-columns.revealed { grid-template-columns: 1fr; }
-  .separation-workspace aside { grid-template-columns: 1fr; }
 }
