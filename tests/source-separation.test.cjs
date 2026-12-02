@@ -42,6 +42,19 @@ test('one active source has rank one and two noiseless sources have rank two', (
   assert.equal(pca(measure(model, sources, settings).measured).filter(pc => pc.share > 0).length, 2);
 });
 
+test('the opening PCA assigns the step and sine to different components across fifty noise draws', () => {
+  for (let seed = 1; seed <= 50; seed++) {
+    const record = measure(model, sources, { ...settings, weighting: 'linear', noise: 'gaussian', scale: 0.01, seed });
+    const [pc1, pc2] = pca(record.measured);
+    const [sine, step] = record.truth;
+    for (const [component, target, other] of [[pc1, step, sine], [pc2, sine, step]]) {
+      const match = Math.abs(correlation(component.scores, target));
+      const cross = Math.abs(correlation(component.scores, other));
+      assert.ok(match > 0.89 && cross < 0.45, 'opening source matches on measurement seed ' + seed);
+    }
+  }
+});
+
 test('the 90/10 reference mixes both sources and preserves sign and offsets', () => {
   const s1 = [1, 1, -1, -1], s2 = [1, -1, 1, -1];
   const x = [s1.map((v, i) => 12 + v + 0.5 * s2[i]), s2.map((v, i) => -7 + v + 0.5 * s1[i])];

@@ -282,11 +282,12 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   const editorHeading = page.locator("#edit-panel > summary");
   const measurementHeading = page.locator("#measurement-panel > summary");
   assert.equal(await systemHeading.innerText(), "2 sources · 4 sensors");
-  assert.match(await measurementHeading.innerText(), /Gaussian \(σ = 0\.5\).*256 readings/);
+  assert.match(await measurementHeading.innerText(), /Gaussian \(σ = 0\.01\).*256 readings.*Linear falloff/);
   await measurementHeading.click();
   assert.equal(await page.getByLabel("Sensor noise").inputValue(), "gaussian");
   const deviation = page.getByLabel("Std. dev.", { exact: true });
-  assert.equal(await deviation.inputValue(), "0.5");
+  assert.equal(await deviation.inputValue(), "0.01");
+  assert.equal(await page.locator("#sensor-settings [name=weighting]").inputValue(), "linear");
   for (const [start, up, down] of [["1.2", "1.3", "1.1"], ["1.21", "1.3", "1.2"]]) {
     for (const [key, verb, expected] of [["ArrowUp", "Increase", up], ["ArrowDown", "Decrease", down]]) {
       await deviation.fill(start);
@@ -329,7 +330,8 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.getByRole("button", { name: "Compute principal components" }).click();
   assert.match(await page.locator("#pca-status").innerText(), /4 of 4/);
   await page.getByRole("button", { name: "Reveal sources" }).click();
-  assert.deepEqual(await page.locator("#correlations tbody tr").first().locator("td").allTextContents(), ["+0.590", "+0.698"]);
+  assert.deepEqual(await page.locator("#correlations tbody tr").first().locator("td").allTextContents(), ["+0.424", "+0.901"]);
+  assert.deepEqual(await page.locator("#correlations tbody tr").nth(1).locator("td").allTextContents(), ["+0.905", "-0.434"]);
   const correlationTable = await page.locator("#correlations").innerText();
   const correlationCells = page.locator("#correlations tbody tr").first().locator("td");
   const cellColor = cell => cell.evaluate(td => {
@@ -345,7 +347,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await flipPC1.click();
   const orange = await cellColor(correlationCells.first());
   assert.ok(orange[0] > orange[2]);
-  assert.deepEqual(await correlationCells.allTextContents(), ["-0.590", "-0.698"]);
+  assert.deepEqual(await correlationCells.allTextContents(), ["-0.424", "-0.901"]);
   await flipPC1.click();
   await page.locator("#order-0").selectOption("1");
   assert.deepEqual(await cellColor(correlationCells.first()), strongerBlue);

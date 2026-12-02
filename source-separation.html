@@ -52,11 +52,11 @@
       <details class="panel workflow-step" id="measurement-panel">
         <summary><strong>Sensor measurements</strong><span id="measurement-summary"></span></summary>
         <form id="sensor-settings">
-          <label>Distance weighting<select name="weighting"><option value="inverse">Inverse distance · 1/d</option><option value="inverse-square">Inverse square · 1/d²</option><option value="linear">Linear falloff · near 1 to far 0</option></select></label>
+          <label>Distance weighting<select name="weighting"><option value="inverse">Inverse distance · 1/d</option><option value="inverse-square">Inverse square · 1/d²</option><option value="linear" selected>Linear falloff · near 1 to far 0</option></select></label>
           <label>Observations per sensor<input name="count" type="number" min="4" max="5000" step="1" value="256" required></label>
           <div class="paired">
             <label>Sensor noise<select name="noise"><option value="none">None</option><option value="gaussian" selected>Gaussian</option><option value="uniform">Uniform</option><option value="exponential">Symmetric exponential</option><option value="cauchy">Cauchy</option></select></label>
-            <label><span id="noise-unit">Std. dev.</span><input data-step-label="Noise scale" name="scale" type="number" min="0" max="10" step="any" value="0.5" required></label>
+            <label><span id="noise-unit">Std. dev.</span><input data-step-label="Noise scale" name="scale" type="number" min="0" max="10" step="any" value="0.01" required></label>
           </div>
           <label>Fixed seed (optional)<input name="seed" type="number" min="0" max="999999" step="1" placeholder="Blank for a fresh draw"></label>
           <p id="measurement-status" class="field-hint" role="status"></p>
