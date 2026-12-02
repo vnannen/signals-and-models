@@ -49,17 +49,15 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
   assert.deepEqual((await page.locator("nav a").allTextContents()).slice(0, 3), ["Curve fitting", "Missing data", "Source separation"]);
   await page.locator("#use-source").click();
-  await page.getByRole("button", {name: "Generate data", exact: true}).click();
-  assert.equal(await page.locator("#split-panel").getAttribute("open"), "");
+  assert.equal(await page.locator("#model-panel").getAttribute("open"), "");
+  assert.equal(await page.locator("#fit-sweep").innerText(), "Compare models 0–20");
   assert.equal(await page.locator("#missing-panel").isVisible(), false);
   assert.equal(await page.locator("#source-key").isVisible(), false);
   await page.locator("#source-heading").click();
   assert.equal(await page.locator("#source-stage").isVisible(), false);
-  await page.locator("#split-panel > summary").click();
-  await page.getByRole("button", {name: "Reveal source", exact: true}).click();
-  assert.equal(await page.locator("#source-key").isVisible(), true);
-  await page.locator("#apply-split").click();
-  assert.equal(await page.locator("#source-key").isVisible(), false);
+  await page.locator("#measurement-panel > summary").click();
+  await page.getByRole("button", {name: "Generate data", exact: true}).click();
+  assert.equal(await page.locator("#model-panel").getAttribute("open"), "");
   assert.equal(await page.locator("#training-count").innerText(), "70 training readings");
   assert.equal(await page.locator("#test-count").innerText(), "30 test readings");
   await page.reload();
@@ -88,21 +86,21 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await worksheet.close();
   assert.equal((await rows.nth(12).locator("td").last().innerText()).split(" #")[0], "0.216");
 
-  assert.equal(await rows.locator(".score-rank.test").count(), 3);
+  assert.equal(await rows.locator(".score-rank.test").count(), 5);
   assert.equal(await rows.locator(".score-rank.source").count(), 0);
   await page.getByRole("button", { name: "Reveal source", exact: true }).click();
-  assert.equal(await rows.locator(".score-rank.source").count(), 3);
+  assert.equal(await rows.locator(".score-rank.source").count(), 5);
   assert.equal(await page.locator("#truth-count").innerText(), "600 positions across the whole curve");
   await rows.nth(7).locator("td").nth(2).click();
   assert.match(await page.locator("#selected-name").innerText(), /degree 7 · 8 coefficients/);
   const score = await page.locator("#truth-score").innerText();
   await page.getByLabel("Y-axis zoom").selectOption("50");
-  assert.match(await page.locator("#zoom-note").innerText(), /scores above the view/);
+  assert.match(await page.locator("#zoom-note").innerText(), /scores (above|below) the view/);
   await page.getByLabel("Log MSE").uncheck();
   assert.equal(await page.locator("#truth-score").innerText(), score);
   await page.getByRole("button", { name: "Hide source", exact: true }).click();
   await page.getByLabel("Maximum degree", { exact: true }).fill("40");
-  await page.getByRole("button", { name: "Compare degrees 0–40", exact: true }).click();
+  await page.getByRole("button", { name: "Compare models 0–40", exact: true }).click();
   const degree40 = rows.filter({ has: page.locator('button[data-level="40"]') });
   await degree40.waitFor();
   const cells = await degree40.locator("td").allTextContents();
@@ -161,8 +159,10 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.getByLabel("Source family").selectOption("polynomial");
   assert.equal(await page.locator("#preview-name").innerText(), "Degree-5 polynomial");
   await page.getByRole("button", { name: "Use this source" }).click();
+  await page.locator("#measurement-panel > summary").click();
   assert.equal(await page.getByLabel("Observations", { exact: true }).inputValue(), "100");
   await page.getByRole("button", { name: "Generate data", exact: true }).click();
+  await page.locator("#missing-panel > summary").click();
   const pattern = page.getByLabel("Missing pattern");
   const counts = page.locator("#missing-count");
   assert.equal(await pattern.inputValue(), "center");
@@ -177,17 +177,15 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.getByText("Use a specific seed", { exact: true }).click();
   await page.locator("#replay-form input[name=seed]").fill("23");
   await page.getByRole("button", { name: "Generate with this seed" }).click();
-  assert.equal(await pattern.inputValue(), "center");
-  assert.equal(await counts.innerText(), "100 measured · 10 missing (10%) · 90 available");
+  await page.locator("#missing-panel > summary").click();
+  assert.equal(await pattern.inputValue(), "none");
+  assert.equal(await counts.innerText(), "100 measured · 0 missing (0%) · 100 available");
   await pattern.selectOption("ten");
-  assert.equal(await counts.innerText(), "100 measured · 10 missing (10%) · 90 available");
-  await page.getByRole("button", { name: "Continue to split" }).press("Enter");
+  await page.getByRole("button", { name: "Apply mask and continue" }).press("Enter");
   assert.equal(await pattern.isVisible(), false);
-  assert.equal(await page.getByLabel("Split method").isVisible(), true);
-  assert.equal(await page.locator("#split-panel > summary").evaluate(summary => summary === document.activeElement), true);
-  assert.match(await page.locator("#region-share").innerText(), /27 of 90 available readings/);
-  assert.equal(await page.locator("#model-panel").isVisible(), false);
-  await page.getByRole("button", { name: "Apply split" }).click();
+  assert.equal(await page.locator("#model-panel").getAttribute("open"), "");
+  assert.equal(await page.locator("#fit-sweep").evaluate(button => button === document.activeElement), true);
+  assert.match(await page.locator("#region-share").textContent(), /27 of 90 available readings/);
   const family = page.getByLabel("Model family");
   const families = [
     { name: "polynomial", label: "Maximum degree", fits: 21, size: 21, smallLimit: 8 },
@@ -249,7 +247,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   async function applyTestPercentage(value) {
     await page.locator("#split-panel > summary").click();
     await page.getByLabel("Test percentage of available readings").fill(value);
-    await page.getByRole("button", { name: "Apply split" }).click();
+    await page.getByRole("button", { name: "Apply training–test split" }).click();
   }
   await applyTestPercentage("90");
   assert.equal(await page.locator("#training-count").innerText(), "9 training readings");

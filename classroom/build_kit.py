@@ -57,7 +57,7 @@ def main():
     reader = reading_copy()
     if args.refresh_preview:
         (ROOT / "worked-notebook.html").write_text(reader, encoding="utf-8")
-    files = [Path("index.html"), Path("missing-data.html"), Path("source-separation.html"), Path("forecast.html"), NOTEBOOK]
+    files = [Path("index.html"), Path("missing-data.html"), Path("source-separation.html"), Path("forecast.html"), NOTEBOOK, Path("classroom/cauchy-curve.json")]
     for extension in ("*.js", "*.css"):
         files.extend(sorted(path.relative_to(ROOT) for path in (ROOT / "web").glob(extension)))
     with TemporaryDirectory(dir=dist) as work:

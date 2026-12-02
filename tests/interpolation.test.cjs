@@ -96,18 +96,30 @@ test('whole-curve and gap scores for a training mean use their own uniform clean
   near(gap.gapMse, full.gapMse / 16);
 });
 
-test('rank before rounding, exclude unscored models, and zoom only over the scores passed in', () => {
-  const fits = [2, 1.00002, 1.00001, null, 0, Infinity].map((mse, level) => ({level, mse}));
-  assert.deepEqual([...rankFits(fits, 'mse')], [[4, 1], [2, 2], [1, 3]]);
-  const scores = [0, 2, 3, 4, 1000000, null];
+test('rank up to five finite errors before rounding, breaking exact ties by level', () => {
+  const fits = [2, 1.00002, 1.00001, null, 0, Infinity, 4, 1.00002].map((mse, level) => ({level, mse}));
+  assert.deepEqual([...rankFits(fits, 'mse')], [[4, 1], [2, 2], [1, 3], [7, 4], [0, 5]]);
+  assert.equal(rankFits(fits.slice(0, 2), 'mse').size, 2);
+});
+
+test('trim either tail by distance from the starting score in the displayed scale', () => {
+  const scores = [10, 9.5, 9.8, 10.1, 10.4, 9, 10.2, 11, 0.00001, 1000000, null];
   for (const log of [true, false]) {
-    const range = scoreRange(scores, 20, log);
-    assert.equal(range.ceiling, 4);
-    assert.equal(range.clipped, 1);
-    assert.ok(Number.isFinite(range.transform(0)));
-    assert.equal(scoreRange(scores, 0, log).clipped, 0);
-    for (const equal of [[], [0, 0], [4, 4], [0, 0, Number.MIN_VALUE]]) {
-      const view = scoreRange(equal, 50, log);
+    const range = scoreRange(scores, 20, log, 10);
+    assert.deepEqual([range.below, range.above], [1, 1]);
+    near((range.low + range.high) / 2, range.transform(10));
+    assert.equal(range.side(0.00001), -1);
+    assert.equal(range.side(1000000), 1);
+    assert.equal(range.side(9.8), 0);
+    const full = scoreRange([10.01, 10.08, 10.03], 0, log, 10.01);
+    const used = (full.transform(10.08) - full.transform(10.01)) / (full.high - full.low);
+    assert.ok(used > 0.9 && used < 1);
+    const down = scoreRange([10, 9.98, 9.96, 9.94, 1], 20, log, 10);
+    assert.equal(down.high, down.transform(10));
+    const up = scoreRange([1, 2, 3, 5, 1000], 20, log, 1);
+    assert.equal(up.low, up.transform(1));
+    for (const values of [[], [0, 0], [4, 4], [0, 0, Number.MIN_VALUE]]) {
+      const view = scoreRange(values, 50, log);
       assert.ok(Number.isFinite(view.low) && Number.isFinite(view.high) && view.low < view.high);
     }
   }

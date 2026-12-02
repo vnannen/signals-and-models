@@ -1,0 +1,61 @@
+{
+  "format": "signals-and-models",
+  "version": 1,
+  "exercise": "curve-fitting",
+  "source": {
+    "type": "sine",
+    "components": [
+      {
+        "frequency": 0.5,
+        "amplitude": 0.33,
+        "phase": 0
+      },
+      {
+        "frequency": 1,
+        "amplitude": 0.29,
+        "phase": 90
+      },
+      {
+        "frequency": 1.5,
+        "amplitude": 0.26,
+        "phase": -45
+      },
+      {
+        "frequency": 2,
+        "amplitude": 0.23,
+        "phase": 60
+      },
+      {
+        "frequency": 2.5,
+        "amplitude": 0.2,
+        "phase": 120
+      }
+    ]
+  },
+  "sourceParameterSeed": null,
+  "measurement": {
+    "count": 100,
+    "noise": "cauchy",
+    "scale": 0.4,
+    "seed": 23
+  },
+  "split": {
+    "method": "random",
+    "testPercent": 30
+  },
+  "model": {
+    "family": "polynomial",
+    "ignoreOutliers": true,
+    "outlierPercent": 5,
+    "maximum": 20
+  },
+  "view": {
+    "selectedLevel": 7,
+    "compressOutliers": true,
+    "includeFullFit": false,
+    "trimPercent": 20,
+    "logMse": true,
+    "revealTest": false,
+    "revealSource": false
+  }
+}

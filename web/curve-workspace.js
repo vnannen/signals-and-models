@@ -3,6 +3,18 @@
 // Both offline entry pages use the same controls and results workspace.
 document.querySelector('.curve-workspace').innerHTML = `
     <aside aria-label="Experiment settings">
+        <section class="panel selected-fit" id="selected-fit" aria-labelledby="selected-name" hidden>
+          <h3 id="selected-name">Observations</h3>
+          <div class="score-grid">
+            <div><h4>Training MSE</h4><output id="training-score">—</output><small id="training-count"></small></div>
+            <div><h4>Test MSE</h4><output id="test-score">Hidden</output><small id="test-count"></small>
+              <button id="reveal" type="button" aria-pressed="false" hidden>Reveal test results</button></div>
+            <div><h4 id="truth-heading">Source MSE</h4><output id="truth-score">Hidden</output><small id="truth-count"></small>
+              <button id="reveal-source" type="button" aria-pressed="false" hidden>Reveal source</button></div>
+          </div>
+        <p id="message" class="status" role="status"></p>
+        <p id="split-problem" class="status" role="status" hidden></p>
+      </section>
       <details class="panel workflow-step" name="workflow" id="source-panel" open>
         <summary id="source-heading"><strong>Source:</strong> <span id="source-summary">Sine (5 components)</span></summary>
         <div id="source-form-mount"></div>
@@ -20,7 +32,7 @@ document.querySelector('.curve-workspace').innerHTML = `
           <button class="primary" type="submit">Generate data</button>
           <p id="seed-display" class="field-hint" aria-live="polite">Each draw uses a new random seed.</p>
           <p id="generation-error" class="status error" role="alert" hidden></p>
-                <p id="pending-settings" class="status pending" role="status" hidden></p>
+        <p id="pending-settings" class="status pending" role="status" hidden></p>
         </form>
         <details class="seed-replay"><summary>Use a specific seed</summary>
           <form id="replay-form">
@@ -40,12 +52,12 @@ document.querySelector('.curve-workspace').innerHTML = `
         </label>
         <label>Total percentage of measured readings to hide<input id="missing-percentage" type="number" value="10" min="0" max="100" step="any" required></label>
         <p id="missing-count" class="status" role="status"></p>
-                <p id="gap-info" class="field-hint" hidden></p>
+        <p id="gap-info" class="field-hint" hidden></p>
         <p class="field-hint">Switch patterns on the same readings. The percentage is rounded to a whole reading. Choose None to restore the sample.</p>
-        <button id="continue-to-split" class="primary" type="button" aria-controls="split-panel">Continue to split</button>
+        <button id="continue-to-split" class="primary" type="button" aria-controls="model-panel">Apply mask and continue</button>
       </details>
       <details class="panel workflow-step" name="workflow" id="split-panel" hidden>
-        <summary><strong>Split:</strong> <span id="split-summary">Random (30%)</span></summary>
+        <summary><strong>Training–test split:</strong> <span id="split-summary">Random (30%)</span></summary>
         <form id="splitting" aria-label="Split the measurements">
           <label>Split method
             <select name="split"><option value="random">Random split</option><option value="region">Select an x-region</option>
@@ -69,8 +81,8 @@ document.querySelector('.curve-workspace').innerHTML = `
           </div>
           <button type="submit">Set region size</button>
         </form>
-        <button form="splitting" id="apply-split" class="primary" type="submit">Apply split</button>
-                <p id="split-draft" class="status pending" role="status" hidden></p>
+        <button form="splitting" id="apply-split" class="primary" type="submit">Apply training–test split</button>
+        <p id="split-draft" class="status pending" role="status" hidden></p>
         <p id="split-lesson" class="field-hint">Compare random and regional holdouts on the same measurements.</p>
       </details>
       <details class="panel workflow-step" name="workflow" id="model-panel" hidden>
@@ -92,10 +104,19 @@ document.querySelector('.curve-workspace').innerHTML = `
           </div>
           <label id="complexity-field"><span id="complexity-label">Maximum degree</span><input name="degree" type="number" min="0" max="100" value="20" required aria-describedby="complexity-limit"></label>
           <p id="complexity-limit" class="status" hidden></p>
-          <button id="fit-sweep" class="primary" type="submit">Compare degrees 0–20</button>
+          <label class="inline-choice"><input type="checkbox" name="ignoreOutliers"> Ignore outliers</label>
+          <label id="outlier-percent-field" hidden>Training readings to ignore (%)<input name="outlierPercent" type="number" min="0" max="100" step="any" value="5" required disabled></label>
+          <p id="outlier-hint" class="field-hint" hidden></p>
+          <button id="fit-sweep" class="primary" type="submit">Compare models 0–20</button>
           <button id="stop" type="button" hidden>Cancel fit</button>
         </form>
       </details>
+      <div class="settings-files" aria-label="Experiment settings files">
+        <button id="export-settings" type="button" title="Save the applied experiment as JSON">Export settings</button>
+        <button id="import-settings" type="button">Import settings</button>
+        <input id="settings-file" type="file" accept=".json,application/json" hidden>
+        <p id="file-status" class="status" role="status" hidden></p>
+      </div>
     </aside>
     <section id="source-stage" class="panel plot-panel source-preview" aria-labelledby="preview-title">
       <div class="panel-title">
@@ -114,38 +135,30 @@ document.querySelector('.curve-workspace').innerHTML = `
     <section id="experiment-stage" class="results" aria-label="Experiment results" hidden>
       <section class="panel plot-panel">
         <div class="panel-title">
-          <div class="plot-heading"><h2 id="data-title">Observations and fit</h2></div>
-        </div>
-        <div class="legend" aria-label="Plot legend">
-          <span class="source-key" id="source-key">Clean source</span><span class="measured-key" id="measured-key" hidden>Measured</span><span class="train-key" id="train-key" hidden>Training</span><span class="fit-key">Fit <span id="fit-degree"></span></span><span class="test-key" id="test-key" hidden>Test</span><span class="rug-key" id="rug-key" hidden>Test x positions</span><span class="band-key" id="band-key" hidden>Test region</span><span class="draft-key" id="draft-key" hidden>Proposed test region</span><span class="gap-key" id="gap-key" hidden>Masked interval</span>
-        </div>
-        <canvas id="data-plot" role="img" aria-label="Observation plot"></canvas>
-        <div class="selected-fit" id="selected-fit" hidden>
-          <h3 id="selected-name">Observations</h3>
-          <div class="score-grid">
-            <div><h4>Training MSE</h4><output id="training-score">—</output><small id="training-count"></small></div>
-            <div><h4>Test MSE</h4><output id="test-score">Hidden</output><small id="test-count"></small>
-              <button id="reveal" type="button" aria-pressed="false" hidden>Reveal test results</button></div>
-            <div><h4 id="truth-heading">Source MSE</h4><output id="truth-score">Hidden</output><small id="truth-count"></small>
-              <button id="reveal-source" type="button" aria-pressed="false" hidden>Reveal source</button></div>
+          <h2 id="data-title">Observations and fit</h2>
+          <div class="plot-controls">
+            <label id="full-fit-field" class="scale-choice" hidden><input id="full-fit" type="checkbox"> Include full fit in y range</label>
+            <button type="button" id="compress-outliers" aria-pressed="false" title="Place the 10% of visible readings furthest from their median y at the plot border" hidden>Compress outliers</button>
           </div>
         </div>
-        <p id="message" class="status" role="status"></p>
-        <p id="split-problem" class="status" role="status" hidden></p>
-        <label id="full-fit-field" class="scale-choice" hidden><input id="full-fit" type="checkbox"> Include full fit in y range <span id="fit-range-note" class="field-hint" hidden>· Part of the fit is outside the plot.</span></label>
+        <div class="legend" aria-label="Plot legend">
+          <span class="source-key" id="source-key">Clean source</span><span class="measured-key" id="measured-key" hidden>Measured</span><span class="train-key" id="train-key" hidden>Training</span><span class="fit-key">Fit <span id="fit-degree"></span></span><span class="test-key" id="test-key" hidden>Test</span><span class="rug-key" id="rug-key" hidden>Test x positions</span><span class="band-key" id="band-key" hidden>Test region</span><span class="draft-key" id="draft-key" hidden>Proposed test region</span><span id="compressed-key" class="compressed-key" hidden>Compressed outliers</span><span id="excluded-key" class="excluded-key" hidden>Ignored in fit</span><span class="gap-key" id="gap-key" hidden>Masked interval</span>
+        </div>
+        <canvas id="data-plot" role="img" aria-label="Observation plot"></canvas>
       </section>
       <section class="panel plot-panel" id="error-panel">
         <div class="panel-title">
           <h2 id="error-heading">Error by model complexity</h2>
-          <div class="axis-controls"><label>Y-axis zoom<select id="error-zoom"><option value="0">Full range</option><option value="10">Trim highest 10%</option><option value="20">Trim highest 20%</option><option value="50">Trim highest 50%</option></select></label>
+          <div class="axis-controls"><label>Y-axis zoom<select id="error-zoom" title="Trim by distance from the first model’s training MSE on the displayed scale"><option value="0">Full range</option><option value="10">Trim furthest 10%</option><option value="20">Trim furthest 20%</option><option value="50">Trim furthest 50%</option></select></label>
             <label class="scale-choice"><input id="log-scale" type="checkbox" checked> Log MSE</label></div>
         </div>
         <div class="legend">
           <span class="train-line">Training MSE</span><span class="test-line" id="test-line" hidden>Test MSE</span><span class="gap-source-key" id="gap-line" hidden>Source MSE in gaps</span>
+          <span id="start-key" class="start-key" title="Training error of the first model in the sweep" hidden>Starting MSE</span>
+          <span class="chart-ranks" id="rank-note" hidden></span>
         </div>
-        <p class="field-hint" id="rank-note" hidden></p>
-        <canvas id="error-plot" role="img" aria-label="Mean squared error against fitted parameter count"></canvas>
-        <p class="field-hint" id="zoom-note" hidden></p>
+        <canvas id="error-plot" role="img" aria-describedby="zoom-note" aria-label="Mean squared error against fitted parameter count"></canvas>
+        <p class="sr-only" id="zoom-note" hidden></p>
         <p id="no-fits" class="status" hidden>Compare models, then select a point or a table row to inspect one fit.</p>
         <details>
           <summary>Error table and fit selection</summary>

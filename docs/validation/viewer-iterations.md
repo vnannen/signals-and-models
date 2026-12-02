@@ -2,6 +2,14 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Compare a filtered fit and replay its settings
+
+Open the browser viewer and use **Import settings** on either curve exercise to load the example in the classroom kit. It opens Curve fitting with 100 readings from the five-frequency sine, Cauchy noise (scale 0.4), measurement seed 23, a 30% random test set and polynomial degrees 0–20. Degree 7 is selected. Test and source begin hidden. [Importable JSON](../../classroom/cauchy-curve.json)
+
+Of 70 training readings, filtering at 5% omits four. Degree 7 gives training MSE 1.202 on 66 readings, test MSE 406.7 on all 30 held-out readings, and whole-source MSE 0.1506. With the test set revealed, **Compress outliers** pins ten readings to the borders. **Show outliers** restores their original positions and preserves all three scores. The sidebar reports how many training readings were used. [Laptop view after both reveals](classroom-outliers.png)
+
+An offline Chrome 158 trial reproduced the selected fit and scores after exporting from Curve fitting and importing on Missing data. Opening the extracted classroom ZIP with networking disabled and importing its bundled JSON also reproduced all three displayed scores. The browser test also checks the reverse direction, unsupported files, a fully masked draw, separate display and fitting percentages, five ranks per revealed target, and both plots at 1366 × 768 and 1280 × 720. A numerical fixture trims one high and one low score around the training baseline and checks a tight range for nearly equal scores on both axis scales. [Browser trial](../../tests/curve-classroom.browser.cjs) · [Range checks](../../tests/interpolation.test.cjs) · [File and median checks](../../tests/classroom-settings.test.cjs)
+
 ## Recover the original curve before reconstructing gaps
 
 On 2 December 2026, Codex ran the student workflow in offline Chrome 158.0.8127.89 and in the packaged Apple Silicon app with Electron 45.5.0. The HTML, JavaScript and desktop build inputs came from `855fff5d8e160f3fb76a03b60261c92bc9c20c31`. The browser test also runs against a clean Git export. These are automated and browser trials. The student pilot follows.

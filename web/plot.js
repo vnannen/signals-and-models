@@ -23,10 +23,12 @@ function plot(canvas, xDomain, yDomain, xLabel, yLabel, xTicks, yTicks, yFormat 
   canvas.height = height * ratio;
   const context = canvas.getContext('2d');
   context.scale(ratio, ratio);
-  const area = { left: 66, right: width - 14, top: 12, bottom: height - 44 };
+  context.font = '13px system-ui, sans-serif';
+  const labelWidth = canvas.id === 'error-plot' ? Math.max(...yTicks.map(t => context.measureText(yFormat(t)).width)) : 0;
+  const left = Math.max(66, Math.min(width * 0.4, 28 + labelWidth));
+  const area = { left, right: width - 14, top: 12, bottom: height - 44 };
   const x = value => area.left + (value - xDomain[0]) / (xDomain[1] - xDomain[0]) * (area.right - area.left);
   const y = value => area.bottom - (value - yDomain[0]) / (yDomain[1] - yDomain[0]) * (area.bottom - area.top);
-  context.font = '13px system-ui, sans-serif';
   context.fillStyle = '#465875';
   context.strokeStyle = '#e3ebf4';
   context.lineWidth = 1;
@@ -150,4 +152,26 @@ function sourceWithin(graph, curve, from, to, color) {
   context.clip();
   path(graph, curve, color, true);
   context.restore();
+}
+
+// Project just the out-of-range parts of each fitted segment onto the plot frame.
+function markClippedFit({context, x, y, area}, curve) {
+  context.beginPath();
+  let clipped = false;
+  for (const [edge, direction] of [[area.top, -1], [area.bottom, 1]]) {
+    for (let i = 1; i < curve.length; i++) {
+      const [x0, y0] = curve[i - 1], [x1, y1] = curve[i];
+      const d0 = direction * (y(y0) - edge), d1 = direction * (y(y1) - edge);
+      if (!(d0 > 0 || d1 > 0)) continue;
+      const cross = x0 + (x1 - x0) * (d0 / (d0 - d1));
+      const from = d0 > 0 ? x0 : cross, to = d1 > 0 ? x1 : cross;
+      context.moveTo(x(from) - 0.6, edge - direction * 1.5);
+      context.lineTo(x(to) + 0.6, edge - direction * 1.5);
+      clipped = true;
+    }
+  }
+  context.strokeStyle = '#b62727';
+  context.lineWidth = 3;
+  context.stroke();
+  return clipped;
 }

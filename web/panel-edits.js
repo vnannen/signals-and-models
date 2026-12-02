@@ -30,12 +30,14 @@ function panelEdits(panel, apply, discard) {
 
 // Preserve the text of incomplete numeric entries as well as select choices.
 function fieldValues(fields) {
-  return Object.fromEntries(Array.from(fields, field => [field.name || field.id, field.value]));
+  return Object.fromEntries(Array.from(fields, field => [field.name || field.id, field.type === 'checkbox' ? field.checked : field.value]));
 }
 
 function restoreFields(fields, values) {
   for (const field of fields) {
     const key = field.name || field.id;
-    if (Object.hasOwn(values, key)) field.value = values[key];
+    if (!Object.hasOwn(values, key)) continue;
+    if (field.type === 'checkbox') field.checked = values[key];
+    else field.value = values[key];
   }
 }
