@@ -178,7 +178,7 @@
       view: {selectedLevel: 12, trimPercent: 0, logMse: true, compressOutliers: false, includeFullFit: false,
         revealTest: false, revealSource: false, smoothErrors: false}
     });
-    status('Worked example · measurement seed 23.');
+    status('Loaded notebook experiment · 80 readings · seed 23.');
   });
   if (location.hash.startsWith('#settings=')) {
     const encoded = location.hash.slice('#settings='.length);

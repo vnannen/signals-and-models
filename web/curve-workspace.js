@@ -8,7 +8,7 @@ document.querySelector('.curve-workspace').innerHTML = `
           <div class="score-grid">
             <div><h4>Training MSE</h4><output id="training-score">—</output><small id="training-count"></small></div>
             <div><h4>Test MSE</h4><output id="test-score">Hidden</output><small id="test-count"></small>
-              <button id="reveal" type="button" aria-pressed="false" hidden>Reveal test results</button></div>
+              <button id="reveal" type="button" aria-pressed="false" hidden>Reveal test</button></div>
             <div><h4 id="truth-heading">Source MSE</h4><output id="truth-score">Hidden</output><small id="truth-count"></small>
               <button id="reveal-source" type="button" aria-pressed="false" hidden>Reveal source</button></div>
           </div>
@@ -82,7 +82,7 @@ document.querySelector('.curve-workspace').innerHTML = `
       <details class="panel workflow-step" name="workflow" id="model-panel" hidden>
         <summary><strong>Model:</strong> <span id="model-summary">Polynomial (20)</span></summary>
         <form id="fitting" aria-label="Fit a model">
-          <button id="fit-sweep" class="primary" type="submit">Compare models 0–20</button>
+          <button id="fit-sweep" data-panel-action class="primary" type="submit">Compare models 0–20</button>
           <button id="stop" type="button" hidden>Cancel fit</button>
           <label>Model family
             <select name="family"><option value="polynomial">Polynomial</option><option value="spline">Natural cubic spline</option><option value="trigonometric">Trigonometric regression</option><option value="tree">Regression tree</option><option value="interpolation">Linear interpolation</option></select>
@@ -105,11 +105,14 @@ document.querySelector('.curve-workspace').innerHTML = `
           <p id="outlier-hint" class="field-hint" hidden></p>
         </form>
       </details>
-      <div class="settings-files" aria-label="Experiment settings files">
+      <div class="settings-files" role="group" aria-label="Settings files and notebook experiment">
         <button id="export-settings" type="button" title="Save the applied experiment as JSON">Export settings</button>
         <button id="import-settings" type="button">Import settings</button>
-        <button type="button" id="open-example">Open worked example</button>
         <input id="settings-file" type="file" accept=".json,application/json" hidden>
+        <div>
+          <button type="button" id="open-example" aria-describedby="example-note">Load notebook experiment</button>
+          <p id="example-note" class="field-hint">Replaces this experiment with the Python notebook’s 80 readings and fits polynomial degrees 0–12.</p>
+        </div>
         <p id="file-status" class="status" role="status" hidden></p>
       </div>
     </aside>

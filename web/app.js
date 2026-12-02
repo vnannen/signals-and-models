@@ -186,11 +186,12 @@ function compareLabel() {
 function updateFitControls() {
   const draft = fitting.elements.family.value;
   byId('stop').hidden = !worker;
-  byId('export-settings').disabled = Boolean(fitJob || worker);
-  byId('fit-sweep').textContent = compareLabel();
-  byId('fit-sweep').disabled = Boolean(!distinctTrainingX || fitJob || worker
-    || (['spline', 'interpolation'].includes(draft) && distinctTrainingX < 2));
-  showModelEdits(fieldsDiffer(modelFields, modelFieldsApplied), !byId('fit-sweep').disabled && fitting.matches(':valid'));
+  const busy = Boolean(fitJob || worker);
+  byId('export-settings').disabled = busy;
+  const minimum = ['spline', 'interpolation'].includes(draft) ? 2 : 1;
+  const valid = distinctTrainingX >= minimum && !busy && fitting.matches(':valid');
+  const edited = fieldsDiffer(modelFields, modelFieldsApplied);
+  showModelEdits(edited, valid, edited ? '' : compareLabel());
   byId('model-panel').querySelector('.edit-actions button').disabled = Boolean(worker);
 }
 
@@ -218,7 +219,7 @@ function updatePendingSettings() {
   byId('measurement-summary').textContent = measurement ? noiseLabel(measurement.settings.noise, measurement.settings.scale)
     : noiseLabel(measurementFieldsApplied.noise, Number(measurementFieldsApplied.scale));
   showMeasurementEdits(pendingSettings, experiment.matches(':valid'),
-    pendingSettings ? '' : generateLabel('Generate data', experiment.elements.seed));
+    pendingSettings ? '' : generateLabel('data', experiment.elements.seed));
   updateMaskControls();
   const region = splitting.elements.split.value === 'region';
   const count = missingData?.observations.length ?? 0;
@@ -238,13 +239,13 @@ function updatePendingSettings() {
     proposedSplit = model.splitObservations(missingData.observations, draft);
   }
   const splitEdited = fieldsDiffer(splitFields, splitFieldsApplied);
-  const splitAction = random ? generateLabel('Generate split', splitting.elements.splitSeed) : 'Generate split';
-  showSplitEdits(splitEdited, Boolean(proposedSplit), splitEdited ? '' : splitAction);
+  const splitAction = random && !splitEdited ? generateLabel('split', splitting.elements.splitSeed) : '';
+  showSplitEdits(splitEdited, Boolean(proposedSplit), splitAction);
   const seedNote = byId('split-generation-note');
   if (random) {
     const last = activeSplit?.settings.split === 'random' ? 'Last split seed ' + activeSplit.settings.seed + '. ' : '';
     seedNote.textContent = last + (splitting.elements.splitSeed.value === ''
-      ? 'Generate split reshuffles these readings.' : 'The fixed seed repeats the assignment on these readings.');
+      ? 'A new split reshuffles these readings.' : 'The fixed seed repeats the assignment on these readings.');
   } else seedNote.textContent = 'The same regions select the same readings. Edit the region settings to try a different holdout.';
   byId('split-summary').textContent = activeSplit ? splitLabel(activeSplit.settings, activeSplit) : initialSplitLabel();
   byId('split-draft').hidden = !pendingSplit;
@@ -293,7 +294,7 @@ function acceptSource(source) {
   if (!generate(seed, source, seed !== undefined && seed === measurement?.seed ? splitSeed : seed)) return;
   sourceSeedApplied = byId('source-editor').elements.drawSeed.value;
   sourceChanged = false;
-  showSourceEdits(false, true, generateLabel('Generate source', byId('source-editor').elements.drawSeed));
+  showSourceEdits(false, true, generateLabel('source', byId('source-editor').elements.drawSeed));
 }
 
 const sourceEditor = createSourceEditor(model, acceptSource, preview => {
@@ -304,7 +305,7 @@ const sourceEditor = createSourceEditor(model, acceptSource, preview => {
   sourceChanged = differentCurve;
   byId('source-summary').textContent = sourceName(source);
   const valid = Boolean(preview) && byId('source-editor').elements.drawSeed.validity.valid;
-  showSourceEdits(dirty, valid, dirty ? '' : generateLabel('Generate source', byId('source-editor').elements.drawSeed));
+  showSourceEdits(dirty, valid, dirty ? '' : generateLabel('source', byId('source-editor').elements.drawSeed));
   if (changedView && measurement && sourcePanel.open) showWorkspace();
 });
 function editSource() {
@@ -849,7 +850,7 @@ function renderResults() {
   }
   byId('no-fits').hidden = Boolean(!activeSplit?.training.length || results.length || worker);
   byId('reveal').setAttribute('aria-pressed', String(revealed));
-  byId('reveal').textContent = revealed ? 'Hide test results' : 'Reveal test results';
+  byId('reveal').textContent = revealed ? 'Hide test' : 'Reveal test';
   byId('test-key').hidden = byId('test-line').hidden = !revealed || !activeSplit?.test.length;
   scoreTable.replaceChildren();
   byId('complexity-column').textContent = families[family].label;

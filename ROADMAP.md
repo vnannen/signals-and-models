@@ -76,7 +76,7 @@ Students can now design a sum of sine waves or a polynomial, preview it on its o
 
 ## Browser model comparison milestone
 
-The earlier Chrome trial verified a sweep of degrees 0 through 12. Students can reopen it with **Open worked example**. On seed 23, degree 7 has a lower held-out error than degree 12. [Reproduce the comparison](docs/validation/viewer-iterations.md#browser-model-comparison)
+The earlier Chrome trial verified a sweep of degrees 0 through 12. Students can reopen it with **Load notebook experiment**. On seed 23, degree 7 has a lower held-out error than degree 12. [Reproduce the comparison](docs/validation/viewer-iterations.md#browser-model-comparison)
 
 Use the playbooks to record changes between checkpoints and review the evidence when a capability is ready. [Commit playbook](docs/commit-playbook.md) · [Milestone playbook](docs/milestone-playbook.md)
 

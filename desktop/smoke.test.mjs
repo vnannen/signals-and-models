@@ -56,18 +56,23 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.locator("#source-heading").click();
   assert.equal(await page.locator("#source-stage").isVisible(), false);
   await page.locator("#measurement-panel > summary").click();
-  await page.getByRole("button", {name: "Generate data", exact: true}).click();
+  await page.getByRole("button", {name: "Generate new data", exact: true}).click();
   assert.equal(await page.locator("#model-panel").getAttribute("open"), "");
   assert.equal(await page.locator("#training-count").innerText(), "70 training readings");
   assert.equal(await page.locator("#test-count").innerText(), "30 test readings");
   await page.reload();
-  await page.getByRole("button", { name: "Open worked example" }).click();
+  await page.getByRole("button", { name: "Load notebook experiment" }).click();
   await page.locator('#scores button[data-level="12"]').waitFor({ state: "attached" });
   await page.getByText("Error table and fit selection", { exact: true }).click();
   const rows = page.locator("#scores tr");
   assert.equal(await rows.count(), 13);
   assert.equal(await rows.nth(12).locator("td").last().innerText(), "Hidden");
-  await page.getByRole("button", { name: "Reveal test results" }).click();
+  await page.getByRole("button", { name: "Reveal test" }).click();
+  await page.getByRole("button", {name: "Hide test", exact: true}).click();
+  assert.equal(await page.locator("#test-key").isVisible(), false);
+  assert.equal(await page.locator("#test-score").innerText(), "Hidden");
+  await page.getByRole("button", {name: "Reveal test", exact: true}).click();
+  assert.equal(await page.locator("#test-key").isVisible(), true);
   assert.equal(await page.locator("#training-count").innerText(), "56 training readings");
   assert.equal(await page.locator("#test-count").innerText(), "24 test readings");
   assert.equal(await page.locator("#missing-panel").isVisible(), false);
@@ -100,7 +105,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   assert.equal(await page.locator("#truth-score").innerText(), score);
   await page.getByRole("button", { name: "Hide source", exact: true }).click();
   await page.getByLabel("Maximum degree", { exact: true }).fill("40");
-  await page.getByRole("button", { name: "Compare models 0–40", exact: true }).click();
+  await page.locator("#model-panel").getByRole("button", { name: "Apply changes", exact: true }).click();
   const degree40 = rows.filter({ has: page.locator('button[data-level="40"]') });
   await degree40.waitFor();
   const cells = await degree40.locator("td").allTextContents();
@@ -108,7 +113,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   assert.ok(Number.isFinite(Number(cells[2])));
 
   await page.getByRole("link", { name: "Missing data", exact: true }).click();
-  await page.getByRole("button", { name: "Open worked example" }).click();
+  await page.getByRole("button", { name: "Load notebook experiment" }).click();
   await page.locator('#scores button[data-level="12"]').waitFor({ state: "attached" });
   await page.locator("#missing-panel > summary").click();
   assert.equal(await page.getByLabel("Missing pattern").inputValue(), "none");
@@ -127,7 +132,12 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.getByRole("link", { name: "Time-series forecasting" }).click();
   assert.equal(await page.title(), "Time-series forecasting · " + name);
   await page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
-  await page.getByRole("button", { name: "Reveal test results" }).click();
+  await page.getByRole("button", { name: "Reveal test" }).click();
+  assert.equal(await page.locator("#forecast-test-key").isVisible(), true);
+  await page.getByRole("button", {name: "Hide test", exact: true}).click();
+  assert.equal(await page.locator("#forecast-test-key").isVisible(), false);
+  assert.equal(await page.locator("#forecast-scores tr").first().locator("td").last().innerText(), "Hidden");
+  await page.getByRole("button", {name: "Reveal test", exact: true}).click();
   const forecasts = page.locator("#forecast-scores tr");
   const arma = forecasts.filter({ has: page.getByRole("button", { name: "ARMA(1,1)", exact: true }) });
   assert.equal(await arma.locator("td").last().innerText(), "5.298");
@@ -148,7 +158,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.getByLabel("Series CSV").setInputFiles(csv);
   await page.getByRole("button", { name: "Fit and forecast" }).click();
   assert.match(await page.locator("#forecast-status").innerText(), /28 training steps · 7 test steps/);
-  await page.getByRole("button", { name: "Reveal test results" }).click();
+  await page.getByRole("button", { name: "Reveal test" }).click();
   const seasonal = forecasts.filter({ has: page.getByRole("button", { name: "Seasonal average" }) });
   assert.equal(await seasonal.locator("td").last().innerText(), "0");
 
@@ -162,7 +172,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.locator("#source-panel").getByRole("button", { name: "Apply changes", exact: true }).click();
   await page.locator("#measurement-panel > summary").click();
   assert.equal(await page.getByLabel("Observations", { exact: true }).inputValue(), "100");
-  await page.getByRole("button", { name: "Generate data", exact: true }).click();
+  await page.getByRole("button", { name: "Generate new data", exact: true }).click();
   await page.locator("#missing-panel > summary").click();
   const pattern = page.getByLabel("Missing pattern");
   const counts = page.locator("#missing-count");
@@ -226,23 +236,24 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await family.selectOption("interpolation");
   await page.getByLabel("Smoothing", {exact: true}).selectOption("box");
   await page.getByLabel("Maximum box width (x units)").fill("0.4");
-  await page.getByRole("button", {name: "Compare widths 0–0.4"}).click();
+  await page.locator("#model-panel").getByRole("button", {name: "Apply changes"}).click();
   await page.locator('#scores tr[data-level="0.4"]').waitFor({state: "attached"});
   assert.equal(await rows.count(), 11);
   const smoothFirst = await page.locator("#truth-score").innerText();
   await page.getByLabel("Order", {exact: true}).selectOption("after");
-  await page.getByRole("button", {name: "Compare widths 0–0.4"}).click();
+  await page.locator("#model-panel").getByRole("button", {name: "Apply changes"}).click();
   await page.locator('#scores tr[data-level="0.4"]').waitFor({state: "attached"});
   assert.notEqual(await page.locator("#truth-score").innerText(), smoothFirst);
   await page.getByLabel("Smoothing", {exact: true}).selectOption("gaussian");
-  await page.getByRole("button", {name: "Compare widths 0–0.4"}).click();
+  await page.locator("#model-panel").getByRole("button", {name: "Apply changes"}).click();
   await page.locator('#scores tr[data-level="0.4"]').waitFor({state: "attached"});
   assert.match(await page.locator("#selected-name").innerText(), /Gaussian σ/);
   await page.getByLabel("Smoothing", {exact: true}).selectOption("none");
-  await page.getByRole("button", {name: "Interpolate training readings"}).click();
+  await page.locator("#model-panel").getByRole("button", {name: "Apply changes"}).click();
   await page.locator("#stop").waitFor({state: "hidden"});
   assert.equal(await rows.count(), 1);
   assert.equal(await page.locator("#training-score").innerText(), "0");
+  assert.equal(await page.getByRole("button", {name: "Interpolate training readings"}).isVisible(), true);
 
   async function applyTestPercentage(value) {
     await page.locator("#split-panel > summary").click();
@@ -319,7 +330,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.locator("#system-panel").getByRole("button", {name: "Apply changes"}).click();
   const editFirstSource = page.getByRole("button", { name: /^Edit source 1,/ });
   await editFirstSource.click();
-  await page.getByRole("button", { name: "Generate source", exact: true }).click();
+  await page.getByRole("button", { name: "Generate new source", exact: true }).click();
   assert.equal(await page.locator("#edit-panel").getAttribute("open"), null);
   await editFirstSource.click();
   await page.getByLabel("Source family").selectOption("burst");
@@ -335,7 +346,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   assert.match(await page.locator("#component-plots h4").first().innerText(), /100%/);
 
   const sensors = page.locator("#measurement-panel");
-  await sensors.getByRole("button", {name: "Generate data", exact: true}).waitFor();
+  await sensors.getByRole("button", {name: "Generate new data", exact: true}).waitFor();
   await page.locator("#sensor-settings input[name=seed]").fill("0");
   await sensors.getByRole("button", {name: "Apply changes"}).click();
   await sensors.getByRole("button", {name: "Generate data (fixed seed)", exact: true}).click();

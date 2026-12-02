@@ -5,8 +5,8 @@ function panelEdits(panel, apply, discard, generate = apply) {
   const row = document.createElement('div');
   row.className = 'edit-actions';
   row.hidden = true;
-  const make = (label, action) => {
-    const button = document.createElement('button');
+  const make = (label, action, existing) => {
+    const button = existing || document.createElement('button');
     button.type = 'button';
     button.textContent = label;
     button.addEventListener('click', action);
@@ -18,7 +18,7 @@ function panelEdits(panel, apply, discard, generate = apply) {
     event.preventDefault();
     if (edited) apply();
     else generate();
-  });
+  }, panel.querySelector('button[data-panel-action]'));
   const form = panel.querySelector(':scope > form');
   if (form && !form.querySelector('button[type="submit"]')) {
     // Enter in a numeric field invokes the same action as the button above the form.
@@ -37,13 +37,13 @@ function panelEdits(panel, apply, discard, generate = apply) {
     row.hidden = !dirty && !primaryLabel;
     discardButton.hidden = !dirty;
     commit.textContent = primaryLabel || 'Apply changes';
-    commit.disabled = !valid;
+    commit.disabled = row.hidden || !valid;
     state.textContent = dirty ? ' · Unapplied changes' : '';
   };
 }
 
-function generateLabel(action, seedField) {
-  return seedField.value === '' ? action : action + ' (fixed seed)';
+function generateLabel(subject, seedField) {
+  return seedField.value === '' ? 'Generate new ' + subject : 'Generate ' + subject + ' (fixed seed)';
 }
 
 // Preserve the text of incomplete numeric entries as well as select choices.

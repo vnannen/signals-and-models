@@ -56,7 +56,7 @@
     const weightLabel = { inverse: '1/d', 'inverse-square': '1/d²', linear: 'Linear falloff' }[settings.weighting];
     get('measurement-summary').textContent = noiseLabel(settings.noise, settings.scale) + ' · ' + record.time.length
       + ' readings · ' + weightLabel;
-    showSensorEdits(pending, form.matches(':valid'), pending ? '' : generateLabel('Generate data', form.elements.seed));
+    showSensorEdits(pending, form.matches(':valid'), pending ? '' : generateLabel('data', form.elements.seed));
     const sampleRate = (record.time.length - 1) / model.recordingSeconds;
     get('measurement-status').textContent = 'Seed ' + record.seed + ' · ' + record.time.length
       + ' observations per sensor · ' + format(sampleRate) + ' samples/s.'
@@ -223,7 +223,7 @@
   }, (source, changed) => {
     changed ||= get('source-editor').elements.drawSeed.value !== sourceSeeds[editorIndex];
     const valid = Boolean(source) && get('source-editor').elements.drawSeed.validity.valid;
-    showEditorEdits(changed, valid, changed ? '' : generateLabel('Generate source', get('source-editor').elements.drawSeed));
+    showEditorEdits(changed, valid, changed ? '' : generateLabel('source', get('source-editor').elements.drawSeed));
     get('source-summary').textContent = sourceName(sources[editorIndex]);
     const state = changed ? (source ? 'Unapplied edit' : 'Incomplete edit') : '';
     get('preview-edit-state').textContent = state;

@@ -84,7 +84,7 @@ function selectForecast(index) {
 
 function renderForecasts() {
   reveal.setAttribute('aria-pressed', String(revealed));
-  reveal.textContent = revealed ? 'Hide test results' : 'Reveal test results';
+  reveal.textContent = revealed ? 'Hide test' : 'Reveal test';
   document.getElementById('forecast-test-key').hidden = !revealed;
   scores.replaceChildren();
   forecasts.forEach(({ name, phi, theta, trainingMse, testMse }, index) => {
