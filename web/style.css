@@ -46,8 +46,7 @@ button:disabled { opacity: .55; cursor: default; }
 .legend .band-key::before { height: 10px; border: 1px solid #ad713b; background: #ffead6; }
 .legend .test-line::before { border-top: 3px dashed #a3490c; }
 canvas { width: 100%; display: block; }
-#data-plot { height: clamp(235px, 34vh, 360px); }
-#error-plot { height: 235px; }
+#data-plot, #error-plot { height: clamp(235px, 34vh, 360px); }
 .status { min-height: 1.3em; margin: 6px 0 0; font-size: .875rem; color: #415069; }
 .status.error { color: #982b2b; }
 .scale-choice { white-space: nowrap; }
