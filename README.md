@@ -56,7 +56,7 @@ Choose **Source separation** beside **Curve fitting**. The first draw mixes a fi
 
 Fold the ring by clicking its count heading, such as **2 sources · 6 sensors**. The folded source editor shows the selected family and complexity. **Use this source** applies an edit. Expand **Sensor measurements** to change the noise, observation count or distance weighting, then generate a fresh draw or use a specific seed. Its folded summary describes the displayed recording and flags pending changes.
 
-Choose **Compute principal components** and predict which original signal each score resembles. **Reveal sources** displays the time-aligned originals and the signed correlations. Change the source order or flip the sign of a component to inspect a match. **Component weights by sensor** shows how the centered measurements combine to form each score. Try one source with zero noise, then add a second and see how the fraction of variance and the correlations change. [Open the exercise](source-separation.html)
+Choose **Compute principal components** and predict which original signal each score resembles. **Reveal sources** displays the time-aligned originals and the signed correlations. Change the source order or flip the sign of a component to inspect a match. **Component weights by sensor** shows how the centered measurements combine to form each score. Try one source with zero noise, then add a second and see how the fraction of variance and the correlations change. [Open Source separation online](https://vnannen.github.io/signals-and-models/source-separation.html) · [Open the local exercise](source-separation.html)
 
 ### Try heartbeat and muscle activity
 

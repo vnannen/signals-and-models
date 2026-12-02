@@ -2,6 +2,19 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Browsing sources and sensors on one recording
+
+**2 December 2026.** Codex followed the student exercise in an automated walkthrough using Chrome 158.0.8127.89. The browser opened `index.html` offline from a clean export of `c97cc63adb8c11e98e92ac5bc3fd778e5db092ac`. The question was whether a student could move between the source waveforms, sensor readings and PCA results while comparing the same recording. [Student instructions](../../README.md#source-separation)
+
+1. From the home page, open **Source separation**. Keep the five-component sine (S1) and the five-step function (S2). Increase the sensor count from four to six. Keep inverse-distance weights, Gaussian noise with σ = 0.5 and measurement seed 23. Inspect E6. Each sensor has 256 readings on the same ten-second interval.
+2. Choose **Compute principal components**, predict which source PC1 resembles, then **Reveal sources**. All six components have measurable variance. PC1 explains 60.14% of the sensor variance. Its signed correlations with the clean sine and step sources are +0.615 and +0.708 respectively.
+3. Fold the system panel and select S2 under **Other signals**. The staircase fills the main preview while the other seven waveforms remain available below it. Reopen the system panel to see S2 selected on the ring. Switch to a sensor and back. The measurement seed and the entire correlation table stay the same.
+4. Change S2 from five jumps to three in the editor. Browse another signal and return to the draft. **Cancel edit** restores the five-step source and preserves the PCA table. Repeat the edit and choose **Use this source**. The three-step source takes effect and the previous PCA result clears.
+
+![Source S2 selected on the six-sensor ring. The five-step waveform is enlarged, the other signals appear below, and the folded panels show the source and measurement settings.](browsing-sources-and-sensors.png)
+
+With four sources and twelve sensors, all 15 other waveforms were reachable below the preview. The browser walkthrough checked layouts from 390 to 1,370 pixels wide. All 44 model tests, the exact polynomial reference and the Python notebook comparison passed. A classroom pilot can now ask students to explain what the two correlations tell them about PC1. [Sensor and PCA tests](../../tests/source-separation.test.cjs)
+
 ## Comparing sensor counts on pulse and burst sources
 
 **2 December 2026.** An automated Chrome 158.0.8127.89 walkthrough opened `index.html` from the extracted offline classroom ZIP, built from a clean export of `a2038c28e84b213eab23819e4239dee6d14c09ce`. It followed the [student exercise](../../README.md#try-heartbeat-and-muscle-activity). A student pilot is pending.

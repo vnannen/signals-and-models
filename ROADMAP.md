@@ -2,6 +2,10 @@
 
 ## Source separation
 
+### Signal browsing milestone
+
+Students can select a source or sensor on the ring, see its waveform in the main preview and browse the remaining signals below it. They can fold the settings panels and compare traces while keeping the recording and PCA result in view. In the six-sensor example, students can ask why PC1 correlates with both the sine and the staircase. The next development milestone is onset detection on a selected trace. [Reproducible trial and screenshot](docs/validation/viewer-iterations.md#browsing-sources-and-sensors-on-one-recording) · [Planned detector exercise](#later-smoothing-and-event-detection)
+
 ### PCA setup milestone
 
 The **Source separation** tab opens with a five-frequency sine wave, a five-step function and four sensors. Select a sensor and predict which shape will be easiest to recognize. **Compute principal components** ranks the new traces by variance. **Reveal sources** puts the originals on the same time axis and displays a signed correlation for each pairing. The ring supports one to four sources, up to three sensors per source, linear or inverse-distance falloff (1/d or 1/d²), and independent sensor noise. The opening Gaussian standard deviation is 0.5. [Open the exercise](source-separation.html) · [Student instructions](README.md#source-separation)

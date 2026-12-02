@@ -1,5 +1,9 @@
 # Project journal
 
+## 2 December 2026 — Keeping a recording fixed while browsing its signals
+
+A student comparing a source with several noisy sensors needs to know they all belong to one draw. Selecting a waveform now changes the main preview and leaves the recording and its PCA result in place. The folded panels summarize the source and measurement settings and flag pending edits. Students can try an edit, visit a sensor, then return to the draft and decide whether to apply it. [Six-sensor walkthrough](validation/viewer-iterations.md#browsing-sources-and-sensors-on-one-recording)
+
 ## 2 December 2026 — Holding the sources fixed while adding sensors
 
 Students can compare two, four and six sensors on one realization. Keeping the source positions and the noise at shared sensor angles fixed lets them attribute differences to the new channels. The opening ring uses independent Gaussian measurements with σ = 0.5. A noise-free run remains the single-source control. Heartbeat and muscle burst are now editable sources in both exercises. The event editor starts with one complete event and can show three with the surrounding quiet. [Student exercise](../README.md#try-heartbeat-and-muscle-activity) · [Verified comparison](validation/viewer-iterations.md#comparing-sensor-counts-on-pulse-and-burst-sources)
