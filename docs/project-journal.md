@@ -4,7 +4,7 @@
 
 The sweep already lets a student select a single fitted curve. We will give it one comparison button and move the selected model's three scores next to the curve. A high-complexity fit can otherwise set the vertical scale for an entire sweep. In the recorded harmonic example, test MSE was 0.03821 at five harmonics and 707,574 at twenty. A zoomed view and separate rankings for held-out measurements and clean gap recovery will let students discuss which target each fit predicts well. [Recorded comparison](validation/viewer-iterations.md#sweeping-four-model-families-to-20) · [Planned controls and interpolation exercise](../ROADMAP.md#compare-models-and-reconstruct-gaps)
 
-The interpolation exercise uses one rule across the training span. Students can connect the raw readings or smooth all of them first and connect the estimates. This lets them see the effect of smoothing where readings are dense as well as across a gap, and compare the cost in training error with any gain in recovery. [Interpolation example](technical-roadmap.md#how-should-smoothing-and-linear-interpolation-work-together)
+The interpolation exercise will let students apply the same box or Gaussian window in either order. Smoothing first can shift an endpoint and tilt the line across a gap. Interpolating first gives the smoother a complete curve and can round a bend near the edge. Keeping the same width and split lets students attribute the difference to the order of the operations. [Interpolation example](technical-roadmap.md#how-should-smoothing-and-linear-interpolation-work-together)
 
 ## 2 December 2026 — Keeping a recording fixed while browsing its signals
 
