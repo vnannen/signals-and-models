@@ -10,6 +10,12 @@ The browser passes an exact small example and a degree-100 fit to a cubic on exa
 
 For one accepted source, hold the observed data, mask and candidate fits fixed. Score predictions at the hidden measurement positions and score recovery on an evenly spaced clean grid in the same band. Also evaluate the clean source at the hidden positions. This separates the effect of changing the target from the effect of changing where the score is measured. Repeat with clustered coverage. Record the locations, rankings and which conclusions depend on the sampling design. [First observation](scientific-journal.md#30-november-2026--what-is-the-error-of-the-true-source)
 
+## How should students smooth the endpoints of a gap?
+
+Start with the last training reading before an interior gap and the first one after it. A straight line between them gives the raw interpolation baseline. For **linear interpolation with smoothed endpoints**, decide how to estimate the response at each anchor x. A mean of a few training readings on that side is easy to explain. A local straight-line fit also accounts for a slope and for unevenly spaced x positions. The smoother and its window size are open choices.
+
+Compare both ideas on a noisy straight ramp and on a step near a gap edge. Which suppresses a single noisy endpoint, and when does a wider window blur a real change? Use only training data to estimate the endpoints. Reveal the clean source afterward to score both methods over the same gap. [Planned exercise](../ROADMAP.md#compare-models-and-reconstruct-gaps)
+
 ## How does the PCA exercise measure and mix sources?
 
 The browser samples the accepted source generators at equally spaced times over ten seconds, mapping the interval to the source editor’s coordinates [−1, 1]. Each sensor receives a weighted sum of those same source values and an independent noise draw. Only the measured sensor columns enter the covariance calculation. The reveal compares the component scores with the original source arrays. The browser, classroom ZIP and desktop app use the same implementation. [Source evaluator](../web/sources.js) · [Measurement and PCA implementation](../web/separation-model.js) · [Trial settings](validation/viewer-iterations.md#source-separation-on-a-sensor-ring)
