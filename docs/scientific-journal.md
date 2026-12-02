@@ -2,6 +2,10 @@
 
 Record what an experiment shows about the data or the model. Give the inputs, observation, interpretation and limits. Follow-up investigations belong in the [technical roadmap](technical-roadmap.md). Decisions about the application belong in the [project journal](project-journal.md).
 
+## What changed when more sensors measured the same bursts?
+
+On measurement seed 23, PC1’s correlation with the synthetic diaphragm source increased from +0.514 to +0.596 to +0.655 as the array grew from two to four to six sensors. PC2’s heartbeat correlation increased from +0.436 to +0.522 to +0.585. The experiment used 2,001 readings, linear distance weights and independent Gaussian noise with σ = 0.5. The same two physical locations supplied identical readings throughout. To investigate generalization, repeat the comparison on fresh measurement seeds and then on different source realizations. Match absolute correlations when a component changes sign. [Settings and results](validation/viewer-iterations.md#comparing-sensor-counts-on-pulse-and-burst-sources)
+
 ## When does a high-variance component mix two sources?
 
 **2 December 2026, worked example.** Take four synchronous readings from each of two centered sources, `s1 = [1, 1, -1, -1]` and `s2 = [1, -1, 1, -1]`. They have equal variance and zero correlation. Form two noiseless sensors, `x1 = s1 + 0.5 s2` and `x2 = 0.5 s1 + s2`. Compute PCA on the two sensor columns.

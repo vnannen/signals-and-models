@@ -1,5 +1,9 @@
 # Project journal
 
+## 2 December 2026 — Holding the sources fixed while adding sensors
+
+Students can compare two, four and six sensors on one realization. Keeping the source positions and the noise at shared sensor angles fixed lets them attribute differences to the new channels. The opening ring uses independent Gaussian measurements with σ = 0.5. A noise-free run remains the single-source control. Heartbeat and muscle burst are now editable sources in both exercises. The event editor starts with one complete event and can show three with the surrounding quiet. [Student exercise](../README.md#try-heartbeat-and-muscle-activity) · [Verified comparison](validation/viewer-iterations.md#comparing-sensor-counts-on-pulse-and-burst-sources)
+
 ## 2 December 2026 — Putting sensor mixtures and PCA first
 
 Source separation is the student's task and PCA is the first method. We built a separate exercise beside Curve fitting using the existing source families. A sine wave and a staircase give students two shapes they can already identify. Measuring them together and comparing component scores with the known signals makes the mixing geometry testable on its own.

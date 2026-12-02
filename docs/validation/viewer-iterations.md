@@ -2,6 +2,29 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Comparing sensor counts on pulse and burst sources
+
+**2 December 2026.** An automated Chrome 158.0.8127.89 walkthrough opened `index.html` from the extracted offline classroom ZIP, built from a clean export of `a2038c28e84b213eab23819e4239dee6d14c09ce`. It followed the [student exercise](../../README.md#try-heartbeat-and-muscle-activity). A student pilot is pending.
+
+1. In Curve fitting choose **Pulse → Heartbeat**. Inspect one event, zoom out to three and back. The first waveform reappears exactly. Choose **Eye blink**, set the paired blink chance to 100%, accept it, generate data, apply a split and fit a polynomial.
+2. Open **Source separation**. The initial sine and staircase draw uses four sensors, seed 23, 256 readings, inverse-distance weights and Gaussian σ = 0.5. All four components have measurable variance. PC1 explains 62.76% and has correlations +0.590 and +0.698 with the originals.
+3. Edit S1 to **Pulse → Heartbeat** and S2 to **Burst → Diaphragm muscle**. Keep the preset parameters and source seeds (23). Switching between muscle and regular vibration preserves the edited timing. A new source seed changes the waveform. Replaying the original seed reproduces it. The three-burst preview extends to 11.59 s. Sensor measurements use the first ten seconds.
+4. Choose linear falloff and 2,001 observations, then replay measurement seed 23 with Gaussian σ = 0.5. Compute PCA and reveal the sources for two, four and six sensors. The table gives signed Pearson correlations on the same times. The opposite sensors shared by all three arrays receive exactly the same readings.
+
+| Sensors | PC1 with heartbeat | PC1 with muscle | PC2 with heartbeat | PC2 with muscle |
+| ---: | ---: | ---: | ---: | ---: |
+| 2 | −0.226 | +0.514 | +0.436 | +0.213 |
+| 4 | +0.185 | +0.596 | +0.522 | −0.155 |
+| 6 | +0.198 | +0.655 | +0.585 | −0.185 |
+
+The walkthrough also opened the twelve-sensor array with four sources, inspected sensor 12 and reduced the source count to three, then one. The sensor control and selected trace moved within the respective limits of nine and three. With one source and zero noise, PC1 explained 100%. All sixteen buttons in the largest array were visible and separate at viewport widths of 390, 820, 1,100 and 1,370 pixels. [Twelve-sensor ring](twelve-sensor-ring.png)
+
+![One heartbeat with quiet time before the P wave and after the T wave.](heartbeat-preview.png)
+
+![Three seeded diaphragm bursts and their intervening quiet intervals.](diaphragm-preview.png)
+
+All 44 model tests, the exact polynomial reference and the notebook comparison passed. A separate NumPy calculation reproduced the eigenvalues and absolute source correlations for noisy arrays of four, six and twelve sensors within 2 × 10⁻¹². The Chrome trial raised no browser errors and requested no network resources. The Apple Silicon app extracted from its ZIP passed its offline smoke test. The classroom ZIP contains 19 files and has SHA-256 `6ceb50df53544a2131625219e558ee8698c29cc1808b5f64f45895091e4b1b31`. [Event tests](../../tests/event-sources.test.cjs) · [Sensor and PCA tests](../../tests/source-separation.test.cjs)
+
 ## Source separation on a sensor ring
 
 **2 December 2026.** An automated walkthrough followed the student instructions from `index.html` in Google Chrome 158.0.8127.89, first on a local web server and then directly from the extracted offline classroom ZIP. The package was built from a clean export of `10a08c345880707bc3f52010f64a8c0964c614a3`. [Student instructions](../../README.md#source-separation)
