@@ -1,14 +1,14 @@
 # Signals & Models roadmap
 
-## Planned multisensor lesson
+## Source separation
 
-### Next milestone in Source separation
+### PCA setup milestone
 
-Add **Source separation** beside **Curve fitting** in the exercise navigation. Start with two existing, visibly different sources, a sine wave and a step function, and four sensors. The question for students is which original signals they can recognize in the sensor readings and in the principal components.
+The **Source separation** tab opens with a five-frequency sine wave, a five-step function and four sensors. Select a sensor and predict which shape will be easiest to recognize. **Compute principal components** ranks the new traces by variance. **Reveal sources** puts the originals on the same time axis and displays a signed correlation for each pairing. The ring supports one to four sources, one to eight sensors, two distance rules and independent sensor noise. [Open the exercise](source-separation.html) · [Student instructions](README.md#source-separation)
 
-1. Select one to four sources on the inner ring and edit them individually. Arrange the chosen number of sensors evenly around the outside. Sample every source at the same regularly spaced times. Each sensor measures a distance-weighted sum with its own noise draw. Let students compare inverse-distance and inverse-square weighting and click a sensor to inspect its clean mixture and measurements.
-2. Choose **Compute principal components** to run PCA on the centered sensor measurements. Show the score traces ranked by explained variance, together with the sensor weights. Let students predict a match, reveal the original source traces on the same time axis, and compare the signed correlations for every component and source.
-3. Check one varying noiseless source first. All sensor traces should be proportional and the first component should explain 100% of their variance. Then reproduce the two-source example with variance shares of 90% and 10%. The leading component correlates equally strongly with both sources. [Acceptance checks](docs/requirements.md#planned-sensor-and-pca-exercise) · [Worked two-source example](docs/scientific-journal.md#when-does-a-high-variance-component-mix-two-sources)
+With one varying noiseless source, PC1 explains 100% of the variance. In the two-source opening example, PC1 explains 85.61% and correlates with both the sine wave and the staircase. A separate four-reading calculation gives exact 90%/10% shares and checks the PCA implementation. [Browser trial](docs/validation/viewer-iterations.md#source-separation-on-a-sensor-ring) · [Analytical example](docs/scientific-journal.md#when-does-a-high-variance-component-mix-two-sources)
+
+The next Source separation milestone adds the heartbeat pulse and muscle burst to this experiment. Once students can recognize these events and their quiet intervals, they can try to detect them on a sensor or component trace.
 
 ### Later pulse and burst sources
 

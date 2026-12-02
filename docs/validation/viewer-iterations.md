@@ -2,6 +2,25 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Source separation on a sensor ring
+
+**2 December 2026.** An automated walkthrough followed the student instructions from `index.html` in Google Chrome 158.0.8127.89, first on a local web server and then directly from the extracted offline classroom ZIP. The package was built from a clean export of `10a08c345880707bc3f52010f64a8c0964c614a3`. [Student instructions](../../README.md#source-separation)
+
+1. Choose **Source separation**. Keep the five-frequency sine (S1), five-step function (S2), four sensors, inverse-distance weights, 256 readings over ten seconds, seed 23 and zero noise. Select two different sensors and inspect the weights shown alongside their mixtures.
+2. Choose **Compute principal components**. Two components have measurable variance. Before the reveal, predict which source PC1 resembles. Choose **Reveal sources** and compare the time-aligned waveforms with the signed correlations below.
+3. Flip PC1’s sign and swap the source order. Each sign or column follows the corresponding trace. Edit S2 to a driven pendulum and accept it. The previous PCA result clears. Reduce the experiment to just S1 and recompute. PC1 now explains 100%.
+4. Try eight sensors, inverse-square weights, Gaussian noise with standard deviation 0.2, and 300 readings. For sensor 8, measurement seed 1234 reproduced the same plotted samples after a fresh draw. With a constant zero source and zero noise, the page explained why the recording has no variance to analyze.
+
+| Default component | Explained variance | Correlation with sine | Correlation with staircase |
+| --- | ---: | ---: | ---: |
+| PC1 | 85.61% | +0.604 | +0.790 |
+| PC2 | 14.39% | +0.797 | −0.613 |
+| PC3 and PC4 | 0% each | Undefined | Undefined |
+
+![Four sensors around two sources, the component scores beside the original traces, and their signed correlations.](source-separation.png)
+
+All 38 automated browser-model tests passed, including a separate analytical mixture with exactly 90% and 10% explained variance. The exact polynomial reference and the classroom notebook’s 50-draw comparison also passed. The walkthrough covered a 390-pixel viewport, loaded no external resources, and raised no browser errors. The Apple Silicon desktop package passed its offline smoke test including PCA and its code-signature check. The classroom ZIP contains 18 files and has SHA-256 `e1a6481a92d9e33bcde322a7435424f9aa571c2b7ac09d0ec9979d7430961e40`. A student pilot is still open. [PCA numerical tests](../../tests/source-separation.test.cjs) · [Analytical mixture](../scientific-journal.md#when-does-a-high-variance-component-mix-two-sources)
+
 ## From a center gap to a held-out prediction
 
 **1 December 2026.** An automated classroom walkthrough opened `index.html` from the extracted classroom ZIP in offline Chrome 158.0.8127.89. All 14 distributed files matched a clean export of `6afb0171ce78a97bf6c33f16939606fed71c163e`. The [student instructions](../../README.md#open-the-viewer) follow the same steps.

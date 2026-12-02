@@ -2,15 +2,15 @@
 
 ## 2 December 2026 — Putting sensor mixtures and PCA first
 
-Source separation is the student's task and PCA is the first method. The next development milestone is a separate exercise beside Curve fitting that works with the existing source families. A sine wave and a staircase give students two shapes they can already identify. Measuring them together and comparing component scores with the known signals makes the mixing geometry testable on its own.
+Source separation is the student's task and PCA is the first method. We built a separate exercise beside Curve fitting using the existing source families. A sine wave and a staircase give students two shapes they can already identify. Measuring them together and comparing component scores with the known signals makes the mixing geometry testable on its own.
 
-The heartbeat and diaphragm remain the first EMG application. Their event generators follow the PCA setup, with smoothing, slopes and onset detection in a subsequent step. The curve-fitting track also retains its interpolation exercise. [Milestone order](../ROADMAP.md#planned-multisensor-lesson)
+The heartbeat and diaphragm remain the first EMG application. Their event generators follow the PCA setup, with smoothing, slopes and onset detection in a subsequent step. The curve-fitting track also retains its interpolation exercise. [Milestone order](../ROADMAP.md#source-separation) · [Completed classroom walkthrough](validation/viewer-iterations.md#source-separation-on-a-sensor-ring)
 
 ## 2 December 2026 — Designing a lesson around recognizable events
 
 We chose an electrical heartbeat and diaphragm muscle activity for the first multisensor exercise. Both recur, but a student can point to the sharp spike of a beat and to the sustained growth in rapid fluctuations during a muscle burst. An eye blink supplies a different pulse for the EEG example. Separating an event's shape from its timing makes the active-to-quiet balance editable. One event gives room to edit its shape. Three events reveal two gaps while preserving the original draw.
 
-The task for PCA is to see whether combining sensors makes a chosen event easier to detect. Students can test this even when a component still contains several sources. We placed smoothing, slope and threshold controls after sensor inspection and PCA so students can compare their inferred onsets with known simulator times. [Planned requirements](requirements.md#planned-sensor-and-pca-exercise) · [PCA counterexample](scientific-journal.md#when-does-a-high-variance-component-mix-two-sources)
+The task for PCA is to see whether combining sensors makes a chosen event easier to detect. Students can test this even when a component still contains several sources. We placed smoothing, slope and threshold controls after sensor inspection and PCA so students can compare their inferred onsets with known simulator times. [Student requirements](requirements.md#source-separation-exercise) · [PCA counterexample](scientific-journal.md#when-does-a-high-variance-component-mix-two-sources)
 
 ## 1 December 2026 — Taking the worked example into Python
 
