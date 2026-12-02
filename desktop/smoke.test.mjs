@@ -158,7 +158,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   assert.equal(await page.locator("#preview-name").innerText(), "5-step function");
   await page.getByLabel("Source family").selectOption("polynomial");
   assert.equal(await page.locator("#preview-name").innerText(), "Degree-5 polynomial");
-  await page.getByRole("button", { name: "Use this source" }).click();
+  await page.getByRole("button", { name: "Accept source", exact: true }).click();
   await page.locator("#measurement-panel > summary").click();
   assert.equal(await page.getByLabel("Observations", { exact: true }).inputValue(), "100");
   await page.getByRole("button", { name: "Generate data", exact: true }).click();
@@ -317,7 +317,11 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await sourceCount.selectOption("1");
   assert.equal(await sensorCount.inputValue(), "3");
   await page.locator("#system-panel").getByRole("button", {name: "Apply changes"}).click();
-  await page.getByRole("button", { name: /^Edit source 1,/ }).click();
+  const editFirstSource = page.getByRole("button", { name: /^Edit source 1,/ });
+  await editFirstSource.click();
+  await page.getByRole("button", { name: "Accept source", exact: true }).click();
+  assert.equal(await page.locator("#edit-panel").getAttribute("open"), null);
+  await editFirstSource.click();
   await page.getByLabel("Source family").selectOption("burst");
   await page.getByLabel("Preview window").selectOption("three");
   await page.getByRole("button", { name: "Use this source" }).click();

@@ -20,7 +20,7 @@ document.querySelector('.curve-workspace').innerHTML = `
         <div id="source-form-mount"></div>
       </details>
       <details class="panel workflow-step" name="workflow" id="measurement-panel" hidden>
-        <summary><strong>Measurement:</strong> <span id="measurement-summary">Gaussian (σ = 0.2)</span></summary>
+        <summary><strong>Measurements:</strong> <span id="measurement-summary">Gaussian (σ = 0.2)</span></summary>
         <form id="experiment" aria-label="Generate measurements">
           <div class="paired">
             <label>Y noise
@@ -149,7 +149,7 @@ document.querySelector('.curve-workspace').innerHTML = `
       <section class="panel plot-panel" id="error-panel">
         <div class="panel-title">
           <h2 id="error-heading">Error by model complexity</h2>
-          <div class="axis-controls"><label>Y-axis zoom<select id="error-zoom" title="Trim by distance from the first model’s training MSE on the displayed scale"><option value="0">Full range</option><option value="10">Trim furthest 10%</option><option value="20">Trim furthest 20%</option><option value="50">Trim furthest 50%</option></select></label>
+          <div class="axis-controls"><label>Y-axis zoom<select id="error-zoom" title="Zoom around the first model’s training MSE. The percentage counts the scores farthest from that value on the displayed scale."><option value="0">Full range</option><option value="10">Trim outer 10%</option><option value="20">Trim outer 20%</option><option value="50">Trim outer 50%</option></select></label>
             <label class="scale-choice"><input id="log-scale" type="checkbox" checked> Log MSE</label></div>
         </div>
         <div class="legend">

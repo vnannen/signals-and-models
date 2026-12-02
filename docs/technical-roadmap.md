@@ -2,6 +2,12 @@
 
 The [development roadmap](../ROADMAP.md) orders student-facing capabilities. This page holds open investigations and the evidence that could settle them.
 
+## How could students export their current experiment to Python?
+
+A Jupyter notebook can be downloaded by the static page as a version 4 `.ipynb` file. Put the applied experiment settings, including the realized seed, in one editable cell. Keep a fixed sequence of cells for the source, measurements, optional mask, training–test split, fit, plots and scores. A final cell can repeat the comparison on fresh seeds. Students can run the downloaded file locally in Jupyter. [Jupyter notebook format](https://nbformat.readthedocs.io/en/latest/format_description.html) · [Saved experiment example](../classroom/cauchy-curve.json)
+
+The existing worked notebook supplies the seeded sampler, random split and a polynomial fit for one two-wave Gaussian exercise. In a template trial, two fresh Jupyter kernels ran the same code on the five-frequency Cauchy example. Changing only the training-exclusion setting reproduced the browser’s 66 and 70 fitted readings and all three displayed degree-7 scores. A first export could expose the supported sine, noise and polynomial settings from the current exercise. For each new setting, compare measured values and training–test assignments before checking the fitted scores. Other source and fit families need their own Python implementations and reference cases. NumPy uses double precision for these fits. Reproducing the browser’s highest polynomial degrees also calls for matching its precision and rounding. [Worked notebook](../web/one-sample-many-samples.ipynb) · [Reference classroom results](validation/viewer-iterations.md#compare-a-filtered-fit-and-replay-its-settings)
+
 ## How closely does the browser reproduce the thesis fits?
 
 The browser passes an exact small example and a degree-100 fit to a cubic on exactly representable inputs. The thesis also varied coefficient precision during back-substitution. Recover the original 300 training and 3,000 test coordinates if available, or identify a fixed reconstruction. Compare predictions and both errors at degrees 6, 17, 43 and 100 under stated working precision, per-coefficient rounding and tolerances. Use the result to decide which arithmetic and rounding choices the restoration needs. [Reference protocol](validation/reference-experiment.md#historical-classroom-case)

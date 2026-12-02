@@ -298,7 +298,8 @@ const sourceEditor = createSourceEditor(model, acceptSource, preview => {
   const changedView = sourceChanged !== differentCurve;
   sourceChanged = differentCurve;
   byId('source-summary').textContent = sourceName(source);
-  showSourceEdits(dirty, Boolean(preview) && byId('source-editor').elements.drawSeed.validity.valid);
+  const valid = Boolean(preview) && byId('source-editor').elements.drawSeed.validity.valid;
+  showSourceEdits(dirty, valid, measurement ? '' : 'Accept source');
   if (changedView && measurement && sourcePanel.open) showWorkspace();
 });
 function editSource() {

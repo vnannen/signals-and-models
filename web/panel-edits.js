@@ -12,7 +12,7 @@ function panelEdits(panel, apply, discard) {
     row.append(button);
     return button;
   };
-  make('Discard changes', discard);
+  const discardButton = make('Discard changes', discard);
   const commit = make('Apply changes', apply);
   commit.className = 'primary';
   const heading = panel.querySelector(':scope > summary, :scope > h2');
@@ -20,9 +20,11 @@ function panelEdits(panel, apply, discard) {
   const state = document.createElement('span');
   state.className = 'sr-only';
   heading.append(state);
-  return (dirty, valid = true) => {
+  return (dirty, valid = true, primaryLabel = '') => {
     panel.classList.toggle('has-edits', dirty);
-    row.hidden = !dirty;
+    row.hidden = !dirty && !primaryLabel;
+    discardButton.hidden = !dirty;
+    commit.textContent = primaryLabel || 'Apply changes';
     commit.disabled = !valid;
     state.textContent = dirty ? ' · Unapplied changes' : '';
   };

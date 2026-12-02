@@ -2,6 +2,10 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Accepting the first source
+
+On 2 December 2026, offline Chrome 158.0.8127.89 opened the classroom ZIP at 1280 × 720. **Accept source** appeared above the fields on both curve pages and opened **Compare models 0–20**. The browser test also checked keyboard acceptance, an incomplete wave count disabling both source buttons, and acceptance of a polynomial chosen before the first draw. In Source separation, accepting the current source closed its editor. All four exercises and the Python worksheet displayed the browser edition’s credit below the page content. [First-run check](../../tests/curve-classroom.browser.cjs) · [Source editor walkthrough](../../desktop/smoke.test.mjs)
+
 ## Compare a filtered fit and replay its settings
 
 On 2 December 2026, Codex ran this walkthrough in Google Chrome 158.0.8127.89, offline, from a clean Git export of app source `516054cbf1fb88dc4ac405ea3f92586fe47a236b` and from the extracted `signals-and-models-classroom.zip`. The two copies reproduced both rows of the table. The instructor has tried the local viewer. The classroom exercise with students is the next check.
@@ -19,7 +23,7 @@ An independent fit with NumPy’s `Polynomial.fit` at degree 7 reproduced both r
 
 All 54 automated model and settings tests, both offline Chrome tests, the exact-arithmetic reference and the notebook comparison passed on the clean export. The notebook matched seed 23 and all 50 fresh datasets. Browser checks cover import in both directions, invalid files, a fully masked draw, five ranks per revealed target, and both plots at 1366 × 768 and 1280 × 720. [Browser test](../../tests/curve-classroom.browser.cjs) · [Range checks](../../tests/interpolation.test.cjs) · [Settings and median checks](../../tests/classroom-settings.test.cjs)
 
-The classroom ZIP used for the trial has SHA-256 `a6109dd1dd239725623a431de9dd6a71b2386d96efb1a094ce895ab56da4341f`. Its 26 copied files matched the Git export byte for byte. Its generated HTML worksheet contained the same editable notebook. [Build the classroom kit](../../README.md#classroom-exercise)
+The classroom ZIP used for the trial has SHA-256 `a6109dd1dd239725623a431de9dd6a71b2386d96efb1a094ce895ab56da4341f`. The local milestone archive is named `signals-and-models-classroom-ca66f2c.zip`. Its 26 copied files matched the Git export byte for byte. Its generated HTML worksheet contained the same editable notebook. [Build the classroom kit](../../README.md#classroom-exercise)
 
 ## Recover the original curve before reconstructing gaps
 

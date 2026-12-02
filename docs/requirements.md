@@ -39,7 +39,9 @@ For the classroom acceptance check, import the shared example on **Missing data*
 
 ## Panel editing behavior
 
-When a student changes an experiment setting, that panel turns light red. While the panel is open and has edits, place **Discard changes** and **Apply changes** directly below the heading, above the fields. Folding preserves the draft and keeps the background light red. The folded panel shows its usual applied-settings summary and uses the tint as its only visible indication of pending changes. Expose the status to screen readers as well.
+On first opening either curve exercise, show **Accept source** directly below the Source heading. It accepts both the preset and a valid first edit and works from the keyboard. An incomplete source disables both acceptance buttons.
+
+When a student changes an experiment setting, that panel turns light red. While the panel is open and has edits, place **Discard changes** and the action to apply the edit directly below the heading. The initial source action reads **Accept source**. Subsequent edits use **Apply changes**. Folding preserves the draft and keeps the background light red. The folded panel shows its usual applied-settings summary and uses the tint as its only visible indication of pending changes. Expose the status to screen readers as well.
 
 **Discard changes** restores that panel's last applied settings, or its starting values on the first edit. **Apply changes** uses the valid draft for the current experiment. Students can also clear the pending state by typing the applied values back. Keep the draft and tint if an entry is incomplete or applying fails. Preserve explicit actions such as generating another recording with the same settings. Selecting a source, sensor or fitted curve for inspection leaves the settings as they were.
 

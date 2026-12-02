@@ -225,7 +225,8 @@
     }
   }, (source, changed) => {
     changed ||= get('source-editor').elements.drawSeed.value !== sourceSeeds[editorIndex];
-    showEditorEdits(changed, Boolean(source) && get('source-editor').elements.drawSeed.validity.valid);
+    const valid = Boolean(source) && get('source-editor').elements.drawSeed.validity.valid;
+    showEditorEdits(changed, valid, changed ? '' : 'Accept source');
     get('source-summary').textContent = sourceName(sources[editorIndex]);
     const state = changed ? (source ? 'Unapplied edit' : 'Incomplete edit') : '';
     get('preview-edit-state').textContent = state;

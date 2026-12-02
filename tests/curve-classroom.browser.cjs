@@ -35,8 +35,19 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   }
   await page.goto(local('index.html'));
-  await get('use-source').click();
+  const acceptSource = get('source-panel').getByRole('button', {name: 'Accept source', exact: true});
+  assert.equal(await acceptSource.isVisible(), true);
+  assert.equal(await get('source-panel').getByRole('button', {name: 'Discard changes'}).isVisible(), false);
+  assert.ok((await acceptSource.boundingBox()).y < (await field('sourceType').boundingBox()).y);
+  await field('waveCount').fill('');
+  assert.equal(await acceptSource.isDisabled(), true);
+  assert.equal(await get('use-source').isDisabled(), true);
+  await field('waveCount').fill('5');
+  await acceptSource.press('Enter');
+  assert.match(await summary('measurement').innerText(), /^Measurements:/);
   assert.equal(await get('fit-sweep').innerText(), 'Compare models 0–20');
+  assert.deepEqual(await get('error-zoom').locator('option').allTextContents(),
+    ['Full range', 'Trim outer 10%', 'Trim outer 20%', 'Trim outer 50%']);
   await summary('split').click();
   await field('fraction').fill('40');
   await summary('measurement').click();

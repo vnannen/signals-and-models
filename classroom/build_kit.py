@@ -36,6 +36,7 @@ def reading_copy():
 <title>Does the same polynomial win again? · Signals &amp; Models</title>
 <style>
 body {{ max-width: 52rem; margin: auto; padding: 1.5rem; color: #202a40; font: 1rem/1.55 system-ui, sans-serif; }}
+footer {{ margin-top: 2rem; color: #4a5b74; font-size: .8125rem; }}
 a {{ color: #17588c; }} nav {{ display: flex; flex-wrap: wrap; gap: 1.25rem; }}
 h1, h2, h3 {{ line-height: 1.2; }} h2 {{ margin-top: 2rem; }}
 .anchor-link {{ display: none; }} pre {{ padding: .8rem; overflow-x: auto; background: #f3f5f8; }}
@@ -44,7 +45,9 @@ img {{ max-width: 100%; height: auto; }} th, td {{ padding: .25rem .6rem; text-a
 </style></head><body>
 <nav><a href="index.html">Open Signals &amp; Models</a>
 <a href="data:application/octet-stream;base64,{notebook_data}" download="{NOTEBOOK.name}">Download the editable notebook</a></nav>
-<main>{cells}</main></body></html>"""
+<main>{cells}</main>
+<footer>© 2026 Volker Nannen</footer>
+</body></html>"""
 
 
 def main():
