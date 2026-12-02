@@ -6,6 +6,7 @@
   <title>Source separation · Signals &amp; Models</title>
   <link rel="stylesheet" href="web/style.css">
   <link rel="stylesheet" href="web/separation.css">
+  <script defer src="web/event-sources.js"></script>
   <script defer src="web/sources.js"></script>
   <script defer src="web/model.js"></script>
   <script defer src="web/plot.js"></script>
@@ -31,8 +32,9 @@
         <h2>System</h2>
         <div class="paired">
           <label>Sources<select id="source-count" aria-label="Sources"></select></label>
-          <label>Sensors<select id="sensor-count" aria-label="Sensors"></select></label>
+          <label>Sensors<select id="sensor-count" aria-label="Sensors" aria-describedby="sensor-limit"></select></label>
         </div>
+        <p id="sensor-limit" class="field-hint" aria-live="polite"></p>
       </section>
       <section class="panel source-config" id="edit-panel" hidden aria-labelledby="edit-title">
         <h2 id="edit-title">Edit source</h2><p class="field-hint" id="source-summary"></p>
@@ -41,14 +43,15 @@
       <section class="panel">
         <h2>Sensor measurements</h2>
         <form id="sensor-settings">
-          <label>Distance weighting<select name="power"><option value="1">Inverse distance · 1/d</option><option value="2">Inverse square · 1/d²</option></select></label>
+          <label>Distance weighting<select name="weighting"><option value="inverse">Inverse distance · 1/d</option><option value="inverse-square">Inverse square · 1/d²</option><option value="linear">Linear falloff · near 1 to far 0</option></select></label>
           <label>Observations per sensor<input name="count" type="number" min="4" max="5000" step="1" value="256" required></label>
           <div class="paired">
-            <label>Sensor noise<select name="noise"><option value="none">None</option><option value="gaussian">Gaussian</option><option value="uniform">Uniform</option><option value="exponential">Symmetric exponential</option><option value="cauchy">Cauchy</option></select></label>
-            <label><span id="noise-unit">Scale</span><input name="scale" type="number" min="0" max="10" step="any" value="0.15" required disabled></label>
+            <label>Sensor noise<select name="noise"><option value="none">None</option><option value="gaussian" selected>Gaussian</option><option value="uniform">Uniform</option><option value="exponential">Symmetric exponential</option><option value="cauchy">Cauchy</option></select></label>
+            <label><span id="noise-unit">Std. dev.</span><input name="scale" type="number" min="0" max="10" step="any" value="0.5" required></label>
           </div>
           <button type="submit" class="primary">Generate measurements</button>
           <p id="measurement-status" class="field-hint" role="status"></p>
+          <p id="event-sampling" class="field-hint" hidden>Try 2,001 observations over ten seconds (200 samples/s) to see the detail in the heartbeat and muscle presets.</p>
         </form>
         <details class="seed-replay"><summary>Use a specific seed</summary>
           <form id="sensor-replay">
@@ -82,8 +85,9 @@
       <section id="source-preview-panel" class="panel plot-panel source-config" hidden aria-labelledby="preview-title">
         <div class="panel-title"><h2 id="preview-title">Source preview</h2><span id="preview-name" class="source-name"></span></div>
         <p id="source-equation" class="source-equation"></p>
-        <p class="field-hint">The source interval from −1 to +1 spans the ten-second recording.</p>
+        <p class="field-hint" id="source-interval-note">The source interval from −1 to +1 spans the ten-second recording.</p>
         <p id="series-axis-note" class="field-hint" hidden>The x axis runs from the first update to the last.</p>
+        <p id="event-window-note" class="field-hint" hidden></p>
         <canvas id="source-plot" role="img" aria-label="Draft waveform of the selected source"></canvas>
         <dl id="source-values" class="source-values"><div><dt>f(−1)</dt><dd></dd></div><div><dt>f(0)</dt><dd></dd></div><div><dt>f(1)</dt><dd></dd></div></dl>
       </section>

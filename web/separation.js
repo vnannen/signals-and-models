@@ -9,7 +9,7 @@
   const colors = ['#08766b', '#a54825', '#6a4fa5', '#426b26'];
   const sources = ['sine', 'step', 'polynomial', 'pendulum'].map(type => model.sourcePreset(type));
   const usedSeeds = new Set([23]);
-  const settings = { power: 1, count: 256, noise: 'none', scale: 0.15, seed: 23 };
+  const settings = { ...readForm(), seed: 23 };
   let record, components, correlations, signs, sourceOrder;
   let selectedSensor = 0, editing = null, revealed = false, drawFrame = 0;
 
@@ -29,22 +29,32 @@
 
   function options(id, max, initial) {
     const select = get(id);
+    select.replaceChildren();
     for (let i = 1; i <= max; i++) select.add(new Option(String(i), String(i)));
-    select.value = String(initial);
+    select.value = String(Math.min(initial, max));
+  }
+  function setSensorOptions(selected) {
+    const limit = api.maxSensors(Number(get('source-count').value));
+    options('sensor-count', limit, selected);
+    get('sensor-limit').textContent = 'Up to ' + limit + ' sensors (three per source).';
   }
   options('source-count', 4, 2);
-  options('sensor-count', api.maxSensors, 4);
+  setSensorOptions(4);
 
   function readForm() {
-    return { power: Number(form.elements.power.value), count: form.elements.count.valueAsNumber,
+    return { weighting: form.elements.weighting.value, count: form.elements.count.valueAsNumber,
       noise: form.elements.noise.value, scale: form.elements.scale.valueAsNumber };
   }
 
   function status() {
     const draft = readForm();
     const pending = Object.keys(draft).some(k => k === 'scale' && draft.noise === 'none' ? false : draft[k] !== settings[k]);
+    const sampleRate = (record.time.length - 1) / model.recordingSeconds;
     get('measurement-status').textContent = 'Seed ' + record.seed + ' · ' + record.time.length
-      + ' observations per sensor.' + (pending ? ' Generate or replay to apply the edited settings.' : '');
+      + ' observations per sensor · ' + format(sampleRate) + ' samples/s.'
+      + (pending ? ' Generate or replay to apply the edited settings.' : '');
+    const activeSources = sources.slice(0, record.truth.length);
+    get('event-sampling').hidden = !activeSources.some(source => source.type === 'pulse' || source.type === 'burst');
   }
 
   function showError(message) {
@@ -73,9 +83,11 @@
     status();
   }
 
+  // Each side of the diagram spans three ring radii.
+  const ringFraction = coordinate => 0.5 + coordinate / 3;
   function position(node, point) {
-    node.style.left = (50 + 41 * point.x) + '%';
-    node.style.top = (50 - 41 * point.y) + '%';
+    node.style.left = (100 * ringFraction(point.x)) + '%';
+    node.style.top = (100 * ringFraction(-point.y)) + '%';
   }
 
   function buildRing() {
@@ -128,8 +140,8 @@
     canvas.width = canvas.height = Math.round(size * dpr);
     const ctx = canvas.getContext('2d');
     ctx.scale(dpr, dpr);
-    const x = p => size * (0.5 + 0.41 * p.x);
-    const y = p => size * (0.5 - 0.41 * p.y);
+    const x = p => size * ringFraction(p.x);
+    const y = p => size * ringFraction(-p.y);
     const sensor = record.sensorPositions[selectedSensor], weights = record.weights[selectedSensor];
     const max = Math.max(...weights);
     record.sourcePositions.forEach((source, i) => {
@@ -199,7 +211,7 @@
     if (!canvas.clientWidth) return;
     const points = values.map((value, i) => [record.time[i], sign * value]);
     const measured = readings ? readings.map((value, i) => [record.time[i], value]) : [];
-    const graph = sourcePlot(canvas, points, measured, [0, api.duration], 'Time (s)', label);
+    const graph = sourcePlot(canvas, points, measured, [0, model.recordingSeconds], 'Time (s)', label);
     path(graph, points, color);
     if (readings) {
       const { context, x, y } = graph;
@@ -354,6 +366,7 @@
   }
 
   for (const id of ['source-count', 'sensor-count']) get(id).addEventListener('change', () => {
+    if (id === 'source-count') setSensorOptions(Number(get('sensor-count').value));
     closeEditor(false);
     recording();
   });

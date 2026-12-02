@@ -25,7 +25,9 @@ const seriesDefinitions = {
   },
 };
 
-function createSources(randomSequence) {
+function createSources(randomSequence, makeEvents = createEventSources) {
+  const events = makeEvents(randomSequence);
+  const isEvent = type => type === 'pulse' || type === 'burst';
   const curveDefaults = {
     sine: { type: 'sine', components: [
       { frequency: 0.5, amplitude: 0.33, phase: 0 },
@@ -53,7 +55,8 @@ function createSources(randomSequence) {
     namedSources[type] = { type, intervals: spec.intervals, seed: 23, processNoise: 0.5, scale: 10, offset: 0,
       ...Object.fromEntries(spec.parameters.map(([key, , value]) => [key, value])) };
   }
-  function sourcePreset(type) {
+  function sourcePreset(type, shape) {
+    if (isEvent(type)) return events.preset(type, shape);
     return structuredClone(curveDefaults[type] ?? namedSources[type]);
   }
   function originalSourcePreset(type) {
@@ -130,7 +133,9 @@ function createSources(randomSequence) {
   }
 
   function sourceValue(x, source) {
+    if (typeof source === 'string' && isEvent(source)) source = sourcePreset(source);
     if (!source || typeof source === 'string') source = namedSources[source] || namedSources.sine;
+    if (isEvent(source.type)) return x >= -1 && x <= 1 ? events.value(source, (x + 1) * events.seconds / 2) : 0;
     if (seriesDefinitions[source.type]) {
       if (x < -1 || x > 1) return 0;
       const points = trajectory(source);
@@ -177,7 +182,8 @@ function createSources(randomSequence) {
   }
 
   function sourcePoints(source) {
-    if (typeof source === 'string') source = namedSources[source];
+    if (typeof source === 'string') source = isEvent(source) ? sourcePreset(source) : namedSources[source];
+    if (isEvent(source.type)) return events.preview(source).points.map(([t, y]) => [2 * t / events.seconds - 1, y]);
     if (seriesDefinitions[source.type]) return trajectory(source).map(point => point.slice());
     if (source.type === 'step') {
       if (!source.jumps) source = namedSources.step;
@@ -277,7 +283,11 @@ function createSources(randomSequence) {
     return source;
   }
 
-  return { sourcePreset, originalSourcePreset, sourceValue, sourcePoints, randomSource };
+  return { sourcePreset, originalSourcePreset, sourceValue, sourcePoints, randomSource,
+    recordingSeconds: events.seconds, eventPreview: events.preview };
 }
 
-if (typeof module !== 'undefined') module.exports = { createSources };
+if (typeof module !== 'undefined') {
+  const { createEventSources } = require('./event-sources.js');
+  module.exports = { createSources: random => createSources(random, createEventSources) };
+}

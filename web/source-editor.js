@@ -1,6 +1,7 @@
 'use strict';
 
 function sourceName(source) {
+  if (eventWaveforms[source.shape]) return eventWaveforms[source.shape].name + ' (' + source.rate + '/min)';
   if (seriesDefinitions[source.type]) return seriesDefinitions[source.type].name + ' · seed ' + source.seed;
   if (source.type === 'step') {
     const jumps = source.jumps || [{ location: 0 }];
@@ -24,6 +25,7 @@ function termLabel(power, basis) {
 }
 
 function sourceEquation(source) {
+  if (eventWaveforms[source.shape]) return eventWaveforms[source.shape].description;
   if (seriesDefinitions[source.type]) return seriesDefinitions[source.type].description;
   if (source.type === 'step') return 'f(x) = ' + source.initial + ' + the sum of all changes at or before x';
   if (source.type === 'sine') return 'f(x) = Σ Aᵢ sin(2πνᵢx + πφᵢ/180)';
@@ -47,6 +49,7 @@ function createSourceEditor(model, accept) {
   <label>Source family
     <select name="sourceType">
       <optgroup label="Curves"><option value="sine">Sine waves</option><option value="polynomial">Polynomial</option><option value="step">Step function</option></optgroup>
+      <optgroup label="Events"><option value="pulse">Pulse</option><option value="burst">Burst</option></optgroup>
       <optgroup label="Time series"><option value="pendulum">Driven pendulum</option><option value="thom">Thom map</option><option value="lorenz">Lorenz attractor</option><option value="autoregression">Autoregressive time series</option></optgroup>
     </select>
   </label>
@@ -85,6 +88,19 @@ function createSourceEditor(model, accept) {
       <table class="source-terms"><thead><tr><th scope="col">Jump</th><th scope="col">Location (x)</th><th scope="col">Change (Δ)</th></tr></thead><tbody id="jump-terms"></tbody></table>
     </div>
   </fieldset>
+  <fieldset id="event-fields" hidden disabled>
+    <legend>Event shape and timing</legend>
+    <label>Waveform<select name="eventShape"></select></label>
+    <div id="event-parameters" class="parameter-grid"></div>
+    <p id="event-timing" class="field-hint"></p>
+    <div class="paired draw-controls">
+      <label>Event seed<input name="eventSeed" type="number" min="0" max="999999" step="1" required></label>
+      <button type="button" id="new-event-realization">New realization</button>
+    </div>
+    <label>Preview window<select name="eventWindow">
+      <option value="one">One event</option><option value="three">Three events</option><option value="recording">Measurement window · 10 s</option>
+    </select></label>
+  </fieldset>
   <fieldset id="series-fields" hidden disabled>
     <legend>Time series parameters</legend>
     <div id="series-parameters" class="parameter-grid"></div>
@@ -115,6 +131,10 @@ function createSourceEditor(model, accept) {
   const coefficients = get('coefficient-terms');
   const jumps = get('jump-terms');
   const seriesFields = get('series-parameters');
+  const eventFields = get('event-parameters');
+  const { eventShape, eventSeed, eventWindow } = form.elements;
+  const eventDrafts = new Map(), chosenShapes = new Map();
+  let activeEvent, activeShape, eventPlot;
   const canvas = get('source-plot');
   const values = get('source-values');
   const error = get('source-error');
@@ -306,7 +326,44 @@ function createSourceEditor(model, accept) {
     seriesOffset.value = settings.offset;
   }
 
+  function readEvent() {
+    const source = { type: activeEvent, shape: activeShape, seed: eventSeed.valueAsNumber };
+    for (const input of eventFields.querySelectorAll('input')) source[input.name] = input.valueAsNumber;
+    return source;
+  }
+
+  function switchEvent(type) {
+    if (type === activeEvent && (!type || eventShape.value === activeShape)) return;
+    const previous = activeShape ? readEvent() : null;
+    if (previous) eventDrafts.set(activeShape, previous);
+    if (type && type !== activeEvent) {
+      eventShape.replaceChildren();
+      for (const [key, spec] of Object.entries(eventWaveforms)) {
+        if (spec.type === type) eventShape.add(new Option(spec.name, key));
+      }
+      if (chosenShapes.has(type)) eventShape.value = chosenShapes.get(type);
+    }
+    activeEvent = type;
+    activeShape = type ? eventShape.value : undefined;
+    if (!type) return;
+    chosenShapes.set(type, activeShape);
+    const source = type === 'burst' && previous?.type === 'burst' ? { ...previous, shape: activeShape }
+      : eventDrafts.get(activeShape) || model.sourcePreset(type, activeShape);
+    eventFields.replaceChildren();
+    for (const key of Object.keys(eventWaveforms[activeShape].defaults)) {
+      const [title, min, max, increment] = eventParameters[key];
+      const label = document.createElement('label');
+      label.textContent = title;
+      const input = numberInput(title, source[key], min, max, 'any', increment);
+      input.name = key;
+      label.append(input);
+      eventFields.append(label);
+    }
+    eventSeed.value = source.seed;
+  }
+
   function readSource(type) {
+    if (activeEvent) return readEvent();
     if (seriesDefinitions[type]) {
       const source = model.sourcePreset(type);
       for (const [key, value] of Object.entries(seriesValues())) source[key] = Number(value);
@@ -335,7 +392,8 @@ function createSourceEditor(model, accept) {
   function draw() {
     if (preview && canvas.clientWidth) {
       const color = getComputedStyle(canvas).getPropertyValue('--source-color').trim() || '#164e9b';
-      path(sourcePlot(canvas, curve), curve, color);
+      const graph = eventPlot ? sourcePlot(canvas, curve, [], [0, eventPlot.end], 'Time (s)', 'Signal') : sourcePlot(canvas, curve);
+      path(graph, curve, color);
     }
   }
 
@@ -352,21 +410,27 @@ function createSourceEditor(model, accept) {
       showFields(family + '-fields', type === family);
       input.disabled = input.labels[0].hidden = type !== family;
     }
-    showFields('series-fields', !count);
-    switchSeries(count ? undefined : type);
+    const eventType = type === 'pulse' || type === 'burst' ? type : undefined;
+    const seriesType = seriesDefinitions[type] ? type : undefined;
+    showFields('event-fields', Boolean(eventType));
+    showFields('series-fields', Boolean(seriesType));
+    switchSeries(seriesType);
+    switchEvent(eventType);
     if (count?.validity.valid) updateRows(type, count.valueAsNumber);
     form.querySelectorAll('input[step="any"]:not(.stepped-number)').forEach(addSteppers);
     get('randomize-source').disabled = !count?.validity.valid;
     const invalid = form.querySelector('input:enabled:invalid:not([name="drawSeed"])');
     let message = '';
     preview = null;
+    eventPlot = null;
     if (invalid) {
       const label = invalid.getAttribute('aria-label') || invalid.labels[0].firstChild.textContent;
       message = label + '. ' + invalid.validationMessage;
     } else {
       try {
         const source = readSource(type);
-        curve = model.sourcePoints(source);
+        eventPlot = eventType ? model.eventPreview(source, eventWindow.value) : null;
+        curve = eventPlot ? eventPlot.points : model.sourcePoints(source);
         preview = source;
       } catch (problem) {
         message = problem.message;
@@ -374,7 +438,22 @@ function createSourceEditor(model, accept) {
     }
     error.textContent = message;
     error.hidden = !message;
-    get('use-source').disabled = canvas.hidden = values.hidden = !preview;
+    get('use-source').disabled = canvas.hidden = !preview;
+    values.hidden = !preview || Boolean(eventType);
+    canvas.setAttribute('aria-label', eventType ? 'Clean event signal over time in seconds' : 'Clean source on the interval from minus one to one');
+    const cycle = preview && eventType ? 60 / preview.rate : 0;
+    const activeTime = cycle ? cycle * preview.activePercent / 100 : 0;
+    get('event-timing').textContent = cycle ? 'On average, ' + format(activeTime) + ' s active and '
+      + format(cycle - activeTime) + ' s quiet per event. Active and quiet durations vary independently.' : '';
+    const note = get('event-window-note');
+    note.hidden = !eventPlot;
+    if (eventPlot) {
+      const windowLabel = eventWindow.value === 'one' ? 'One complete event' : 'Three complete events';
+      note.textContent = eventWindow.value === 'recording' ? 'Full ten-second measurement window.'
+        : windowLabel + ' from 0 to ' + format(eventPlot.end) + ' s. Measurements span the first ten seconds.';
+    }
+    const normalizedNote = get('source-interval-note');
+    if (normalizedNote) normalizedNote.hidden = Boolean(eventType);
     get('series-axis-note').hidden = !activeSeries || !preview;
     get('preview-name').textContent = preview ? sourceName(preview) : '';
     get('source-summary').textContent = preview ? sourceName(preview) : sourceType.selectedOptions[0].text;
@@ -383,7 +462,7 @@ function createSourceEditor(model, accept) {
     get('draw-status').textContent = drawnSeeds.has(record) ? 'Parameters drawn with source seed ' + drawnSeeds.get(record) + '.' : '';
     get('replace-source-note').hidden = !preview || !measuredSource || record === measuredSource;
     if (preview) {
-      values.querySelectorAll('dd').forEach((output, i) => {
+      if (!eventType) values.querySelectorAll('dd').forEach((output, i) => {
         output.textContent = format(model.sourceValue(i - 1, preview));
       });
       draw();
@@ -394,6 +473,14 @@ function createSourceEditor(model, accept) {
     measuredSource = hasMeasurements ? JSON.stringify(source) : undefined;
     activeSeries = undefined;
     seriesDrafts.clear();
+    activeEvent = activeShape = undefined;
+    eventDrafts.clear();
+    chosenShapes.clear();
+    eventWindow.value = 'one';
+    if (eventWaveforms[source.shape]) {
+      chosenShapes.set(source.type, source.shape);
+      eventDrafts.set(source.shape, source);
+    }
     for (const type of Object.keys(counts)) loadCurve(source.type === type ? source : model.sourcePreset(type));
     if (seriesDefinitions[source.type]) seriesDrafts.set(source.type, source);
     sourceType.value = source.type;
@@ -411,13 +498,15 @@ function createSourceEditor(model, accept) {
     loadCurve(source);
     refresh();
   });
-  get('new-realization').addEventListener('click', () => {
-    if (seriesSeed.validity.valid) usedSeeds.add(seriesSeed.valueAsNumber);
+  function newRealization(input) {
+    if (input.validity.valid) usedSeeds.add(input.valueAsNumber);
     const seed = model.freshSeed(usedSeeds);
     usedSeeds.add(seed);
-    seriesSeed.value = seed;
+    input.value = seed;
     refresh();
-  });
+  }
+  get('new-realization').addEventListener('click', () => newRealization(seriesSeed));
+  get('new-event-realization').addEventListener('click', () => newRealization(eventSeed));
   form.addEventListener('input', refresh);
   form.addEventListener('keydown', event => {
     if (!event.target.classList.contains('stepped-number') || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;

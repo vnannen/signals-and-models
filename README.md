@@ -52,9 +52,15 @@ Polynomial fits run in a browser worker using BigInt fixed-point arithmetic. The
 
 ## Source separation
 
-Choose **Source separation** beside **Curve fitting**. The first draw puts a five-frequency sine source and a five-step source inside a ring of four sensors. Click a colored source to edit it, or click a sensor to see its distance weights, its clean mixture and its measured points. Every channel uses the same ten-second interval. Choose a noise distribution and **Generate measurements** for a fresh draw, or **Use a specific seed** to reproduce one.
+Choose **Source separation** beside **Curve fitting**. The first draw mixes a five-frequency sine source and a five-step source at four sensors, with independent Gaussian noise (σ = 0.5). Click a colored source to edit it, or click a sensor to see its distance weights, its clean mixture and its measured points. Every channel uses the same ten-second interval. Choose a noise distribution and **Generate measurements** for a fresh draw, or **Use a specific seed** to reproduce one.
 
 Choose **Compute principal components** and predict which original signal each score resembles. **Reveal sources** displays the time-aligned originals and the signed correlations. Change the source order or flip the sign of a component to inspect a match. **Component weights by sensor** shows how the centered measurements combine to form each score. Try one source with zero noise, then add a second and see how the fraction of variance and the correlations change. [Open the exercise](source-separation.html)
+
+### Try heartbeat and muscle activity
+
+Click **S1**, choose **Pulse → Heartbeat**, and inspect **One event**. Switch to **Three events** to see how the quiet intervals vary on the same seed. Choose **Use this source**. For **S2**, choose **Burst → Diaphragm muscle**. The preset averages 1.6 seconds of activity and 2.4 seconds of quiet. **Regular vibration** uses the same timing and envelope with a different carrier. **Eye blink** under Pulse gives a broader asymmetric event with optional pairs. Both families are also available in Curve fitting.
+
+To test whether more sensors help, start with two sensors. Set **Distance weighting** to **Linear falloff**, enter **2,001** observations per sensor, then use **Replay measurements** with seed **23**. This samples ten seconds at 200 samples/s. Compute PCA, reveal the sources and record which component correlates most strongly with each source. Repeat with four and six sensors. The sources and the noise at shared sensor positions stay fixed. The limit is three sensors per source, up to twelve for four sources. [Open Source separation](source-separation.html)
 
 ## Build the desktop app
 

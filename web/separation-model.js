@@ -1,33 +1,50 @@
 'use strict';
 
 const separationModel = (() => {
-  const duration = 10;
-  const maxSensors = 8;
+  // The visible ring has radius 1. Keep both sets of positions fixed when comparing sensor counts.
+  const sourceRadius = 2 / 3;
+  const sensorRadius = 1.25;
+  const sourceAngle = Math.PI / 8;
+  const maxSensors = sourceCount => 3 * sourceCount;
 
-  function ringPositions(count, radius) {
+  function ringPositions(count, radius, offset = 0) {
     return Array.from({ length: count }, (_, i) => {
-      const angle = 2 * Math.PI * i / count;
+      const angle = offset + 2 * Math.PI * i / count;
       return { x: radius * Math.cos(angle), y: radius * Math.sin(angle) };
     });
   }
 
+  function gain(distance, rule) {
+    if (rule === 'linear') {
+      const farthest = sensorRadius + sourceRadius;
+      const nearest = sensorRadius - sourceRadius;
+      return Math.max(0, (farthest - distance) / (farthest - nearest));
+    }
+    return rule === 'inverse' ? 1 / distance : 1 / (distance * distance);
+  }
+
   function measure(model, sources, settings) {
-    const { sensorCount, count, power, noise, scale, seed } = settings;
-    if (!sources.length || sources.length > 4 || !Number.isInteger(sensorCount)
-        || sensorCount < 1 || sensorCount > maxSensors) throw new Error('Choose 1–4 sources and 1–8 sensors.');
+    const { sensorCount, count, noise, scale, seed } = settings;
+    const weighting = settings.weighting ?? ({ 1: 'inverse', 2: 'inverse-square' })[settings.power];
+    if (!sources.length || sources.length > 4) throw new Error('Choose 1–4 sources.');
+    if (!Number.isInteger(sensorCount) || sensorCount < 1 || sensorCount > maxSensors(sources.length)) {
+      throw new Error('Choose 1–' + maxSensors(sources.length) + ' sensors for this number of sources.');
+    }
     if (!Number.isInteger(count) || count < 4 || count > 5000) throw new Error('Choose 4–5,000 observations per sensor.');
-    if (![1, 2].includes(power) || !['none', 'gaussian', 'uniform', 'exponential', 'cauchy'].includes(noise)
+    if (!['linear', 'inverse', 'inverse-square'].includes(weighting) || !['none', 'gaussian', 'uniform', 'exponential', 'cauchy'].includes(noise)
         || !Number.isFinite(scale) || scale < 0 || scale > 10) throw new Error('Check the distance and noise settings.');
     if (!Number.isInteger(seed) || seed < 0 || seed > 999999) throw new Error('Enter a seed between 0 and 999999.');
-    const sourcePositions = ringPositions(sources.length, 0.5);
-    const sensorPositions = ringPositions(sensorCount, 1);
+    const sourcePositions = ringPositions(sources.length, sourceRadius, sourceAngle);
+    const sensorPositions = ringPositions(sensorCount, sensorRadius);
     const weights = sensorPositions.map(sensor => sourcePositions.map(source =>
-      1 / Math.hypot(sensor.x - source.x, sensor.y - source.y) ** power));
-    const time = Array.from({ length: count }, (_, i) => duration * i / (count - 1));
+      gain(Math.hypot(sensor.x - source.x, sensor.y - source.y), weighting)));
+    const time = Array.from({ length: count }, (_, i) => model.recordingSeconds * i / (count - 1));
     const truth = sources.map(source => time.map((_, i) => model.sourceValue(2 * i / (count - 1) - 1, source)));
     const clean = weights.map(row => time.map((_, i) => row.reduce((sum, w, j) => sum + w * truth[j][i], 0)));
     const measured = clean.map((values, j) => {
-      const draw = model.randomSequence(seed ^ Math.imul(j + 1, 0x9e3779b9));
+      // A sensor at the same angle keeps its noise stream when evenly spaced sensors are added.
+      const angleKey = Math.round(1_000_000 * j / sensorCount);
+      const draw = model.randomSequence(seed ^ Math.imul(angleKey + 1, 0x9e3779b9));
       return values.map(value => value + scale * model.sampleNoise(noise, draw));
     });
     if (measured.some(column => column.some(value => !Number.isFinite(value)))) {
@@ -124,6 +141,6 @@ const separationModel = (() => {
     return Math.max(-1, Math.min(1, dot(nx, ny) / Math.sqrt(dot(nx, nx) * dot(ny, ny))));
   }
 
-  return { duration, maxSensors, measure, pca, correlation };
+  return { maxSensors, measure, pca, correlation };
 })();
 if (typeof module !== 'undefined') module.exports = separationModel;

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Signals &amp; Models</title>
   <link rel="stylesheet" href="web/style.css">
+  <script defer src="web/event-sources.js"></script>
   <script defer src="web/sources.js"></script>
   <script defer src="web/model.js"></script>
   <script defer src="web/curve-models.js"></script>
@@ -118,6 +119,7 @@
       </div>
       <p id="source-equation" class="source-equation"></p>
       <p id="series-axis-note" class="field-hint" hidden>The x axis runs from the first update (−1) to the last (+1). Between updates, the viewer joins the values with straight lines.</p>
+      <p id="event-window-note" class="field-hint" hidden></p>
       <canvas id="source-plot" role="img" aria-label="Clean source on the interval from minus one to one"></canvas>
       <dl id="source-values" class="source-values">
         <div><dt>f(−1)</dt><dd></dd></div><div><dt>f(0)</dt><dd></dd></div><div><dt>f(1)</dt><dd></dd></div>

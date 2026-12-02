@@ -91,9 +91,15 @@ function linearTicks(min, max) {
 }
 
 function sourcePlot(canvas, curve, observations = [], xDomain = [-1, 1], xLabel = 'x', yLabel = 'y') {
-  const values = [...curve, ...observations].map(point => point[1]).filter(Number.isFinite);
-  const min = values.length ? Math.min(...values) : 0;
-  const max = values.length ? Math.max(...values) : 0;
+  let min = Infinity, max = -Infinity;
+  for (const trace of [curve, observations]) {
+    for (const [, value] of trace) {
+      if (!Number.isFinite(value)) continue;
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
+  }
+  if (min === Infinity) min = max = 0;
   const magnitude = Math.max(Math.abs(min), Math.abs(max));
   const padding = max === min ? magnitude * 0.05
     : Math.max((max - min) * 0.025, magnitude * (Number.EPSILON * 16));

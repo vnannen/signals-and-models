@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const model = require('../web/model.js').createModel();
 const { measure, pca, correlation } = require('../web/separation-model.js');
 
-const settings = { sensorCount: 4, count: 256, power: 1, noise: 'none', scale: 0.2, seed: 23 };
+const settings = { sensorCount: 4, count: 256, weighting: 'inverse', noise: 'none', scale: 0.2, seed: 23 };
 const sources = ['sine', 'step'].map(type => model.sourcePreset(type));
 
 function near(actual, expected, tolerance = 1e-10) {
@@ -15,10 +15,11 @@ test('ring measurements share a time grid and use replayable per-sensor noise', 
   assert.deepEqual(clean.measured, clean.clean);
   assert.equal(clean.time[0], 0);
   assert.equal(clean.time.at(-1), 10);
-  near(clean.weights[0][0], 2);
-  near(clean.weights[0][1], 2 / 3);
-  const inverseSquare = measure(model, sources, { ...settings, power: 2 });
-  near(inverseSquare.weights[0][0], 4);
+  const nearDistance = Math.sqrt((5 / 4) ** 2 + (2 / 3) ** 2 - 2 * (5 / 4) * (2 / 3) * Math.cos(Math.PI / 8));
+  near(clean.weights[0][0], 1 / nearDistance);
+  const inverseSquare = measure(model, sources, { ...settings, weighting: 'inverse-square' });
+  near(inverseSquare.weights[0][0], 1 / nearDistance ** 2);
+  assert.deepEqual(inverseSquare.weights, measure(model, sources, { ...settings, weighting: undefined, power: 2 }).weights);
   const draw = { ...settings, noise: 'gaussian' };
   const a = measure(model, sources, draw);
   const b = measure(model, sources, { ...draw, seed: 24 });
@@ -32,8 +33,8 @@ test('ring measurements share a time grid and use replayable per-sensor noise', 
   }
 });
 
-test('one active source has rank one and the default noiseless exercise has rank two', () => {
-  const one = measure(model, sources.slice(0, 1), settings);
+test('one active source has rank one and two noiseless sources have rank two', () => {
+  const one = measure(model, sources.slice(0, 1), { ...settings, sensorCount: 3 });
   const pcs = pca(one.measured);
   near(pcs[0].share, 1);
   near(Math.abs(correlation(pcs[0].scores, one.truth[0])), 1);
@@ -56,10 +57,11 @@ test('the 90/10 reference mixes both sources and preserves sign and offsets', ()
   near(correlation(pcs[0].scores, pcs[1].scores), 0);
 });
 
-test('PCA reconstructs an eight-sensor draw and handles a flat recording', () => {
+test('PCA reconstructs a twelve-sensor draw and handles a flat recording', () => {
   assert.deepEqual(pca([[7, 7, 7], [2, 2, 2]]), []);
   assert.equal(correlation([2, 2, 2], [1, 2, 3]), null);
-  const columns = measure(model, sources, { ...settings, sensorCount: 8, noise: 'uniform' }).measured;
+  const four = [...sources, model.sourcePreset('pulse'), model.sourcePreset('burst')];
+  const columns = measure(model, four, { ...settings, sensorCount: 12, noise: 'uniform' }).measured;
   const pcs = pca(columns);
   near(pcs.reduce((sum, pc) => sum + pc.share, 0), 1);
   columns.forEach((column, j) => {
@@ -70,4 +72,38 @@ test('PCA reconstructs an eight-sensor draw and handles a flat recording', () =>
   });
   assert.throws(() => pca([[1, 2], [3]]));
   assert.throws(() => measure(model, sources, { ...settings, sensorCount: 9 }));
+});
+
+test('every permitted ring staggers the sources and supports linear falloff through three sensors per source', () => {
+  const available = [...sources, model.sourcePreset('pulse'), model.sourcePreset('burst')];
+  for (let k = 1; k <= 4; k++) {
+    const active = available.slice(0, k);
+    for (let n = 1; n <= 3 * k; n++) {
+      const ring = measure(model, active, { ...settings, count: 8, sensorCount: n, weighting: 'linear' });
+      ring.sourcePositions.forEach((s, j) => {
+        near(Math.hypot(s.x, s.y), 2 / 3);
+        ring.sensorPositions.forEach((e, i) => {
+          near(Math.hypot(e.x, e.y), 1.25);
+          assert.ok(Math.abs(s.x * e.y - s.y * e.x) > 1e-5, 'source and sensor must lie on different diameters');
+          const d = Math.hypot(e.x - s.x, e.y - s.y);
+          near(ring.weights[i][j], (1.25 + 2 / 3 - d) / (4 / 3));
+        });
+      });
+    }
+    assert.throws(() => measure(model, active, { ...settings, sensorCount: 3 * k + 1 }), /sensors/);
+  }
+  assert.throws(() => measure(model, sources, { ...settings, weighting: 'other' }), /distance/);
+});
+
+test('adding sensors preserves source realizations and readings at shared angles', () => {
+  const settingsFor = n => ({ ...settings, sensorCount: n, noise: 'gaussian', scale: 0.5 });
+  const a = measure(model, sources, settingsFor(2));
+  for (const n of [4, 6]) {
+    const b = measure(model, sources, settingsFor(n));
+    assert.deepEqual(b.truth, a.truth);
+    assert.deepEqual(b.sourcePositions, a.sourcePositions);
+    assert.deepEqual(b.measured[0], a.measured[0]);
+    assert.deepEqual(b.measured[n / 2], a.measured[1]);
+    assert.equal(pca(b.measured).filter(pc => pc.share > 0).length, n);
+  }
 });
