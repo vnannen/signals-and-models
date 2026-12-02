@@ -1,8 +1,12 @@
 # Project journal
 
+## Start with recovery of a complete curve
+
+The classroom tried fitting with a visible source and gaps in the first exercise. Students often described the task as fitting the displayed source. The opening exercise now gives them an uninterrupted sample and removes the clean curve as soon as they generate measurements. They can choose a model, reveal noisy test readings and then reveal the full source to check a different question. The second exercise introduces missing measurements and restricts the clean recovery score to the masked regions. Keeping the same controls and model families lets the class change one part of the task at a time. [Two curve exercises](requirements.md#two-curve-exercises)
+
 ## 2 December 2026 — Keeping drafts separate from the displayed experiment
 
-A student can start changing a setting, fold the panel and inspect another curve. The planned light red tint tells them where that draft is. Reopening the panel puts the decision at the top. **Discard changes** restores the settings that produced the displayed result. **Apply changes** uses the new settings. This will give immediately applied controls, including sensor count and the missing-data mask, the same behavior as other settings. [Planned behavior and acceptance check](requirements.md#planned-panel-editing-behavior)
+A student can start changing a setting, fold the panel and inspect another curve. The planned light red tint tells them where that draft is. Reopening the panel puts the decision at the top. **Discard changes** restores the settings that produced the displayed result. **Apply changes** uses the new settings. This will give immediately applied controls, including sensor count and the missing-data mask, the same behavior as other settings. [Planned behavior and acceptance check](requirements.md#panel-editing-behavior)
 
 ## 2 December 2026 — Choosing a model for prediction or gap recovery
 

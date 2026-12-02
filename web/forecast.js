@@ -13,6 +13,33 @@ let testSample;
 let forecasts;
 let selection = 3;
 let revealed = false;
+const forecastFields = settings.querySelectorAll('input:not([type="file"]), select');
+let applied;
+const fileField = settings.elements.series;
+const commitButton = document.getElementById('forecast-submit');
+const showForecastEdits = panelEdits(settings, () => settings.requestSubmit(), discardForecastEdits);
+
+function refreshDraft() {
+  const dirty = Boolean(applied && (JSON.stringify(fieldValues(forecastFields)) !== JSON.stringify(applied.fields)
+    || fileField.files[0] !== applied.file));
+  showForecastEdits(dirty, !commitButton.disabled && settings.matches(':valid'));
+}
+
+function discardForecastEdits() {
+  restoreFields(forecastFields, applied.fields);
+  const files = new DataTransfer();
+  if (applied.file) files.items.add(applied.file);
+  fileField.files = files.files;
+  imported = applied.data;
+  configureMode();
+  settings.elements.theta.disabled = settings.elements.source.value === 'ar';
+  const notice = document.getElementById('import-status');
+  notice.textContent = applied.notice;
+  notice.hidden = !csvMode() || !applied.notice;
+  updateCutoff();
+  showForecastError();
+  refreshDraft();
+}
 
 function drawForecast() {
   const cutoff = training.length;
@@ -128,6 +155,7 @@ async function readCsv() {
     if (csvMode() && file === fileInput.files[0]) showForecastError(error.message);
   } finally {
     button.disabled = csvMode() && !imported;
+    refreshDraft();
   }
 }
 
@@ -161,6 +189,9 @@ function runForecasts() {
     forecastDates = csvMode() ? imported.times.slice(0, cutoff + horizon) : undefined;
     selection = csvMode() && forecasts.length > 4 ? forecasts.length - 1 : 3;
     revealed = false;
+    applied = { fields: fieldValues(forecastFields), data: imported, file: fileField.files[0],
+      notice: document.getElementById('import-status').textContent };
+    refreshDraft();
     renderForecasts();
   } catch (error) {
     showForecastError(error.message);
@@ -171,8 +202,7 @@ settings.addEventListener('submit', event => {
   event.preventDefault();
   runForecasts();
 });
-settings.elements.mode.addEventListener('change', () => {
-  showForecastError();
+function configureMode() {
   const csv = csvMode();
   const fileFields = document.getElementById('csv-fields');
   const simulation = document.getElementById('simulation-fields');
@@ -180,16 +210,22 @@ settings.elements.mode.addEventListener('change', () => {
   fileFields.disabled = fileFields.hidden = !csv;
   simulation.disabled = simulation.hidden = csv;
   button.textContent = csv ? 'Fit and forecast' : 'Generate and forecast';
-  if (csv) {
+  button.disabled = csv && !imported;
+}
+settings.elements.mode.addEventListener('change', () => {
+  showForecastError();
+  configureMode();
+  if (csvMode()) {
     readCsv();
   } else {
-    button.disabled = false;
     settings.elements.training.value = Math.min(500, settings.elements.training.valueAsNumber || 100);
     settings.elements.horizon.value = Math.min(200, settings.elements.horizon.valueAsNumber || 15);
     settings.elements.period.value = 0;
     updateCutoff();
   }
 });
+settings.addEventListener('input', refreshDraft);
+settings.addEventListener('change', refreshDraft);
 settings.elements.series.addEventListener('change', readCsv);
 settings.elements.training.addEventListener('input', updateCutoff);
 settings.elements.source.addEventListener('change', () => {

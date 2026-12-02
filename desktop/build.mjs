@@ -19,7 +19,7 @@ async function includeMacNotices({ buildPath }) {
 }
 
 try {
-  for (const asset of ["index.html", "source-separation.html", "forecast.html", "worked-notebook.html", "web"]) {
+  for (const asset of ["index.html", "missing-data.html", "source-separation.html", "forecast.html", "worked-notebook.html", "web"]) {
     await cp(path.join(viewer, asset), path.join(staging, asset), { recursive: true });
   }
   await cp(path.join(desktop, main), path.join(staging, main));

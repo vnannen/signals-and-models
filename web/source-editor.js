@@ -438,7 +438,8 @@ function createSourceEditor(model, accept, previewChanged) {
     }
     error.textContent = message;
     error.hidden = !message;
-    get('use-source').disabled = canvas.hidden = !preview;
+    canvas.hidden = !preview;
+    get('use-source').disabled = !preview || !drawSeed.validity.valid;
     values.hidden = !preview || Boolean(eventType);
     canvas.setAttribute('aria-label', eventType ? 'Clean event signal over time in seconds' : 'Clean source on the interval from minus one to one');
     const cycle = preview && eventType ? 60 / preview.rate : 0;
@@ -537,7 +538,7 @@ function createSourceEditor(model, accept, previewChanged) {
   });
   form.addEventListener('submit', event => {
     event.preventDefault();
-    if (preview) accept(preview);
+    if (preview && drawSeed.validity.valid) accept(preview);
   });
   new ResizeObserver(draw).observe(canvas);
   function syncExperiment(source, hasMeasurements) {

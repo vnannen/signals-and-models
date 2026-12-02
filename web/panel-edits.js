@@ -1,0 +1,41 @@
+'use strict';
+
+function panelEdits(panel, apply, discard) {
+  const row = document.createElement('div');
+  row.className = 'edit-actions';
+  row.hidden = true;
+  const make = (label, action) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = label;
+    button.addEventListener('click', action);
+    row.append(button);
+    return button;
+  };
+  make('Discard changes', discard);
+  const commit = make('Apply changes', apply);
+  commit.className = 'primary';
+  const heading = panel.querySelector(':scope > summary, :scope > h2');
+  heading.after(row);
+  const state = document.createElement('span');
+  state.className = 'sr-only';
+  heading.append(state);
+  return (dirty, valid = true) => {
+    panel.classList.toggle('has-edits', dirty);
+    row.hidden = !dirty;
+    commit.disabled = !valid;
+    state.textContent = dirty ? ' · Unapplied changes' : '';
+  };
+}
+
+// Preserve the text of incomplete numeric entries as well as select choices.
+function fieldValues(fields) {
+  return Object.fromEntries(Array.from(fields, field => [field.name || field.id, field.value]));
+}
+
+function restoreFields(fields, values) {
+  for (const field of fields) {
+    const key = field.name || field.id;
+    if (Object.hasOwn(values, key)) field.value = values[key];
+  }
+}

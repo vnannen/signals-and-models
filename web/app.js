@@ -8,7 +8,19 @@ const fitting = byId('fitting');
 const sourcePanel = byId('source-panel');
 const splitPanel = byId('split-panel');
 const missingPattern = byId('missing-pattern');
-const defaultMissingPattern = missingPattern.value;
+const missingLesson = document.body.dataset.exercise === 'missing';
+const defaultMissingPattern = missingLesson ? missingPattern.value : 'none';
+const truthLabel = missingLesson ? 'Source MSE in gaps' : 'Source MSE';
+const presetSource = model.sourcePreset('sine');
+const measurementFields = [...experiment.querySelectorAll('input, select'), byId('replay-form').elements.seed];
+const splitFields = splitting.querySelectorAll('input, select');
+const modelFields = fitting.querySelectorAll('input, select');
+let measurementFieldsApplied = fieldValues(measurementFields);
+let splitFieldsApplied = fieldValues(splitFields);
+let sizingApplied = fieldValues(byId('region-sizing').querySelectorAll('input, select'));
+let modelFieldsApplied = fieldValues(modelFields);
+let sourceSeedApplied = '';
+let sourceChanged = false;
 const missingPercentage = byId('missing-percentage');
 const regionSizing = byId('region-sizing');
 const sourceStage = byId('source-stage');
@@ -18,15 +30,17 @@ const families = {
   polynomial: { name: 'Polynomial', label: 'Degree', maxLevel: n => Math.min(100, n - 1), first: 0, baseline: 0 },
   spline: { name: 'Natural cubic spline', label: 'Interior knots', maxLevel: n => n - 2, first: 0, baseline: -1 },
   trigonometric: { name: 'Trigonometric', label: 'Harmonics', maxLevel: n => Math.min(20, Math.floor((n - 1) / 2)), first: 0, baseline: 0 },
+  interpolation: { name: 'Linear interpolation', label: 'Width', first: 0, baseline: 0 },
   tree: { name: 'Regression tree', label: 'Maximum leaves', maxLevel: n => Math.min(20, n), first: 1, baseline: 1 },
 };
 let family = 'polynomial';
 let requestedComplexity = defaultComplexity;
+let appliedComplexity = defaultComplexity;
 const previousFits = new Map();
 const splitTrials = new Map();
 const usedSeeds = new Set();
 let fittedPeriod;
-let fitRequestLevel;
+let fittedKernel = 'none', fittedOrder = 'before';
 const scoreTable = byId('scores');
 const trainColor = '#1162b6';
 const testColor = '#a3490c';
@@ -36,15 +50,15 @@ let measurement;
 let missingData;
 let activeSplit;
 let proposedSplit;
-let pendingSettings = false;
 let pendingSplit = false;
 let acceptedSource;
 let sourceCurve = [];
 let results = [];
 let selectedLevel;
 let worker;
+let fitJob;
 let revealed = false;
-let gapsRevealed = false;
+let sourceRevealed = false;
 let dataArea;
 let errorX;
 let runStatus = '';
@@ -86,57 +100,79 @@ function measurementLabel() {
   return noiseLabel(noise.value, scale.validity.valid ? scale.valueAsNumber : NaN);
 }
 
-function testScore(value) {
-  return value === null ? 'No readings to score' : format(value);
+function scoreText(value, scored, total) {
+  if (value === null || value === undefined) return total === 0 ? 'No readings' : 'No coverage';
+  if (!Number.isFinite(value)) return 'Off scale';
+  return format(value) + (scored !== undefined && scored < total ? ' (partial)' : '');
 }
 
 function setMessage(message, isError = false) {
   byId('message').textContent = message;
+  byId('message').hidden = !message;
   byId('message').classList.toggle('error', isError);
 }
 
 function updateStatus() {
-  if (!measurement) {
-    setMessage('Choose the number of readings and the measurement noise, then generate data.');
-    return;
-  }
-  if (!activeSplit) {
-    const availableCount = missingData.observations.length;
-    const masked = measurement.observations.length - availableCount;
-    setMessage(`${measurement.observations.length} measured · ${masked} missing · ${availableCount} available`
-      + (availableCount < 2 ? '. Change the missing pattern to make more readings available.' : '. Choose a split before fitting.'));
-    return;
-  }
-  const count = `${activeSplit.training.length} training · ${activeSplit.test.length} test`;
   const fit = results.find(result => result.level === selectedLevel);
-  const training = fit ? ` · Training MSE ${format(fit.trainingMse)}` : '';
-  const test = fit && revealed && activeSplit.test.length ? ` · Test MSE ${testScore(fit.testMse)}` : '';
-  const gap = fit && gapsRevealed ? ` · Source MSE in gaps ${format(fit.gapMse)}` : '';
-  setMessage(count + training + test + gap + runStatus);
+  const total = missingData?.gapTargets.length ?? 0;
+  const test = activeSplit?.test.length ?? 0;
+  byId('selected-fit').hidden = !measurement;
+  const size = fit?.parameters == null ? '' : family === 'tree' ? ' · ' + fit.parameters + ' fitted leaves'
+    : ' · ' + fit.parameters + (fit.parameters === 1 ? ' coefficient' : ' coefficients');
+  byId('selected-name').textContent = fit ? modelName(fit.level) + size
+    : activeSplit ? 'Measurements in this split' : 'Measurements';
+  byId('training-score').parentElement.hidden = byId('test-score').parentElement.hidden = !activeSplit;
+  byId('training-score').textContent = fit ? scoreText(fit.trainingMse) : '—';
+  byId('training-count').textContent = activeSplit ? activeSplit.training.length + ' training readings' : '';
+  byId('test-score').textContent = !revealed ? 'Hidden' : fit ? scoreText(fit.testMse, fit.testScored, test) : '—';
+  byId('test-count').textContent = activeSplit ? test + ' test readings' : '';
+  if (revealed && fit?.testScored < test) byId('test-count').textContent += ' · ' + fit.testScored + ' in training span';
+  byId('truth-heading').textContent = truthLabel;
+  byId('truth-score').textContent = !sourceRevealed ? 'Hidden' : !total ? 'No gap to score'
+    : fit ? scoreText(fit.gapMse, fit.sourceScored, total) : '—';
+  byId('truth-count').textContent = sourceRevealed && total
+    ? (fit?.sourceScored < total ? fit.sourceScored + ' of ' : '') + total + (missingLesson ? ' positions in gaps' : ' positions across the whole curve') : '';
+  const count = missingData?.observations.length ?? 0;
+  setMessage(runStatus || (!measurement ? 'Generate measurements from this source.'
+    : !activeSplit ? count < 2 ? 'Apply a smaller mask to leave readings for a split.' : 'Choose a training and test split.'
+    : !fit && activeSplit.training.length ? 'Compare models using the training readings.' : ''));
 }
 
 function updateComplexityLimit() {
-  const spec = families[family];
+  const draft = fitting.elements.family.value;
+  if (draft === 'interpolation') return;
+  const spec = families[draft];
   const input = fitting.elements.degree;
   const maximum = Math.max(spec.first, spec.maxLevel(distinctTrainingX));
   input.min = spec.first;
   input.max = maximum;
-  // Keep the intended endpoint when a smaller split temporarily limits the fit.
   input.value = Math.min(maximum, requestedComplexity);
   const note = byId('complexity-limit');
-  note.hidden = family !== 'spline' && maximum >= Math.max(defaultComplexity, requestedComplexity);
-  if (note.hidden) note.textContent = '';
-  else if (!distinctTrainingX) note.textContent = 'There are no training readings to fit.';
-  else if (family === 'spline' && distinctTrainingX < 2) note.textContent = 'A spline needs at least two distinct training x values.';
-  else note.textContent = `Upper limit ${maximum} for ${distinctTrainingX} distinct training x ${distinctTrainingX === 1 ? 'value' : 'values'}.`;
+  note.hidden = draft !== 'spline' && maximum >= Math.max(defaultComplexity, requestedComplexity);
+  note.textContent = !distinctTrainingX ? 'There are no training readings to fit.'
+    : 'Upper limit ' + maximum + ' for ' + distinctTrainingX + ' distinct training x values.';
+}
+
+function compareLabel() {
+  const { family: menu, degree, smoothing, width } = fitting.elements;
+  if (menu.value === 'interpolation') return smoothing.value === 'none' ? 'Interpolate training readings'
+    : 'Compare widths 0–' + (width.value || '…');
+  const units = { polynomial: 'degrees', spline: 'knots', trigonometric: 'harmonics', tree: 'leaf counts' };
+  return 'Compare ' + units[menu.value] + ' ' + families[menu.value].first + '–' + (degree.value || '…');
 }
 
 function updateFitControls() {
+  const draft = fitting.elements.family.value;
   byId('stop').hidden = !worker;
-  for (const button of fitting.querySelectorAll('button[type=submit]')) {
-    button.disabled = Boolean(!activeSplit?.training.length || worker || pendingSettings || pendingSplit
-      || (family === 'spline' && distinctTrainingX < 2));
-  }
+  byId('fit-sweep').textContent = compareLabel();
+  byId('fit-sweep').disabled = Boolean(!activeSplit?.training.length || fitJob || worker
+    || (['spline', 'interpolation'].includes(draft) && distinctTrainingX < 2));
+  showModelEdits(fieldsDiffer(modelFields, modelFieldsApplied), !byId('fit-sweep').disabled && fitting.matches(':valid'));
+  byId('model-panel').querySelector('.edit-actions button').disabled = Boolean(worker);
+}
+
+function fieldsDiffer(fields, applied) {
+  return JSON.stringify(fieldValues(fields)) !== JSON.stringify(applied);
 }
 
 function stopFit() {
@@ -154,17 +190,18 @@ function generationError(message) {
 }
 
 function updatePendingSettings() {
-  const settings = readSettings();
-  pendingSettings = Boolean(measurement && (experiment.matches(':invalid')
-    || Object.keys(settings).some(key => settings[key] !== measurement.settings[key])));
-  byId('pending-settings').hidden = !pendingSettings;
-  byId('measurement-summary').textContent = measurementLabel() + (pendingSettings ? ' · edited' : '');
+  const pendingSettings = fieldsDiffer(measurementFields, measurementFieldsApplied);
+  byId('pending-settings').hidden = !pendingSettings || !measurement;
+  byId('measurement-summary').textContent = measurement ? noiseLabel(measurement.settings.noise, measurement.settings.scale)
+    : noiseLabel(measurementFieldsApplied.noise, Number(measurementFieldsApplied.scale));
+  showMeasurementEdits(pendingSettings, experiment.matches(':valid') && byId('replay-form').matches(':valid'));
+  updateMaskControls();
   const region = splitting.elements.split.value === 'region';
   const count = missingData?.observations.length ?? 0;
   byId('fraction-field').hidden = splitting.elements.fraction.disabled = region;
   byId('region-fields').hidden = byId('region-fields').disabled = !region;
   regionSizing.hidden = !region;
-  regionSizing.querySelector('button').disabled = pendingSettings || !count;
+  regionSizing.querySelector('button').disabled = !count;
   const { from, to } = splitting.elements;
   to.setCustomValidity(region && from.valueAsNumber >= to.valueAsNumber ? 'To x must be greater than From x.' : '');
   const draft = readSplit();
@@ -174,11 +211,12 @@ function updatePendingSettings() {
   if (!proposedSplit && valid && count >= (region ? 1 : 2)) {
     proposedSplit = model.splitObservations(missingData.observations, { ...draft, seed: measurement.seed });
   }
-  byId('apply-split').disabled = pendingSettings || !proposedSplit;
-  byId('split-summary').textContent = splitLabel(draft, proposedSplit) + (pendingSplit ? ' · edited' : '');
+  byId('apply-split').disabled = !proposedSplit;
+  showSplitEdits(fieldsDiffer(splitFields, splitFieldsApplied), Boolean(proposedSplit));
+  byId('split-summary').textContent = activeSplit ? splitLabel(activeSplit.settings, activeSplit) : initialSplitLabel();
   byId('split-draft').hidden = !pendingSplit;
   if (pendingSplit) byId('split-draft').textContent = `Showing ${splitLabel(activeSplit.settings, activeSplit)}. Apply split to use your edits.`;
-  byId('data-plot').classList.toggle('region-select', Boolean(measurement && splitPanel.open && region && !pendingSettings));
+  byId('data-plot').classList.toggle('region-select', Boolean(measurement && splitPanel.open && region));
   const readout = byId('region-share');
   if (proposedSplit) {
     const selected = proposedSplit.test.length;
@@ -195,27 +233,30 @@ function updatePendingSettings() {
 
 function clearFits() {
   stopFit();
+  fitJob = undefined;
   previousFits.clear();
   results = [];
   selectedLevel = undefined;
   revealed = false;
-  gapsRevealed = false;
+  sourceRevealed = false;
   byId('full-fit').checked = false;
   runStatus = '';
 }
 
 function showWorkspace() {
-  const editing = sourcePanel.open || !acceptedSource;
+  const editing = !acceptedSource || (sourcePanel.open && (!measurement || sourceChanged || sourceRevealed));
+  byId('preview-title').textContent = measurement && sourceChanged ? 'Draft source preview' : 'Source preview';
   sourceStage.hidden = !editing;
   experimentStage.hidden = editing;
-  if (!editing) {
-    byId('source-summary').textContent = sourceName(acceptedSource);
-  }
+  byId('source-summary').textContent = sourceName(acceptedSource || presetSource);
   updatePendingSettings();
   renderResults();
 }
 
 function acceptSource(source) {
+  sourceSeedApplied = byId('source-editor').elements.drawSeed.value;
+  sourceChanged = false;
+  showSourceEdits(false);
   if (JSON.stringify(source) !== JSON.stringify(acceptedSource)) {
     acceptedSource = source;
     sourceCurve = model.sourcePoints(source);
@@ -232,7 +273,16 @@ function acceptSource(source) {
   byId('measurement-panel').querySelector('summary').focus();
 }
 
-const sourceEditor = createSourceEditor(model, acceptSource);
+const sourceEditor = createSourceEditor(model, acceptSource, preview => {
+  const source = acceptedSource || presetSource;
+  const differentCurve = JSON.stringify(source) !== JSON.stringify(preview);
+  const dirty = differentCurve || byId('source-editor').elements.drawSeed.value !== sourceSeedApplied;
+  const changedView = sourceChanged !== differentCurve;
+  sourceChanged = differentCurve;
+  byId('source-summary').textContent = sourceName(source);
+  showSourceEdits(dirty, Boolean(preview) && byId('source-editor').elements.drawSeed.validity.valid);
+  if (changedView && measurement && sourcePanel.open) showWorkspace();
+});
 function editSource() {
   byId('cancel-source').hidden = !acceptedSource;
   byId('open-example').hidden = Boolean(acceptedSource);
@@ -240,17 +290,21 @@ function editSource() {
   showWorkspace();
 }
 
-function applyMissingPattern() {
+function updateMaskControls() {
   missingPercentage.disabled = missingPattern.value === 'none';
-  const entered = missingPercentage.valueAsNumber;
-  if (!Number.isFinite(entered) || entered < 0 || entered > 100) {
-    missingPercentage.value = missingData?.percentage ?? missingPercentage.defaultValue;
-  }
-  const percentage = missingPercentage.valueAsNumber;
+  const dirty = Boolean(missingData && (missingPattern.value !== missingData.pattern
+    || (!missingPercentage.disabled && missingPercentage.valueAsNumber !== missingData.percentage)));
+  const valid = missingPercentage.disabled || missingPercentage.validity.valid;
+  showMaskEdits(dirty, valid);
+  byId('continue-to-split').disabled = !valid;
+}
+
+function applyMissingPattern() {
+  const percentage = missingPercentage.disabled ? (missingData?.percentage ?? 10) : missingPercentage.valueAsNumber;
   const selection = model.applyMissingData(measurement.observations, missingPattern.value,
     missingPercentage.disabled ? 0 : percentage);
-  missingData = { ...selection, percentage, positions: selection.observations.map(([x]) => x).sort((a, b) => a - b),
-    gapTargets: model.gapReference(acceptedSource, selection.regions) };
+  missingData = { ...selection, pattern: missingPattern.value, percentage, positions: selection.observations.map(([x]) => x).sort((a, b) => a - b),
+    gapTargets: model.gapReference(acceptedSource, missingLesson ? selection.regions : [[-1, 1]]) };
   activeSplit = undefined;
   splitTrials.clear();
   distinctTrainingX = 0;
@@ -273,55 +327,76 @@ function generate(seed = model.freshSeed(usedSeeds), pattern = defaultMissingPat
   }
   usedSeeds.add(seed);
   measurement = { ...next, settings, seed };
+  byId('replay-form').elements.seed.value = seed;
+  measurementFieldsApplied = fieldValues(measurementFields);
   missingPattern.value = pattern;
-  const { noise } = experiment.elements;
-  const noiseLabel = settings.noise === 'none' ? 'no y noise'
-    : `${noise.selectedOptions[0].text} y noise (${byId('scale-label').textContent} ${settings.scale})`;
-  byId('pending-settings').textContent = `The displayed sample uses seed ${seed}, ${settings.count} observations, `
-    + `${noiseLabel}. Generate data to apply your edits.`;
+  missingPercentage.value = missingData?.percentage ?? missingPercentage.defaultValue;
+  missingPercentage.disabled = pattern === 'none';
+  byId('pending-settings').textContent = 'The current draw uses seed ' + seed + ' and ' + settings.count + ' readings.';
   applyMissingPattern();
-  byId('missing-panel').open = true;
-  byId('missing-panel').querySelector('summary').focus();
+  const nextPanel = missingLesson ? byId('missing-panel') : splitPanel;
+  nextPanel.open = true;
+  nextPanel.querySelector('summary').focus();
   return true;
 }
 
 function applySplit() {
   if (!missingData || byId('apply-split').disabled || !splitting.reportValidity()) return false;
-  if (activeSplit && !pendingSplit) return true;
+  if (activeSplit && !pendingSplit) {
+    splitFieldsApplied = fieldValues(splitFields);
+    sizingApplied = fieldValues(regionSizing.querySelectorAll('input, select'));
+    updatePendingSettings();
+    return true;
+  }
   const settings = readSplit();
+  splitFieldsApplied = fieldValues(splitFields);
+  sizingApplied = fieldValues(regionSizing.querySelectorAll('input, select'));
   const parts = proposedSplit;
   activeSplit = { ...parts, settings, distance: model.medianTrainingDistance(parts.training, parts.test) };
   distinctTrainingX = new Set(parts.training.map(([x]) => x)).size;
   updateComplexityLimit();
+  const appliedFamily = families[modelFieldsApplied.family];
+  if (appliedFamily.maxLevel) {
+    const limit = Math.max(appliedFamily.first, appliedFamily.maxLevel(distinctTrainingX));
+    modelFieldsApplied.degree = String(Math.min(appliedComplexity, limit));
+  }
   clearFits();
   updatePendingSettings();
   renderResults();
   return true;
 }
 
-function fit(level, sweep) {
-  if (!activeSplit?.training.length || pendingSettings || pendingSplit || (family === 'spline' && distinctTrainingX < 2)) return;
+function fit() {
+  if (byId('fit-sweep').disabled || !fitting.reportValidity()) return;
   stopFit();
+  fitJob = { submitted: fieldValues(modelFields), endpoint: requestedComplexity, previous: { family, fittedPeriod, fittedKernel, fittedOrder,
+    results, selectedLevel, comparisons: new Map(previousFits) } };
+  family = fitting.elements.family.value;
   const spec = families[family];
-  const levels = sweep ? Array.from({ length: level - spec.first + 1 }, (_, i) => i + spec.first) : [level];
+  const level = fitting.elements.degree.valueAsNumber;
+  const { smoothing, order, width } = fitting.elements;
+  fittedKernel = smoothing.value;
+  fittedOrder = order.value;
+  const levels = family === 'interpolation' ? (fittedKernel === 'none' ? [0]
+    : Array.from({length: 11}, (_, i) => Number((width.valueAsNumber * (i / 10)).toPrecision(15))))
+    : Array.from({ length: level - spec.first + 1 }, (_, i) => i + spec.first);
   if (!levels.includes(spec.baseline)) levels.unshift(spec.baseline);
   const period = fitting.elements.period.valueAsNumber;
   if (family === 'polynomial' && distinctTrainingX <= level) {
-    setMessage(`Degree ${level} needs at least ${level + 1} distinct training observations.`, true);
+    showFitError(`Degree ${level} needs at least ${level + 1} distinct training observations.`);
     return;
   }
-  fitRequestLevel = level;
   fittedPeriod = family === 'trigonometric' ? period : undefined;
   previousFits.delete(comparisonKey());
   results = [];
   selectedLevel = undefined;
-  runStatus = ` · Fitting 0 / ${levels.length}`;
+  runStatus = `Fitting 0 / ${levels.length}`;
   renderResults();
   byId('no-fits').hidden = true;
 
   const workerSource = `
     const fitModels = ${model.fitModels.toString()};
-    const curves = (${createCurveModels.toString()})();
+    const curves = (${createCurveModels.toString()})(${createInterpolator.toString()});
     onmessage = event => {
       try {
         const input = event.data;
@@ -355,7 +430,7 @@ function fit(level, sweep) {
     } else if (data.result) {
       results.push(data.result);
       selectedLevel = data.result.level;
-      runStatus = ` · Fitting ${results.length} / ${levels.length}`;
+      runStatus = `Fitting ${results.length} / ${levels.length}`;
       if (!pendingRender) {
         pendingRender = requestAnimationFrame(() => {
           pendingRender = 0;
@@ -363,6 +438,9 @@ function fit(level, sweep) {
         });
       }
     } else if (data.done) {
+      appliedComplexity = fitJob.endpoint;
+      modelFieldsApplied = fitJob.submitted;
+      fitJob = undefined;
       stopFit();
       runStatus = '';
       renderResults();
@@ -373,12 +451,23 @@ function fit(level, sweep) {
     showFitError(event.message || 'The browser could not start the calculation worker.');
   };
   currentWorker.postMessage({ training: activeSplit.training, test: activeSplit.test, gapTargets: missingData.gapTargets,
-    levels, family, period });
+    levels, family, period, smoothing: fittedKernel, order: fittedOrder });
+  updateFitControls();
+}
+
+function restorePreviousFit() {
+  stopFit();
+  if (!fitJob) return;
+  const previous = fitJob.previous;
+  ({ family, fittedPeriod, fittedKernel, fittedOrder, results, selectedLevel } = previous);
+  previousFits.clear();
+  for (const [key, record] of previous.comparisons) previousFits.set(key, record);
+  fitJob = undefined;
   updateFitControls();
 }
 
 function showFitError(message) {
-  stopFit();
+  restorePreviousFit();
   runStatus = '';
   renderResults();
   setMessage(message, true);
@@ -389,8 +478,7 @@ function drawData() {
   const regions = missingData?.regions ?? [];
   const sample = activeSplit && !revealed ? activeSplit.training : missingData?.observations || [];
   const fit = results.find(result => result.level === selectedLevel);
-  const visibleSource = measurement && !gapsRevealed && regions.length
-    ? sourceCurve.filter(([x]) => !regions.some(([from, to]) => x >= from && x <= to)) : sourceCurve;
+  const visibleSource = !measurement || sourceRevealed ? sourceCurve : [];
   const extent = fit && byId('full-fit').checked ? [...sample, ...fit.curve] : sample;
   const graph = sourcePlot(byId('data-plot'), visibleSource, extent);
   const { context, x, area } = graph;
@@ -402,7 +490,7 @@ function drawData() {
     context.fillStyle = 'rgba(238, 158, 66, 0.18)';
     context.fillRect(x(from), area.top, x(to) - x(from), area.bottom - area.top);
   }
-  const draft = Boolean(splitPanel.open && proposedSplit?.bands.length && !pendingSettings && (!activeSplit || pendingSplit));
+  const draft = Boolean(splitPanel.open && proposedSplit?.bands.length && (!activeSplit || pendingSplit));
   if (draft) {
     context.save();
     context.setLineDash([6, 4]);
@@ -420,15 +508,9 @@ function drawData() {
   if (regions.length) {
     const bands = regions.map(([from, to]) => `[${format(from)}, ${format(to)}]`).join(', ');
     gapInfo.textContent = `Masked intervals cover ${xCoverage(regions)} of x. ${bands}.`
-      + (gapsRevealed ? ' Recovery error compares the fit with the clean source at 600 positions in these gaps.' : '');
+      + (sourceRevealed ? ' Recovery error compares the fit with the clean source at 600 positions in these gaps.' : '');
   }
-  let start = -1;
-  for (const [from, to] of regions) {
-    sourceWithin(graph, sourceCurve, start, from, '#657690');
-    if (!measurement || gapsRevealed) sourceWithin(graph, sourceCurve, from, to, gapsRevealed ? gapColor : '#657690');
-    start = to;
-  }
-  sourceWithin(graph, sourceCurve, start, 1, '#657690');
+  if (visibleSource.length) path(graph, visibleSource, '#657690', true);
   if (fit) path(graph, fit.curve, fitColor);
   if (activeSplit) {
     dots(graph, activeSplit.training, trainColor);
@@ -443,61 +525,97 @@ function drawData() {
 }
 
 function complexity(fit) {
-  return family === 'tree' ? fit.level : fit.parameters;
+  return family === 'tree' || family === 'interpolation' ? fit.level : fit.parameters;
+}
+
+function widthLabel() {
+  return fittedKernel === 'gaussian' ? 'Gaussian σ' : fittedKernel === 'box' ? 'Box width' : 'Width';
 }
 
 function drawErrors() {
   if (!activeSplit || experimentStage.hidden) return;
   const log = byId('log-scale').checked;
-  const training = results.map(fit => [complexity(fit), fit.trainingMse]);
-  const test = revealed ? results.map(fit => [complexity(fit), fit.testMse]) : [];
-  const gap = gapsRevealed ? results.map(fit => [complexity(fit), fit.gapMse]) : [];
-  const values = [...training, ...test, ...gap].map(point => point[1]).filter(Number.isFinite);
-  const maxCount = Math.max(2, ...training.map(point => point[0]));
-  const xStep = Math.ceil((maxCount - 1) / 5);
-  const xTicks = [];
-  for (let count = 1; count < maxCount; count += xStep) xTicks.push(count);
-  xTicks.push(maxCount);
-
-  const positive = values.filter(value => value > 0);
-  const high = positive.length ? Math.ceil(Math.log10(Math.max(...positive))) : 0;
-  const low = Math.min(high - 2, positive.length ? Math.floor(Math.log10(Math.min(...positive))) : -2);
-  const transform = value => Math.max(low, Math.log10(value));
-  const exponentStep = Math.ceil((high - low) / 5);
-  const logTicks = Array.from({ length: Math.floor((high - low) / exponentStep) + 1 }, (_, i) => low + i * exponentStep);
-  const yTicks = log ? logTicks : linearTicks(0, Math.max(0, ...values) || 1);
-  const logLabel = exponent => exponent < -3 || exponent >= 4 ? `1e${exponent}` : format(10 ** exponent);
-  const graph = plot(byId('error-plot'), [1, maxCount], [yTicks[0], log ? high : yTicks.at(-1)],
-    family === 'tree' ? 'Maximum leaves' : 'Fitted parameters', log ? 'MSE (log)' : 'MSE', xTicks, yTicks,
-    log ? logLabel : format);
-  const formatSeries = points => points.filter(([, value]) => Number.isFinite(value))
-    .map(([count, value]) => [count, log ? transform(value) : value]);
+  const series = [{ key: 'trainingMse', color: trainColor }];
+  if (revealed) series.push({ key: 'testMse', color: testColor, ranks: rankFits(results, 'testMse') });
+  if (sourceRevealed) series.push({ key: 'gapMse', color: gapColor, ranks: rankFits(results, 'gapMse') });
+  const values = series.flatMap(({key}) => results.map(fit => fit[key]));
+  const range = scoreRange(values, Number(byId('error-zoom').value), log);
+  const widths = family === 'interpolation';
+  const lowX = widths ? 0 : 1;
+  const last = results.length ? complexity(results.at(-1)) : 0;
+  const highX = last > lowX ? last : lowX + 1;
+  const ticks = widths ? (last ? Array.from({length: 6}, (_, i) => highX * i / 5) : [0])
+    : [...new Set([...Array.from({ length: 5 }, (_, i) => 1 + Math.round((highX - 1) * i / 5)), highX])];
+  // Small side margins keep the first and last rank markers entirely visible.
+  const pad = (highX - lowX) * 0.045;
+  const graph = plot(byId('error-plot'), [lowX - pad, highX + pad], [range.low, range.high],
+    widths ? widthLabel() + ' (x units)' : family === 'tree' ? 'Maximum leaves' : 'Fitted parameters',
+    log ? 'MSE (log)' : 'MSE', ticks, range.ticks, log ? v => format(10 ** v) : format);
+  const { context: ctx, area } = graph;
   const selected = results.find(fit => fit.level === selectedLevel);
   if (selected) {
-    const selectedX = graph.x(complexity(selected));
-    graph.context.strokeStyle = '#ccd7ea';
-    graph.context.beginPath();
-    graph.context.moveTo(selectedX, graph.area.top);
-    graph.context.lineTo(selectedX, graph.area.bottom);
-    graph.context.stroke();
+    ctx.strokeStyle = '#b7c5d9';
+    ctx.beginPath();
+    ctx.moveTo(graph.x(complexity(selected)), area.top);
+    ctx.lineTo(graph.x(complexity(selected)), area.bottom);
+    ctx.stroke();
   }
-  path(graph, formatSeries(training), trainColor);
-  dots(graph, formatSeries(training), trainColor);
-  path(graph, formatSeries(test), testColor, true);
-  dots(graph, formatSeries(test), testColor, true);
-  path(graph, formatSeries(gap), gapColor, true);
-  dots(graph, formatSeries(gap), gapColor);
+  for (const {key, color, ranks} of series) {
+    const scored = results.filter(fit => Number.isFinite(fit[key]));
+    const points = scored.map(fit => [complexity(fit), range.transform(fit[key])]);
+    path(graph, points, color, key !== 'trainingMse');
+    dots(graph, points.filter((_, i) => scored[i][key] <= range.ceiling), color, key === 'testMse');
+    for (const fit of scored) {
+      const px = graph.x(complexity(fit)), off = fit[key] > range.ceiling;
+      if (off) {
+        const shift = key === 'testMse' ? -4 : key === 'gapMse' ? 4 : 0;
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(px + shift, area.top);
+        ctx.lineTo(px + shift - 3.5, area.top + 6);
+        ctx.lineTo(px + shift + 3.5, area.top + 6);
+        ctx.closePath();
+        ctx.fill();
+      }
+      const rank = ranks?.get(fit.level);
+      if (!rank) continue;
+      const side = key === 'testMse' ? -1 : 1;
+      const cy = Math.max(area.top + 10, Math.min(area.bottom - 10, graph.y(range.transform(fit[key]))));
+      const cx = Math.max(area.left + 8, Math.min(area.right - 8, px + side * 8));
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 7.5, 0, 2 * Math.PI);
+      ctx.fill();
+      ctx.font = 'bold 10px system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'white';
+      ctx.fillText(String(rank), cx, cy + 3.5);
+    }
+  }
+  const note = byId('zoom-note');
+  const zero = log && values.includes(0);
+  note.hidden = !range.clipped && !zero;
+  note.textContent = [range.clipped ? range.clipped + ' scores above the view (▲). Their values remain in the table.' : '',
+    zero ? 'Zero MSE is shown on the bottom line of the log scale.' : ''].filter(Boolean).join(' ');
   errorX = graph.x;
 }
 
 function fitLabel(level) {
   if (level < 0) return 'Training mean';
   if (family === 'spline' && level === 0) return 'Line';
-  return `${families[family].label.toLowerCase()} ${level}`;
+  if (family === 'interpolation') return level === 0 ? 'Unsmoothed' : widthLabel() + ' ' + format(level)
+    + (fittedOrder === 'before' ? ', smooth then interpolate' : ', interpolate then smooth');
+  return families[family].label.toLowerCase() + ' ' + level;
+}
+
+function modelName(level) {
+  const period = fittedPeriod === undefined ? '' : ', period ' + format(fittedPeriod);
+  return families[family].name + ' · ' + fitLabel(level) + period;
 }
 
 function comparisonKey() {
-  return fittedPeriod === undefined ? family : `${family}-${fittedPeriod}`;
+  if (family === 'interpolation') return [family, fittedKernel, fittedKernel === 'none' ? '' : fittedOrder].join('/');
+  return fittedPeriod === undefined ? family : family + '-' + fittedPeriod;
 }
 
 function renderComparison() {
@@ -507,8 +625,8 @@ function renderComparison() {
     const row = rows.insertRow();
     row.insertCell().textContent = fit.name;
     row.insertCell().textContent = format(fit.trainingMse);
-    row.insertCell().textContent = revealed || fit.testMse === null ? testScore(fit.testMse) : 'Hidden';
-    if (gapsRevealed) row.insertCell().textContent = format(fit.gapMse);
+    row.insertCell().textContent = revealed ? scoreText(fit.testMse, fit.testScored, activeSplit.test.length) : 'Hidden';
+    if (sourceRevealed) row.insertCell().textContent = scoreText(fit.gapMse, fit.sourceScored, missingData.gapTargets.length);
   }
   byId('comparison').hidden = rows.rows.length < 2;
 }
@@ -518,7 +636,7 @@ function compareSplits(selected, name) {
   const lesson = byId('split-lesson');
   panel.hidden = true;
   lesson.textContent = 'Compare randomly scattered test readings with one or several held-out x-regions.';
-  if (!selected || worker) return;
+  if (!selected || fitJob) return;
   const key = `${comparisonKey()}/${selected.level}`;
   const trials = splitTrials.get(key) ?? new Map();
   splitTrials.set(key, trials);
@@ -526,7 +644,7 @@ function compareSplits(selected, name) {
   const label = splitLabel(activeSplit.settings, activeSplit)
     + (method === 'region' ? ` [${activeSplit.band.join(', ')}]` : '');
   trials.set(method, { label, counts: `${activeSplit.training.length} / ${activeSplit.test.length}`,
-    distance: activeSplit.distance, training: selected.trainingMse, test: selected.testMse });
+    distance: activeSplit.distance, training: selected.trainingMse, test: selected.testMse, testScored: selected.testScored, testCount: activeSplit.test.length });
   if (trials.size < 2) {
     lesson.textContent = method === 'random'
       ? 'Hold out one or several x-regions on this sample, then fit the same model.'
@@ -544,7 +662,7 @@ function compareSplits(selected, name) {
     row.insertCell().textContent = trial.counts;
     row.insertCell().textContent = trial.distance === null ? '—' : format(trial.distance);
     row.insertCell().textContent = format(trial.training);
-    row.insertCell().textContent = trial.test === null || revealed ? testScore(trial.test) : 'Hidden';
+    row.insertCell().textContent = revealed ? scoreText(trial.test, trial.testScored, trial.testCount) : 'Hidden';
   }
 }
 
@@ -554,9 +672,8 @@ function selectLevel(level) {
   updateModelSummary(selected);
   let name;
   if (selected) {
-    const period = fittedPeriod === undefined ? '' : `, period ${format(fittedPeriod)}`;
-    name = `${families[family].name}, ${fitLabel(level)}${period}`;
-    previousFits.set(comparisonKey(), { name, trainingMse: selected.trainingMse, testMse: selected.testMse, gapMse: selected.gapMse });
+    name = modelName(level);
+    previousFits.set(comparisonKey(), { ...selected, name });
   }
   byId('fit-degree').textContent = selected ? `(${fitLabel(level)})` : '';
   renderComparison();
@@ -572,42 +689,45 @@ function selectLevel(level) {
 }
 
 function updateModelSummary(selected = results.find(fit => fit.level === selectedLevel)) {
-  const { degree, period } = fitting.elements;
-  const name = fitting.elements.family.selectedOptions[0].text;
-  const complexity = degree.validity.valid ? degree.valueAsNumber : null;
-  function label(level, cycle) {
-    if (level === null) return name;
-    if (level < 0) return name + ' (training mean)';
-    if (family === 'polynomial') return name + ' (' + level + ')';
-    if (family === 'trigonometric') return name + ' (' + level + ' harmonics, period ' + cycle + ')';
-    return name + ' (' + level + (family === 'spline' ? ' interior knots)' : ' max leaves)');
+  const spec = families[modelFieldsApplied.family];
+  const baseline = spec.name + (modelFieldsApplied.family === 'interpolation' ? '' : ' (' + modelFieldsApplied.degree + ')');
+  byId('model-summary').textContent = selected ? modelName(selected.level) : baseline;
+}
+
+function scoreCell(row, value, rank, kind) {
+  const cell = row.insertCell();
+  cell.textContent = value;
+  if (rank) {
+    const badge = document.createElement('span');
+    badge.className = 'score-rank ' + kind;
+    badge.textContent = '#' + rank;
+    badge.setAttribute('aria-label', kind + ' rank ' + rank);
+    cell.append(' ', badge);
   }
-  const current = label(complexity, period.value);
-  const edited = selected && (complexity !== fitRequestLevel || (family === 'trigonometric' && period.valueAsNumber !== fittedPeriod));
-  byId('model-summary').textContent = selected ? label(selected.level, fittedPeriod) + (edited ? ' · next ' + current : '') : current;
+  return cell;
 }
 
 function renderResults() {
   byId('measurement-panel').hidden = !acceptedSource;
-  byId('missing-panel').hidden = splitPanel.hidden = !measurement;
+  splitPanel.hidden = !measurement;
+  byId('missing-panel').hidden = !measurement || !missingLesson;
   byId('model-panel').hidden = byId('error-panel').hidden = !activeSplit;
-  byId('missing-summary').textContent = missingPattern.selectedOptions[0].text
-    + (missingPattern.value === 'none' || !missingData ? '' : ' (' + missingData.percentage + '%)');
+  const pattern = missingData?.pattern ?? defaultMissingPattern;
+  const patternLabel = Array.from(missingPattern.options).find(option => option.value === pattern).text;
+  byId('missing-summary').textContent = patternLabel + (pattern === 'none' ? '' : ' (' + (missingData?.percentage ?? 10) + '%)');
   if (measurement) {
     const total = measurement.observations.length, available = missingData.observations.length;
     const masked = total - available;
     byId('missing-count').textContent = `${total} measured · ${masked} missing (${percentOf(masked, total)}) · ${available} available`
-      + (missingPattern.value !== 'none' && masked !== Math.round(total * missingData.percentage / 100)
+      + (pattern !== 'none' && masked !== Math.round(total * missingData.percentage / 100)
         ? '. Readings at the same x stay together.' : '');
-    const requestedGaps = { edges: 2, three: 3, ten: 10 }[missingPattern.value];
+    const requestedGaps = { edges: 2, three: 3, ten: 10 }[pattern];
     const actualGaps = missingData.regions.length;
     if (masked && requestedGaps && actualGaps < requestedGaps) {
       byId('missing-count').textContent += ` · ${actualGaps} separate ${actualGaps === 1 ? 'gap' : 'gaps'} at this sample size and percentage.`;
     }
   }
   byId('seed-display').textContent = measurement ? `Sample seed ${measurement.seed} · Generate data draws a new seed.` : 'Each draw uses a new random seed.';
-  byId('plot-seed').hidden = !measurement;
-  byId('plot-seed').textContent = measurement ? `Measurement seed ${measurement.seed}` : '';
   byId('train-key').hidden = byId('reveal').hidden = !activeSplit;
   byId('measured-key').hidden = !measurement || Boolean(activeSplit);
   byId('data-title').textContent = activeSplit ? 'Observations and fit' : missingData?.regions.length
@@ -621,29 +741,45 @@ function renderResults() {
   byId('band-key').textContent = activeSplit?.bands.length > 1 ? 'Test regions' : 'Test region';
   byId('rug-key').hidden = !activeSplit?.test.length || revealed;
   byId('reveal').disabled = !activeSplit;
-  byId('reveal-gaps').hidden = !missingData?.regions.length;
-  byId('reveal-gaps').setAttribute('aria-pressed', String(gapsRevealed));
-  byId('reveal-gaps').textContent = gapsRevealed ? 'Hide source in gaps' : 'Reveal source in gaps';
-  byId('gap-source-key').hidden = byId('gap-line').hidden = byId('gap-column').hidden = byId('family-gap-column').hidden = !gapsRevealed;
+  byId('reveal-source').hidden = !measurement;
+  byId('reveal-source').setAttribute('aria-pressed', String(sourceRevealed));
+  byId('reveal-source').textContent = sourceRevealed ? 'Hide source' : 'Reveal source';
+  byId('source-key').hidden = Boolean(measurement && !sourceRevealed);
+  byId('data-plot').setAttribute('aria-label', measurement && !sourceRevealed ? 'Measured observations and selected fit' : 'Clean source and any visible observations and fit');
+  for (const id of ['gap-line', 'gap-column', 'family-gap-column']) {
+    byId(id).textContent = truthLabel;
+    byId(id).hidden = !sourceRevealed;
+  }
   byId('no-fits').hidden = Boolean(!activeSplit?.training.length || results.length || worker);
   byId('reveal').setAttribute('aria-pressed', String(revealed));
   byId('reveal').textContent = revealed ? 'Hide test results' : 'Reveal test results';
   byId('test-key').hidden = byId('test-line').hidden = !revealed || !activeSplit?.test.length;
   scoreTable.replaceChildren();
   byId('complexity-column').textContent = families[family].label;
+  const widths = family === 'interpolation';
+  byId('error-heading').textContent = widths ? 'Error by smoothing width' : 'Error by model complexity';
+  byId('error-plot').setAttribute('aria-label', widths ? 'Mean squared error by smoothing width in x units' : 'Mean squared error by model complexity');
+  if (widths) byId('complexity-column').textContent = widthLabel();
   byId('parameters-column').textContent = family === 'tree' ? 'Leaves fitted' : 'Parameters';
-  for (const { level, parameters, trainingMse, testMse, gapMse } of results) {
+  byId('parameters-column').hidden = widths;
+  const testRanks = revealed ? rankFits(results, 'testMse') : new Map();
+  const sourceRanks = sourceRevealed ? rankFits(results, 'gapMse') : new Map();
+  byId('rank-note').hidden = !testRanks.size && !sourceRanks.size;
+  byId('rank-note').textContent = 'Ranks 1–3 mark the lowest ' + [testRanks.size && 'test (orange)', sourceRanks.size && 'source (teal)'].filter(Boolean).join(' and ') + ' errors.';
+  for (const fit of results) {
+    const { level, parameters, trainingMse, testMse, gapMse } = fit;
     const row = scoreTable.insertRow();
+    row.dataset.level = level;
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.level = level;
-    button.textContent = level < 0 ? 'Mean' : level;
-    button.setAttribute('aria-label', `Show ${fitLabel(level)} fit`);
+    button.textContent = level < 0 ? 'Mean' : widths ? format(level) : level;
+    button.setAttribute('aria-label', 'Show ' + fitLabel(level) + ' fit');
     row.insertCell().append(button);
-    row.insertCell().textContent = parameters;
-    row.insertCell().textContent = format(trainingMse);
-    row.insertCell().textContent = revealed || testMse === null ? testScore(testMse) : 'Hidden';
-    if (gapsRevealed) row.insertCell().textContent = format(gapMse);
+    if (!widths) row.insertCell().textContent = parameters;
+    row.insertCell().textContent = scoreText(trainingMse);
+    scoreCell(row, revealed ? scoreText(testMse, fit.testScored, activeSplit.test.length) : 'Hidden', testRanks.get(level), 'test');
+    if (sourceRevealed) scoreCell(row, scoreText(gapMse, fit.sourceScored, missingData.gapTargets.length), sourceRanks.get(level), 'source');
   }
   selectLevel(selectedLevel);
 }
@@ -669,26 +805,26 @@ function settingsEdited() {
 }
 experiment.addEventListener('input', settingsEdited);
 experiment.addEventListener('change', settingsEdited);
-experiment.elements.noise.addEventListener('change', event => {
-  const kind = event.target.value;
+function refreshNoise() {
+  const kind = experiment.elements.noise.value;
   const labels = { gaussian: 'Std. dev.', uniform: 'Half-width', exponential: 'Scale', cauchy: 'Scale', none: 'Scale' };
   byId('scale-label').textContent = labels[kind];
   experiment.elements.scale.disabled = kind === 'none';
-});
-missingPattern.addEventListener('change', applyMissingPattern);
-missingPercentage.addEventListener('input', () => {
-  if (missingPercentage.validity.valid) applyMissingPattern();
-});
-missingPercentage.addEventListener('change', () => {
-  if (!missingPercentage.validity.valid) missingPercentage.value = missingData.percentage;
-});
-byId('continue-to-split').addEventListener('click', () => {
+}
+experiment.elements.noise.addEventListener('change', () => { refreshNoise(); settingsEdited(); });
+byId('replay-form').addEventListener('input', settingsEdited);
+missingPattern.addEventListener('change', updateMaskControls);
+missingPercentage.addEventListener('input', updateMaskControls);
+function finishMask() {
+  if (!missingPercentage.disabled && !missingPercentage.reportValidity()) return;
+  if (missingPattern.value !== missingData.pattern || (!missingPercentage.disabled && missingPercentage.valueAsNumber !== missingData.percentage)) applyMissingPattern();
   splitPanel.open = true;
   splitPanel.querySelector('summary').focus();
-});
+}
+byId('continue-to-split').addEventListener('click', finishMask);
 regionSizing.addEventListener('submit', event => {
   event.preventDefault();
-  if (!missingData?.observations.length || pendingSettings) return;
+  if (!missingData?.observations.length) return;
   const current = splitting.matches(':valid') ? readSplit().band : [-1, 1];
   const { percentage, basis } = regionSizing.elements;
   const band = model.bandForPercentage(missingData.positions, current, percentage.valueAsNumber, basis.value);
@@ -732,49 +868,53 @@ dataPlot.addEventListener('pointerup', event => {
   drag = undefined;
 });
 dataPlot.addEventListener('lostpointercapture', () => { drag = undefined; });
-fitting.elements.family.addEventListener('change', () => {
-  stopFit();
-  family = fitting.elements.family.value;
-  const spec = families[family];
-  requestedComplexity = defaultComplexity;
-  byId('complexity-label').textContent = spec.label;
-  byId('period-field').hidden = family !== 'trigonometric';
-  fitting.elements.period.disabled = family !== 'trigonometric';
-  byId('fit-single').textContent = family === 'polynomial' ? 'Fit degree' : 'Fit model';
-  byId('fit-sweep').textContent = family === 'polynomial' ? 'Fit 0 to degree' : 'Sweep fits';
-  byId('spline-note').hidden = family !== 'spline';
-  updateComplexityLimit();
+function showFamilyControls(resetLimit = false) {
+  const { family: menu, period, degree, width, order, smoothing } = fitting.elements;
+  const kind = menu.value, interpolation = kind === 'interpolation';
+  const windows = interpolation && smoothing.value !== 'none';
+  byId('interpolation-fields').hidden = smoothing.disabled = !interpolation;
+  byId('window-fields').hidden = width.disabled = order.disabled = !windows;
+  byId('width-label').textContent = smoothing.value === 'gaussian' ? 'Maximum Gaussian σ (x units)' : 'Maximum box width (x units)';
+  byId('period-field').hidden = period.disabled = kind !== 'trigonometric';
+  byId('spline-note').hidden = kind !== 'spline';
+  byId('complexity-field').hidden = degree.disabled = interpolation;
+  width.setCustomValidity(windows && !(width.valueAsNumber > 0) ? 'Enter a positive maximum width.' : '');
+  if (interpolation) byId('complexity-limit').hidden = true;
+  else {
+    byId('complexity-label').textContent = {polynomial: 'Maximum degree', spline: 'Maximum interior knots',
+      trigonometric: 'Maximum harmonics', tree: 'Maximum leaves'}[kind];
+    if (resetLimit) updateComplexityLimit();
+  }
   updateFitControls();
-  results = [];
-  selectedLevel = undefined;
-  runStatus = '';
-  renderResults();
+}
+fitting.elements.family.addEventListener('change', () => {
+  requestedComplexity = defaultComplexity;
+  showFamilyControls(true);
 });
 fitting.addEventListener('input', event => {
   if (event.target.name === 'degree' && event.target.validity.valid) requestedComplexity = event.target.valueAsNumber;
-  if (event.target.name === 'degree' || event.target.name === 'period') updateModelSummary();
+  showFamilyControls();
 });
-fitting.addEventListener('submit', event => {
-  event.preventDefault();
-  fit(fitting.elements.degree.valueAsNumber, event.submitter?.value === 'sweep');
-});
+fitting.addEventListener('submit', event => { event.preventDefault(); fit(); });
 byId('stop').addEventListener('click', () => {
-  stopFit();
-  runStatus = ' · Fit cancelled';
+  restorePreviousFit();
+  runStatus = 'Comparison cancelled.';
   renderResults();
 });
 byId('reveal').addEventListener('click', () => {
   revealed = !revealed;
   renderResults();
 });
-byId('reveal-gaps').addEventListener('click', () => {
-  gapsRevealed = !gapsRevealed;
+byId('reveal-source').addEventListener('click', () => {
+  sourceRevealed = !sourceRevealed;
   renderResults();
 });
 byId('full-fit').addEventListener('change', drawData);
 byId('log-scale').addEventListener('change', drawErrors);
+byId('error-zoom').addEventListener('change', drawErrors);
 scoreTable.addEventListener('click', event => {
-  if (event.target.matches('button[data-level]')) selectLevel(Number(event.target.dataset.level));
+  const row = event.target.closest('tr[data-level]');
+  if (row) selectLevel(Number(row.dataset.level));
 });
 byId('error-plot').addEventListener('click', event => {
   if (!results.length) return;
@@ -793,7 +933,7 @@ sourcePanel.addEventListener('toggle', () => {
 });
 splitPanel.addEventListener('toggle', () => { updatePendingSettings(); drawData(); });
 byId('cancel-source').addEventListener('click', () => {
-  sourceEditor.open(acceptedSource, Boolean(measurement));
+  discardSource();
   sourcePanel.open = false;
   showWorkspace();
   byId('source-heading').focus();
@@ -807,8 +947,44 @@ byId('open-example').addEventListener('click', () => {
   requestedComplexity = 12;
   if (generate(23, 'none') && applySplit()) {
     byId('model-panel').open = true;
-    fit(fitting.elements.degree.valueAsNumber, true);
+    fit();
   }
 });
-sourceEditor.open(model.sourcePreset('sine'), false);
+function initialSplitLabel() {
+  const saved = splitFieldsApplied;
+  return splitLabel({ split: saved.split, fraction: saved.split === 'region' ? undefined : Number(saved.fraction) });
+}
+
+function discardSource() {
+  sourceEditor.open(acceptedSource || presetSource, Boolean(measurement), { parameterSeed: sourceSeedApplied });
+}
+const showSourceEdits = panelEdits(sourcePanel, () => byId('use-source').click(), discardSource);
+const replayForm = byId('replay-form');
+const showMeasurementEdits = panelEdits(byId('measurement-panel'), () => {
+  if (replayForm.elements.seed.value !== measurementFieldsApplied.seed) replayForm.requestSubmit();
+  else experiment.requestSubmit();
+}, () => {
+  restoreFields(measurementFields, measurementFieldsApplied);
+  refreshNoise();
+  settingsEdited();
+});
+const showMaskEdits = panelEdits(byId('missing-panel'), finishMask, () => {
+  missingPattern.value = missingData.pattern;
+  missingPercentage.value = missingData.percentage;
+  updateMaskControls();
+});
+const showSplitEdits = panelEdits(splitPanel, () => splitting.requestSubmit(), () => {
+  restoreFields(splitFields, splitFieldsApplied);
+  restoreFields(regionSizing.querySelectorAll('input, select'), sizingApplied);
+  settingsEdited();
+});
+const showModelEdits = panelEdits(byId('model-panel'), () => fitting.requestSubmit(), () => {
+  restoreFields(modelFields, modelFieldsApplied);
+  requestedComplexity = appliedComplexity;
+  showFamilyControls(true);
+});
+byId('exercise-goal').textContent = missingLesson
+  ? 'Design a signal, then see how well a fitted model reconstructs the parts you hide.'
+  : 'Design a signal, then see how closely a model fitted to noisy readings recovers the original curve.';
+sourceEditor.open(presetSource, false);
 editSource();

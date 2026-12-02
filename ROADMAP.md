@@ -1,5 +1,11 @@
 # Signals & Models roadmap
 
+## Curve fitting before missing data
+
+The first exercise asks students to design a signal, measure it, fit competing models to training readings and predict which one will recover the original curve. They can reveal held-out measurements and the full clean source independently. **Missing data** follows with the same controls and a separate masking stage. The clean curve disappears after measurement in both exercises. [Curve fitting](index.html) · [Missing data](missing-data.html) · [Student instructions](README.md#open-the-viewer)
+
+A classroom trial can ask students to choose a model with both scores hidden, then explain any change of rank when the test and clean-source scores are revealed. Estimating unknown sine frequencies remains a separate future milestone. The current trigonometric family uses the specified period. [Frequency estimation](docs/technical-roadmap.md#how-can-students-estimate-sinusoidal-frequencies)
+
 ## Source separation
 
 ### Signal browsing milestone
@@ -36,16 +42,11 @@ The published classroom viewer starts with a 10% center gap. Students use **Cont
 
 ### Compare models and reconstruct gaps
 
-The next curve-fitting milestone lets students compare predictions on noisy held-out readings with recovery of the clean source inside a gap. Keep the draw, mask and split fixed while they try the following.
+The Missing data exercise now lets students compare predictions on noisy held-out readings with recovery of the clean source inside a gap. Its comparison controls also serve the introductory Curve fitting exercise.
 
-1. Replace **Fit degree** and the separate sweep button with one comparison action. For polynomials, use **Maximum degree** and **Compare degrees 0–20** when the endpoint is 20. Use knots, harmonics or leaves for the other families. Selecting a point or table row inspects that fit.
-2. Give **Error by model complexity** the same responsive plot height as **Observations and fit**. Add **Y-axis zoom** alongside **Log MSE**. Try the full range and views that place the highest 10%, 20% or 50% of visible scores above the plot. Mark off-scale values and keep every complexity selectable.
-3. Highlight the three lowest **Test MSE** scores and the three lowest **Source MSE in gaps** scores separately in the graph and table. Each ranking appears with its own reveal.
-4. Put the selected model, training and test counts and all three score labels together under **Observations and fit**. Keep each reveal beside its score. Put setup details in the panels where the student chose them.
-5. Add **Linear interpolation** with a **Smoothing** menu offering **None**, **Box** or **Gaussian**. For either kernel, show **Smooth then interpolate** and **Interpolate then smooth** in the **Order** menu. Students enter a maximum box width or Gaussian σ in x units and choose **Compare widths**. For the first classroom trial, compare plain interpolation with ten evenly spaced positive widths through that maximum. Use the same widths, held-out readings and clean gap locations for either order. [Smoothing and interpolation](docs/technical-roadmap.md#how-should-smoothing-and-linear-interpolation-work-together)
-6. Give a settings panel with unapplied edits a light red background, open or folded. While it is open, show **Discard changes** and **Apply changes** directly below the heading. When folded, keep the usual summary of applied settings with the tint as the only visible indication. This includes settings that currently take effect immediately, such as a missing-data pattern or the number of sensors. [Draft behavior and classroom check](docs/requirements.md#planned-panel-editing-behavior)
+Students compare an entire family with one action and select a fit on the graph or in the table. The chart supports three zoom levels and separate top-three rankings for test and clean-source MSE. The selected fit shows its complexity, sample counts, scores and reveal buttons together. **Linear interpolation** adds an unsmoothed baseline and a sweep over ten box widths or Gaussian σ values, with either order of smoothing and interpolation. A panel with a draft keeps its last applied summary and can be reopened to apply or discard edits. [Interpolation methods](docs/technical-roadmap.md#how-should-smoothing-and-linear-interpolation-work-together) · [Panel behavior](docs/requirements.md#panel-editing-behavior)
 
-The classroom check is to pick a model while the test scores are hidden, reveal each ranking, and explain why the same model can occupy different places in the two lists. A later selection exercise will reserve independent final readings before students compare candidate models. [Acceptance criteria](docs/requirements.md#planned-curve-fitting-comparison)
+The classroom check is to pick a model while the test scores are hidden, reveal each ranking, and explain why the same model can occupy different places in the two lists. A later selection exercise will reserve independent final readings before students compare candidate models. [Acceptance criteria](docs/requirements.md#curve-fitting-comparison)
 
 ## Source generators from the thesis viewer
 

@@ -1,5 +1,5 @@
 // This factory can run in the same worker as polynomial regression.
-function createCurveModels() {
+function createCurveModels(interpolator = typeof require === 'function' ? require('./interpolation.js').createInterpolator : createInterpolator) {
   function leastSquares(rows, responses) {
     // Householder QR avoids squaring the condition number of the design matrix.
     const columns = rows[0].length;
@@ -213,7 +213,7 @@ function createCurveModels() {
     }
   }
 
-  function fitCurveModels({ training, test, gapTargets = [], levels, family, period }, onFit) {
+  function fitCurveModels({ training, test, gapTargets = [], levels, family, period, smoothing = 'none', order = 'before' }, onFit) {
     if (!training.length) throw new Error('The split needs at least one training observation.');
     const requested = new Set(levels);
     const responses = training.map(([, y]) => y);
@@ -229,6 +229,35 @@ function createCurveModels() {
       });
     }
 
+    if (family === 'interpolation') {
+      const fitted = interpolator(training);
+      const xs = fitted.xs;
+      for (const level of levels) {
+        const evaluate = fitted.atWidth(level, smoothing, order);
+        const cache = new Map();
+        const predict = x => {
+          if (!cache.has(x)) cache.set(x, evaluate(x));
+          return cache.get(x);
+        };
+        function score(sample) {
+          let count = 0, sum = 0;
+          for (const [x, y] of sample) {
+            const value = predict(x);
+            if (value === null) continue;
+            count++;
+            sum += (y - value) ** 2;
+          }
+          return { count, mse: count ? sum / count : null };
+        }
+        const trainScore = score(training), testScore = score(test), sourceScore = score(gapTargets);
+        const display = order === 'after' && level > 0
+          ? [...new Set([...grid.filter(x => x > xs[0] && x < xs.at(-1)), ...xs])].sort((a, b) => a - b) : xs;
+        onFit({ level, parameters: null, curve: display.map(x => [x, predict(x)]),
+          trainingMse: trainScore.mse, testMse: testScore.mse, gapMse: sourceScore.mse,
+          testScored: testScore.count, sourceScored: sourceScore.count });
+      }
+      return;
+    }
     if (family === 'tree') {
       fitTree(training, Math.max(...levels), report);
       return;

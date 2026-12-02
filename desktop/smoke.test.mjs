@@ -3,7 +3,8 @@ import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
-import { _electron as electron } from "playwright-core";
+import { pathToFileURL } from "node:url";
+import { _electron as electron, chromium } from "playwright-core";
 import manifest from "./package.json" with { type: "json" };
 
 const name = manifest.productName;
@@ -11,9 +12,9 @@ const output = path.join(import.meta.dirname, "..", "dist", name + "-" + process
 const binary = process.platform === "darwin" ? path.join(name + ".app", "Contents", "MacOS", name)
   : process.platform === "win32" ? name + ".exe" : name;
 
-test("the packaged viewer sweeps four curve models and forecasts a local CSV offline", async t => {
+test("the offline viewer separates curve recovery from missing data, preserves drafts and forecasts a local CSV", async t => {
   const scratch = await mkdtemp(path.join(tmpdir(), "viewer-trial-"));
-  let app;
+  let app, context, page;
   t.after(async () => {
     try {
       await app?.close();
@@ -21,22 +22,47 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
       await rm(scratch, { recursive: true, force: true });
     }
   });
-  app = await electron.launch({
-    executablePath: process.env.VIEWER_EXECUTABLE || path.join(output, binary),
-    args: ["--user-data-dir=" + path.join(scratch, "profile")],
-    cwd: scratch
-  });
-  const page = await app.firstWindow();
+  if (process.env.VIEWER_CHROME) {
+    app = await chromium.launch({ executablePath: process.env.VIEWER_CHROME });
+    context = await app.newContext();
+    page = await context.newPage();
+    await page.goto(pathToFileURL(path.resolve(import.meta.dirname, "../index.html")).href);
+  } else {
+    app = await electron.launch({
+      executablePath: process.env.VIEWER_EXECUTABLE || path.join(output, binary),
+      args: ["--user-data-dir=" + path.join(scratch, "profile")],
+      cwd: scratch
+    });
+    context = app.context();
+    page = await app.firstWindow();
+  }
+  page.setDefaultTimeout(8000);
   const errors = [];
   const remoteRequests = [];
   page.on("pageerror", error => errors.push(error.message));
   page.on("request", request => {
     if (/^https?:/.test(request.url())) remoteRequests.push(request.url());
   });
-  await app.context().setOffline(true);
+  await context.setOffline(true);
   await page.reload();
-  assert.equal(await page.title(), name);
+  assert.equal(await page.title(), "Curve fitting · " + name);
   await page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
+  assert.deepEqual((await page.locator("nav a").allTextContents()).slice(0, 3), ["Curve fitting", "Missing data", "Source separation"]);
+  await page.locator("#use-source").click();
+  await page.getByRole("button", {name: "Generate data", exact: true}).click();
+  assert.equal(await page.locator("#split-panel").getAttribute("open"), "");
+  assert.equal(await page.locator("#missing-panel").isVisible(), false);
+  assert.equal(await page.locator("#source-key").isVisible(), false);
+  await page.locator("#source-heading").click();
+  assert.equal(await page.locator("#source-stage").isVisible(), false);
+  await page.locator("#split-panel > summary").click();
+  await page.getByRole("button", {name: "Reveal source", exact: true}).click();
+  assert.equal(await page.locator("#source-key").isVisible(), true);
+  await page.locator("#apply-split").click();
+  assert.equal(await page.locator("#source-key").isVisible(), false);
+  assert.equal(await page.locator("#training-count").innerText(), "70 training readings");
+  assert.equal(await page.locator("#test-count").innerText(), "30 test readings");
+  await page.reload();
   await page.getByRole("button", { name: "Open worked example" }).click();
   await page.locator('#scores button[data-level="12"]').waitFor({ state: "attached" });
   await page.getByText("Error table and fit selection", { exact: true }).click();
@@ -44,11 +70,14 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
   assert.equal(await rows.count(), 13);
   assert.equal(await rows.nth(12).locator("td").last().innerText(), "Hidden");
   await page.getByRole("button", { name: "Reveal test results" }).click();
-  assert.match(await page.locator("#message").innerText(), /56 training · 24 test/);
-  assert.deepEqual(await rows.nth(7).locator("td").allTextContents(), ["7", "8", "0.05851", "0.1015"]);
-  assert.deepEqual(await rows.nth(12).locator("td").allTextContents(), ["12", "13", "0.04095", "0.216"]);
+  assert.equal(await page.locator("#training-count").innerText(), "56 training readings");
+  assert.equal(await page.locator("#test-count").innerText(), "24 test readings");
+  assert.equal(await page.locator("#missing-panel").isVisible(), false);
+  assert.equal(await page.locator("#source-key").isVisible(), false);
+  assert.deepEqual((await rows.nth(7).locator("td").allTextContents()).map(s => s.split(" #")[0]), ["7", "8", "0.05851", "0.1015"]);
+  assert.deepEqual((await rows.nth(12).locator("td").allTextContents()).map(s => s.split(" #")[0]), ["12", "13", "0.04095", "0.216"]);
 
-  const nextWindow = app.waitForEvent("window");
+  const nextWindow = process.env.VIEWER_CHROME ? context.waitForEvent("page") : app.waitForEvent("window");
   await page.getByRole("link", { name: "Worked example in Python" }).click();
   const worksheet = await nextWindow;
   await worksheet.getByRole("heading", { name: "Does the same polynomial win again?" }).waitFor();
@@ -57,24 +86,42 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
   assert.equal(await worksheet.getByRole("link", { name: "Download the editable notebook" }).getAttribute("download"),
     "one-sample-many-samples.ipynb");
   await worksheet.close();
-  assert.equal(await rows.nth(12).locator("td").last().innerText(), "0.216");
+  assert.equal((await rows.nth(12).locator("td").last().innerText()).split(" #")[0], "0.216");
 
-  await page.getByLabel("Degree", { exact: true }).fill("40");
-  await page.getByRole("button", { name: "Fit degree", exact: true }).click();
+  assert.equal(await rows.locator(".score-rank.test").count(), 3);
+  assert.equal(await rows.locator(".score-rank.source").count(), 0);
+  await page.getByRole("button", { name: "Reveal source", exact: true }).click();
+  assert.equal(await rows.locator(".score-rank.source").count(), 3);
+  assert.equal(await page.locator("#truth-count").innerText(), "600 positions across the whole curve");
+  await rows.nth(7).locator("td").nth(2).click();
+  assert.match(await page.locator("#selected-name").innerText(), /degree 7 · 8 coefficients/);
+  const score = await page.locator("#truth-score").innerText();
+  await page.getByLabel("Y-axis zoom").selectOption("50");
+  assert.match(await page.locator("#zoom-note").innerText(), /scores above the view/);
+  await page.getByLabel("Log MSE").uncheck();
+  assert.equal(await page.locator("#truth-score").innerText(), score);
+  await page.getByRole("button", { name: "Hide source", exact: true }).click();
+  await page.getByLabel("Maximum degree", { exact: true }).fill("40");
+  await page.getByRole("button", { name: "Compare degrees 0–40", exact: true }).click();
   const degree40 = rows.filter({ has: page.locator('button[data-level="40"]') });
   await degree40.waitFor();
   const cells = await degree40.locator("td").allTextContents();
   assert.equal(cells[1], "41");
   assert.ok(Number.isFinite(Number(cells[2])));
 
+  await page.getByRole("link", { name: "Missing data", exact: true }).click();
+  await page.getByRole("button", { name: "Open worked example" }).click();
+  await page.locator('#scores button[data-level="12"]').waitFor({ state: "attached" });
   await page.locator("#missing-panel > summary").click();
   assert.equal(await page.getByLabel("Missing pattern").inputValue(), "none");
   assert.equal(await page.getByLabel("Total percentage of measured readings to hide").inputValue(), "10");
   for (const [label, detail] of [
-    ["three medium gaps", ""],
+    ["Three medium gaps", ""],
     ["10 small gaps", " · 8 separate gaps at this sample size and percentage."]
   ]) {
     await page.getByLabel("Missing pattern").selectOption({ label });
+    await page.locator("#missing-panel").getByRole("button", {name: "Apply changes"}).click();
+    await page.locator("#missing-panel > summary").click();
     assert.equal(await page.locator("#missing-summary").innerText(), label + " (10%)");
     assert.equal(await page.locator("#missing-count").innerText(), "80 measured · 8 missing (10%) · 72 available" + detail);
   }
@@ -85,6 +132,12 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
   await page.getByRole("button", { name: "Reveal test results" }).click();
   const forecasts = page.locator("#forecast-scores tr");
   const arma = forecasts.filter({ has: page.getByRole("button", { name: "ARMA(1,1)", exact: true }) });
+  assert.equal(await arma.locator("td").last().innerText(), "5.298");
+
+  await page.getByLabel("Training steps").fill("80");
+  assert.equal(await page.locator("#forecast-settings.has-edits").count(), 1);
+  await page.getByRole("button", {name: "Discard changes"}).click();
+  assert.equal(await page.getByLabel("Training steps").inputValue(), "100");
   assert.equal(await arma.locator("td").last().innerText(), "5.298");
 
   const csv = path.join(scratch, "weekly.csv");
@@ -101,12 +154,12 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
   const seasonal = forecasts.filter({ has: page.getByRole("button", { name: "Seasonal average" }) });
   assert.equal(await seasonal.locator("td").last().innerText(), "0");
 
-  await page.getByRole("link", { name: "Curve fitting" }).click();
+  await page.getByRole("link", { name: "Missing data", exact: true }).click();
   assert.equal(await page.locator("#source-summary").innerText(), "Sine (5 components)");
   await page.getByLabel("Source family").selectOption("step");
-  assert.equal(await page.locator("#source-summary").innerText(), "5-step function");
+  assert.equal(await page.locator("#preview-name").innerText(), "5-step function");
   await page.getByLabel("Source family").selectOption("polynomial");
-  assert.equal(await page.locator("#source-summary").innerText(), "Degree-5 polynomial");
+  assert.equal(await page.locator("#preview-name").innerText(), "Degree-5 polynomial");
   await page.getByRole("button", { name: "Use this source" }).click();
   assert.equal(await page.getByLabel("Observations", { exact: true }).inputValue(), "100");
   await page.getByRole("button", { name: "Generate data", exact: true }).click();
@@ -116,6 +169,9 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
   assert.equal(await page.locator("#missing-summary").innerText(), "One large center gap (10%)");
   assert.equal(await counts.innerText(), "100 measured · 10 missing (10%) · 90 available");
   await pattern.selectOption("none");
+  assert.equal(await counts.innerText(), "100 measured · 10 missing (10%) · 90 available");
+  await page.locator("#missing-panel").getByRole("button", {name: "Apply changes"}).click();
+  await page.locator("#missing-panel > summary").click();
   assert.equal(await counts.innerText(), "100 measured · 0 missing (0%) · 100 available");
   await page.locator("#measurement-panel > summary").click();
   await page.getByText("Use a specific seed", { exact: true }).click();
@@ -134,9 +190,9 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
   await page.getByRole("button", { name: "Apply split" }).click();
   const family = page.getByLabel("Model family");
   const families = [
-    { name: "polynomial", label: "Degree", fits: 21, size: 21, smallLimit: 8 },
-    { name: "spline", label: "Interior knots", fits: 22, size: 22, smallLimit: 7 },
-    { name: "trigonometric", label: "Harmonics", fits: 21, size: 41, smallLimit: 4 },
+    { name: "polynomial", label: "Maximum degree", fits: 21, size: 21, smallLimit: 8 },
+    { name: "spline", label: "Maximum interior knots", fits: 22, size: 22, smallLimit: 7 },
+    { name: "trigonometric", label: "Maximum harmonics", fits: 21, size: 41, smallLimit: 4 },
     { name: "tree", label: "Maximum leaves", fits: 20, size: 20, smallLimit: 9 }
   ];
   for (const { name, label, fits, size } of families) {
@@ -150,13 +206,54 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
     assert.equal(await last.locator("td").nth(1).textContent(), String(size));
   }
 
+  // Mask drafts must leave the revealed source, selected fit and seed intact.
+  await page.getByRole("button", {name: "Reveal source", exact: true}).click();
+  assert.equal(await page.locator("#truth-heading").innerText(), "Source MSE in gaps");
+  assert.equal(await page.locator("#truth-count").innerText(), "600 positions in gaps");
+  const savedScore = await page.locator("#truth-score").innerText();
+  const seedLabel = await page.locator("#seed-display").textContent();
+  const maskPanel = page.locator("#missing-panel");
+  await maskPanel.locator("summary").click();
+  await page.locator("#missing-percentage").fill("25");
+  await maskPanel.locator("summary").click();
+  assert.equal(await maskPanel.evaluate(p => p.classList.contains("has-edits")), true);
+  assert.equal(await maskPanel.locator(".edit-actions").isVisible(), false);
+  assert.equal(await page.locator("#truth-score").innerText(), savedScore);
+  await maskPanel.locator("summary").click();
+  await maskPanel.getByRole("button", {name: "Discard changes"}).click();
+  assert.equal(await page.locator("#missing-percentage").inputValue(), "10");
+  assert.equal(await page.locator("#seed-display").textContent(), seedLabel);
+
+  await page.locator("#model-panel > summary").click();
+  await family.selectOption("interpolation");
+  await page.getByLabel("Smoothing", {exact: true}).selectOption("box");
+  await page.getByLabel("Maximum box width (x units)").fill("0.4");
+  await page.getByRole("button", {name: "Compare widths 0–0.4"}).click();
+  await page.locator('#scores tr[data-level="0.4"]').waitFor({state: "attached"});
+  assert.equal(await rows.count(), 11);
+  const smoothFirst = await page.locator("#truth-score").innerText();
+  await page.getByLabel("Order", {exact: true}).selectOption("after");
+  await page.getByRole("button", {name: "Compare widths 0–0.4"}).click();
+  await page.locator('#scores tr[data-level="0.4"]').waitFor({state: "attached"});
+  assert.notEqual(await page.locator("#truth-score").innerText(), smoothFirst);
+  await page.getByLabel("Smoothing", {exact: true}).selectOption("gaussian");
+  await page.getByRole("button", {name: "Compare widths 0–0.4"}).click();
+  await page.locator('#scores tr[data-level="0.4"]').waitFor({state: "attached"});
+  assert.match(await page.locator("#selected-name").innerText(), /Gaussian σ/);
+  await page.getByLabel("Smoothing", {exact: true}).selectOption("none");
+  await page.getByRole("button", {name: "Interpolate training readings"}).click();
+  await page.locator("#stop").waitFor({state: "hidden"});
+  assert.equal(await rows.count(), 1);
+  assert.equal(await page.locator("#training-score").innerText(), "0");
+
   async function applyTestPercentage(value) {
     await page.locator("#split-panel > summary").click();
     await page.getByLabel("Test percentage of available readings").fill(value);
     await page.getByRole("button", { name: "Apply split" }).click();
   }
   await applyTestPercentage("90");
-  assert.match(await page.locator("#message").innerText(), /9 training · 81 test/);
+  assert.equal(await page.locator("#training-count").innerText(), "9 training readings");
+  assert.equal(await page.locator("#test-count").innerText(), "81 test readings");
   for (const { name, label, smallLimit } of families) {
     await family.selectOption(name);
     assert.equal(await page.getByLabel(label, { exact: true }).inputValue(), String(smallLimit));
@@ -165,7 +262,7 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
   await applyTestPercentage("30");
   assert.equal(await page.getByLabel("Maximum leaves", { exact: true }).inputValue(), "20");
   await family.selectOption("spline");
-  const knots = page.getByLabel("Interior knots", { exact: true });
+  const knots = page.getByLabel("Maximum interior knots", { exact: true });
   await knots.fill("24");
   await applyTestPercentage("90");
   assert.equal(await knots.inputValue(), "7");
@@ -196,7 +293,8 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
   await page.getByLabel("Number of jumps", { exact: true }).fill("3");
   await editorHeading.click();
   assert.equal(await page.locator("#source-plot").isVisible(), true);
-  assert.match(await editorHeading.innerText(), /3-step function/);
+  assert.match(await editorHeading.innerText(), /5-step function/);
+  assert.equal(await page.locator("#edit-panel.has-edits").count(), 1);
   await page.getByRole("button", { name: "Preview sensor 2", exact: true }).click();
   assert.equal(await page.locator("#sensor-title").innerText(), "Sensor 2 · E2");
   assert.equal(await page.locator("#correlations").innerText(), correlationTable);
@@ -205,11 +303,22 @@ test("the packaged viewer sweeps four curve models and forecasts a local CSV off
   const sensorCount = page.getByLabel("Sensors", { exact: true });
   await sourceCount.selectOption("4");
   await sensorCount.selectOption("12");
+  assert.equal(await page.getByRole("button", { name: "Inspect sensor 12" }).count(), 0);
+  await systemHeading.click();
+  assert.equal(await page.locator("#system-panel .edit-actions").isVisible(), false);
+  await systemHeading.click();
+  await page.locator("#system-panel").getByRole("button", {name: "Discard changes"}).click();
+  assert.equal(await sensorCount.inputValue(), "4");
+  assert.equal(await page.locator("#correlations").innerText(), correlationTable);
+  await sourceCount.selectOption("4");
+  await sensorCount.selectOption("12");
+  await page.locator("#system-panel").getByRole("button", {name: "Apply changes"}).click();
   await page.getByRole("button", { name: "Inspect sensor 12" }).click();
   assert.equal(await systemHeading.innerText(), "4 sources · 12 sensors");
   assert.equal(await page.locator("#other-signals button:visible").count(), 15);
   await sourceCount.selectOption("1");
   assert.equal(await sensorCount.inputValue(), "3");
+  await page.locator("#system-panel").getByRole("button", {name: "Apply changes"}).click();
   await page.getByRole("button", { name: /^Edit source 1,/ }).click();
   await page.getByLabel("Source family").selectOption("burst");
   await page.getByLabel("Preview window").selectOption("three");
