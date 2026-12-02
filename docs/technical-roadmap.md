@@ -2,6 +2,23 @@
 
 The [development roadmap](../ROADMAP.md) orders student-facing capabilities. This page holds open investigations and the evidence that could settle them.
 
+## Tuning the illustrated story presets
+
+Use the selection sheet to find out which diagrams students recognize and which questions they want to answer. The following settings are starting points for those trials. The picture buttons are planned for the right side of the exercise. [Story selection sheet](../classroom/story-selection.docx)
+
+| Story | First experiment to try |
+| --- | --- |
+| Follow the ball | Simulate one second of flight. Map time to x = 2t − 1 and use height 2.425 − 1.225x² metres. Start with 100 noisy heights, Gaussian σ = 0.06 m, measurement seed 23 and a 30% random holdout. Compare two polynomial degrees before revealing the tracking errors. |
+| Out of frame | Reuse that exact flight and draw. Mask the middle 35% of readings around the apex and hold out 30% of the remainder. Ask for the peak height in metres from a straight-line bridge and a quadratic fit. Reveal the flight path after students write their estimates. |
+| Trace a heartbeat | Start with the simulated heartbeat at 60 beats/min and regular timing. Try a 100 ms QRS width and 1,000 observations over ten seconds. Give students the one-second period (0.2 on the viewer’s normalized axis) and investigate how many harmonics capture the spike. |
+| The silent thermometer | Use a smooth daily cycle with a central recording outage and label temperature in °C and time in hours. Check whether students distinguish a held-out reading from a temperature they can only estimate. |
+| Heartbeat or breath? | Mix the heartbeat pulse and diaphragm-muscle bursts at four chest electrodes. Try 2,001 observations in ten seconds. Let students mark the onset of a burst, then use correlations with the sources to check which component helps. |
+| Blink or brain rhythm? | Mix the blink pulse with a simulated 10 Hz rhythm. Vary their relative amplitudes on the same measurement draw. Ask students to recognize the waveforms and check whether their component rankings change. |
+
+In the ball trial above, the simulated height at 0.5 s is 2.425 m. With the gap, the straight-line bridge gives 2.137 m, the quadratic gives 2.403 m and the degree-12 polynomial gives 7.184 m. These values give the instructor a check on the seed and settings.
+
+For the two PCA stories, check that the question makes sense when a component still contains both sources. For the ball pair, check that students notice the readings shared between the exercises and can explain why a prediction at the apex is harder after the gap opens.
+
 ## How could students export their current experiment to Python?
 
 A Jupyter notebook can be downloaded by the static page as a version 4 `.ipynb` file. Put the applied experiment settings, including the realized seed, in one editable cell. Keep a fixed sequence of cells for the source, measurements, optional mask, training–test split, fit, plots and scores. A final cell can repeat the comparison on fresh seeds. Students can run the downloaded file locally in Jupyter. [Jupyter notebook format](https://nbformat.readthedocs.io/en/latest/format_description.html) · [Saved experiment example](../classroom/cauchy-curve.json)
