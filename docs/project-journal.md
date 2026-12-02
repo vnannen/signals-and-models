@@ -1,5 +1,9 @@
 # Project journal
 
+## 2 December 2026 — Keeping drafts separate from the displayed experiment
+
+A student can start changing a setting, fold the panel and inspect another curve. The planned light red tint tells them where that draft is. Reopening the panel puts the decision at the top. **Discard changes** restores the settings that produced the displayed result. **Apply changes** uses the new settings. This will give immediately applied controls, including sensor count and the missing-data mask, the same behavior as other settings. [Planned behavior and acceptance check](requirements.md#planned-panel-editing-behavior)
+
 ## 2 December 2026 — Choosing a model for prediction or gap recovery
 
 The sweep already lets a student select a single fitted curve. We will give it one comparison button and move the selected model's three scores next to the curve. A high-complexity fit can otherwise set the vertical scale for an entire sweep. In the recorded harmonic example, test MSE was 0.03821 at five harmonics and 707,574 at twenty. A zoomed view and separate rankings for held-out measurements and clean gap recovery will let students discuss which target each fit predicts well. [Recorded comparison](validation/viewer-iterations.md#sweeping-four-model-families-to-20) · [Planned controls and interpolation exercise](../ROADMAP.md#compare-models-and-reconstruct-gaps)

@@ -23,6 +23,14 @@ After feature engineering and missing values in pandas, students reconstruct mis
 
 Each folded sidebar header identifies its stage and principal settings. Include source complexity, the noise scale in the distribution's own units, the missing and test percentages, and the selected model complexity. Expanding or folding a panel preserves the experiment. Source parameters support typing, pointer adjustments and keyboard increments. Drawn data, pending edits and empty holdouts remain identifiable when settings are folded.
 
+## Planned panel editing behavior
+
+When a student changes an experiment setting, that panel turns light red. While the panel is open and has edits, place **Discard changes** and **Apply changes** directly below the heading, above the fields. Folding preserves the draft and keeps the background light red. The folded panel shows its usual applied-settings summary and uses the tint as its only visible indication of pending changes. Expose the status to screen readers as well.
+
+**Discard changes** restores that panel's last applied settings, or its starting values on the first edit. **Apply changes** uses the valid draft for the current experiment. Students can also clear the pending state by typing the applied values back. Keep the draft and tint if an entry is incomplete or applying fails. Preserve explicit actions such as generating another recording with the same settings. Selecting a source, sensor or fitted curve for inspection leaves the settings as they were.
+
+For the classroom check, start with six sensors and a computed PCA result. Change the count to four, fold the panel, reopen it and discard the edit. The original six traces, measurement seed and PCA result should still be available. Repeat and apply the edit. The applied count should now be four and the tint should clear. Repeat the fold and discard check with a new missing-data percentage on an existing split.
+
 ## Planned curve-fitting comparison
 
 - One family-specific action fits the range. Choosing degree 15 in the graph or table should display a degree-15 polynomial with 16 coefficients, the training and test sample counts, and three labeled scores. **Training MSE** and **Test MSE** compare predictions with the corresponding measured responses. **Source MSE in gaps** compares predictions with the clean curve across the missing intervals. A hidden score offers its reveal in place. If there are no test readings or no gap, the corresponding label explains why a score is unavailable.
