@@ -82,6 +82,8 @@ document.querySelector('.curve-workspace').innerHTML = `
       <details class="panel workflow-step" name="workflow" id="model-panel" hidden>
         <summary><strong>Model:</strong> <span id="model-summary">Polynomial (20)</span></summary>
         <form id="fitting" aria-label="Fit a model">
+          <button id="fit-sweep" class="primary" type="submit">Compare models 0–20</button>
+          <button id="stop" type="button" hidden>Cancel fit</button>
           <label>Model family
             <select name="family"><option value="polynomial">Polynomial</option><option value="spline">Natural cubic spline</option><option value="trigonometric">Trigonometric regression</option><option value="tree">Regression tree</option><option value="interpolation">Linear interpolation</option></select>
           </label>
@@ -101,8 +103,6 @@ document.querySelector('.curve-workspace').innerHTML = `
           <label class="inline-choice"><input type="checkbox" name="ignoreOutliers"> Ignore outliers</label>
           <label id="outlier-percent-field" hidden>Training readings to ignore (%)<input name="outlierPercent" type="number" min="0" max="100" step="any" value="5" required disabled></label>
           <p id="outlier-hint" class="field-hint" hidden></p>
-          <button id="fit-sweep" class="primary" type="submit">Compare models 0–20</button>
-          <button id="stop" type="button" hidden>Cancel fit</button>
         </form>
       </details>
       <div class="settings-files" aria-label="Experiment settings files">

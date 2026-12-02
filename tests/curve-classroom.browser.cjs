@@ -35,12 +35,18 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   }
   await page.goto(local('index.html'));
+  async function firstCompareIsInView() {
+    await page.setViewportSize({width:1280, height:720});
+    const button = await get('fit-sweep').boundingBox();
+    assert.ok(button && button.y >= 0 && button.y + button.height <= 720, JSON.stringify(button));
+  }
   const action = (panel, name) => get(panel + '-panel').getByRole('button', {name, exact:true});
   async function lastSample() {
     return page.evaluate(() => ({seed: measurement.seed, readings: measurement.observations,
       source: acceptedSource, test: activeSplit.test}));
   }
   assert.equal(await get('selected-name').innerText(), 'Measurements in this split');
+  await firstCompareIsInView();
   assert.equal(await get('model-panel').getAttribute('open'), '');
   assert.equal(await get('training-count').innerText(), '70 training readings');
   assert.equal(await get('test-count').innerText(), '30 test readings');
@@ -213,6 +219,7 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
   }
   await page.goto(local('missing-data.html'));
   assert.equal(await get('selected-name').innerText(), 'Measurements in this split');
+  await firstCompareIsInView();
   assert.equal(await get('training-count').innerText(), '63 training readings');
   assert.equal(await get('test-count').innerText(), '27 test readings');
   await summary('missing').click();
