@@ -62,10 +62,13 @@ function path({ context, x, y }, points, color, dashed = false) {
   context.strokeStyle = color;
   context.lineWidth = 2.2;
   context.setLineDash(dashed ? [7, 4] : []);
-  points.forEach(([a, b], i) => {
-    if (i === 0) context.moveTo(x(a), y(b));
+  let start = true;
+  for (const [a, b] of points) {
+    if (!Number.isFinite(b)) { start = true; continue; }
+    if (start) context.moveTo(x(a), y(b));
     else context.lineTo(x(a), y(b));
-  });
+    start = false;
+  }
   context.stroke();
   context.setLineDash([]);
 }

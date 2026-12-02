@@ -53,15 +53,13 @@ function createSourceEditor(model, accept, previewChanged) {
       <optgroup label="Time series"><option value="pendulum">Driven pendulum</option><option value="thom">Thom map</option><option value="lorenz">Lorenz attractor</option><option value="autoregression">Autoregressive time series</option></optgroup>
     </select>
   </label>
+  <label>Fixed source seed (optional)<input type="number" name="drawSeed" min="0" max="999999" step="1" placeholder="Blank for a fresh draw"></label>
   <fieldset id="draw-fields">
     <legend>Source complexity</legend>
     <label>Number of frequencies<input type="number" name="waveCount" min="1" max="100" step="1" value="5" required></label>
     <label hidden>Source degree<input type="number" name="sourceDegree" min="0" max="100" step="1" value="5" required disabled></label>
     <label hidden>Number of jumps<input type="number" name="jumpCount" min="0" max="100" step="1" value="5" required disabled></label>
-    <div class="paired draw-controls">
-      <label>Source seed (optional)<input type="number" name="drawSeed" min="0" max="999999" step="1" placeholder="Random"></label>
-      <button type="button" id="randomize-source">Randomize parameters</button>
-    </div>
+    <button type="button" id="randomize-source">Randomize parameters</button>
     <p id="draw-status" class="field-hint" aria-live="polite"></p>
   </fieldset>
   <fieldset id="sine-fields">
@@ -94,7 +92,7 @@ function createSourceEditor(model, accept, previewChanged) {
     <div id="event-parameters" class="parameter-grid"></div>
     <p id="event-timing" class="field-hint"></p>
     <div class="paired draw-controls">
-      <label>Event seed<input name="eventSeed" type="number" min="0" max="999999" step="1" required></label>
+      <label>Current event seed<input readonly name="eventSeed" type="number" min="0" max="999999" step="1" required></label>
       <button type="button" id="new-event-realization">New realization</button>
     </div>
     <label>Preview window<select name="eventWindow">
@@ -105,7 +103,7 @@ function createSourceEditor(model, accept, previewChanged) {
     <legend>Time series parameters</legend>
     <div id="series-parameters" class="parameter-grid"></div>
     <div class="paired draw-controls">
-      <label>Source seed<input name="seriesSeed" type="number" min="0" max="999999" step="1" required></label>
+      <label>Current source seed<input readonly name="seriesSeed" type="number" min="0" max="999999" step="1" required></label>
       <button type="button" id="new-realization">New realization</button>
     </div>
     <p class="field-hint">A noise width of 0.5 draws each push uniformly from −0.25 to +0.25. The source seed fixes these pushes. Choose measurement noise in the next step.</p>
@@ -118,10 +116,6 @@ function createSourceEditor(model, accept, previewChanged) {
   </fieldset>
   <p id="source-error" class="status error" role="status" hidden></p>
   <p id="replace-source-note" class="field-hint" hidden>Using this edited source will clear the current measurements and fits.</p>
-  <div class="source-actions">
-    <button type="submit" id="use-source" class="primary">Use this source</button>
-    <button type="button" id="cancel-source" hidden>Keep current experiment</button>
-  </div>
 </form>`;
   const form = template.content.firstElementChild;
   mount.replaceWith(form);
@@ -439,7 +433,6 @@ function createSourceEditor(model, accept, previewChanged) {
     error.textContent = message;
     error.hidden = !message;
     canvas.hidden = !preview;
-    get('use-source').disabled = !preview || !drawSeed.validity.valid;
     values.hidden = !preview || Boolean(eventType);
     canvas.setAttribute('aria-label', eventType ? 'Clean event signal over time in seconds' : 'Clean source on the interval from minus one to one');
     const cycle = preview && eventType ? 60 / preview.rate : 0;
@@ -511,17 +504,20 @@ function createSourceEditor(model, accept, previewChanged) {
     }
   }
 
-  get('randomize-source').addEventListener('click', () => {
+  function randomizeCurve(seed) {
     const type = sourceType.value;
-    if (!drawSeed.reportValidity() || !counts[type].reportValidity()) return;
-    const seed = drawSeed.value === '' ? model.freshSeed(usedSeeds) : drawSeed.valueAsNumber;
     usedSeeds.add(seed);
     const source = model.randomSource(type, counts[type].valueAsNumber, seed);
     drawnSeeds.set(JSON.stringify(source), seed);
     loadCurve(source);
     refresh();
+  }
+  get('randomize-source').addEventListener('click', () => {
+    if (!drawSeed.reportValidity() || !counts[sourceType.value].reportValidity()) return;
+    randomizeCurve(drawSeed.value === '' ? model.freshSeed(usedSeeds) : drawSeed.valueAsNumber);
   });
   function newRealization(input) {
+    drawSeed.value = '';
     if (input.validity.valid) usedSeeds.add(input.valueAsNumber);
     const seed = model.freshSeed(usedSeeds);
     usedSeeds.add(seed);
@@ -530,7 +526,14 @@ function createSourceEditor(model, accept, previewChanged) {
   }
   get('new-realization').addEventListener('click', () => newRealization(seriesSeed));
   get('new-event-realization').addEventListener('click', () => newRealization(eventSeed));
-  form.addEventListener('input', refresh);
+  form.addEventListener('input', event => {
+    const count = counts[sourceType.value];
+    if (event.target === drawSeed && drawSeed.value !== '' && drawSeed.validity.valid) {
+      if (count?.validity.valid) { randomizeCurve(drawSeed.valueAsNumber); return; }
+      if (!count) (activeSeries ? seriesSeed : eventSeed).value = drawSeed.value;
+    }
+    refresh();
+  });
   form.addEventListener('keydown', event => {
     if (!event.target.classList.contains('stepped-number') || !['ArrowUp', 'ArrowDown'].includes(event.key)) return;
     event.preventDefault();
@@ -545,5 +548,18 @@ function createSourceEditor(model, accept, previewChanged) {
     measuredSource = hasMeasurements ? JSON.stringify(source) : undefined;
     refresh();
   }
-  return { open, snapshot, syncExperiment };
+  function generateSource() {
+    if (counts[sourceType.value]) {
+      randomizeCurve(drawSeed.value === '' ? model.freshSeed(usedSeeds) : drawSeed.valueAsNumber);
+    } else {
+      const current = activeSeries ? seriesSeed : eventSeed;
+      if (drawSeed.value === '') newRealization(current);
+      else {
+        current.value = drawSeed.value;
+        refresh();
+      }
+    }
+    form.requestSubmit();
+  }
+  return { open, snapshot, syncExperiment, generateSource };
 }

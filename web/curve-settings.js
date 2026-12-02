@@ -1,6 +1,6 @@
 'use strict';
 
-// Version 1 stores generator inputs. Readings, model coefficients and scores are regenerated locally.
+// Version 2 saves independently generated splits. Version 1 replays its split from the measurement seed.
 function interpolationWidths(maximum) {
   return Array.from({length: 11}, (_, i) => Number((maximum * (i / 10)).toPrecision(15)));
 }
@@ -9,8 +9,8 @@ function parseExperimentSettings(text, engine) {
   let data;
   try { data = JSON.parse(text); }
   catch { throw new Error('Choose a valid JSON settings file.'); }
-  if (data?.format !== 'signals-and-models' || data.version !== 1) {
-    throw new Error('This viewer opens Signals & Models settings version 1.');
+  if (data?.format !== 'signals-and-models' || ![1, 2].includes(data.version)) {
+    throw new Error('This viewer opens Signals & Models settings versions 1 and 2.');
   }
 
   function invalid(key) { throw new Error('Invalid settings for ' + key + '.'); }
@@ -69,6 +69,7 @@ function parseExperimentSettings(text, engine) {
     measurement = { count: number(m?.count, 'observation count', 4, 5000, true),
       noise: choice(m?.noise, ['none', 'gaussian', 'uniform', 'exponential', 'cauchy'], 'noise'),
       scale: number(m?.scale, 'noise scale', 0, 10), seed: seed(m?.seed) };
+    if (m.fixedSeed !== undefined) measurement.fixedSeed = choice(m.fixedSeed, [true, false], 'fixed measurement seed');
   }
   const mask = exercise === 'missing-data' ? {
     pattern: choice(data.missingData?.pattern, ['none', 'center', 'edges', 'three', 'ten'], 'missing pattern'),
@@ -81,6 +82,12 @@ function parseExperimentSettings(text, engine) {
     split.to = number(data.split.to, 'end of test region', -1, 1);
     if (split.from >= split.to) invalid('test region endpoints');
   } else split.testPercent = number(data.split.testPercent, 'test percentage', 1, 99);
+
+  if (method === 'random') {
+    if (data.split.seed !== undefined) split.seed = seed(data.split.seed);
+    if (data.split.fixedSeed !== undefined) split.fixedSeed = choice(data.split.fixedSeed, [true, false], 'fixed split seed');
+    if (split.fixedSeed && split.seed === undefined) invalid('fixed split seed');
+  }
 
   const m = data.model;
   const family = choice(m?.family, ['polynomial', 'spline', 'trigonometric', 'tree', 'interpolation'], 'model family');
@@ -99,7 +106,7 @@ function parseExperimentSettings(text, engine) {
   }
   const v = data.view ?? {};
   const view = {trimPercent: choice(v.trimPercent ?? 0, [0, 10, 20, 50], 'y-axis trim')};
-  for (const key of ['logMse', 'compressOutliers', 'includeFullFit', 'revealTest', 'revealSource']) {
+  for (const key of ['logMse', 'smoothErrors', 'compressOutliers', 'includeFullFit', 'revealTest', 'revealSource']) {
     view[key] = choice(v[key] ?? (key === 'logMse'), [true, false], key);
   }
   view.selectedLevel = v.selectedLevel == null ? null : number(v.selectedLevel, 'selected model', -1);
@@ -113,7 +120,7 @@ function parseExperimentSettings(text, engine) {
       number(view.selectedLevel, 'selected model', first, model.maximum, true);
     }
   }
-  return {format: data.format, version: 1, exercise, source, sourceParameterSeed: parameterSeed,
+  return {format: data.format, version: data.version, exercise, source, sourceParameterSeed: parameterSeed,
     measurement, missingData: mask, split, model, view};
 }
 

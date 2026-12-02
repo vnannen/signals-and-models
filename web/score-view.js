@@ -5,6 +5,16 @@ function rankFits(fits, key) {
   return new Map(best.map((fit, i) => [fit.level, i + 1]));
 }
 
+// Average on the MSE scale. Keep endpoints and the scores next to a break in the series.
+function smoothErrorSeries(scores) {
+  return scores.map((score, i) => {
+    const left = scores[i - 1], right = scores[i + 1];
+    if (![left, score, right].every(Number.isFinite)) return score;
+    const largest = Math.max(left, score, right);
+    return largest === 0 ? 0 : largest * ((left / largest + score / largest + right / largest) / 3);
+  });
+}
+
 // The same median rule serves two independent choices: what to display and what to fit.
 function medianOutliers(readings, percent) {
   if (!readings.length || !percent) return { retained: readings, excluded: new Set(), median: null };
@@ -63,4 +73,4 @@ function scoreTickLabel(tick, range, log) {
     ? value.toExponential(digits - 1).replace(/\.?0+e/, 'e') : String(Number(value.toPrecision(digits)));
 }
 
-if (typeof module !== 'undefined') module.exports = { rankFits, medianOutliers, scoreRange, scoreTickLabel };
+if (typeof module !== 'undefined') module.exports = { rankFits, medianOutliers, scoreRange, scoreTickLabel, smoothErrorSeries };

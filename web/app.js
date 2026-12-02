@@ -13,7 +13,7 @@ const defaultMissingPattern = missingLesson ? missingPattern.value : 'none';
 missingPattern.value = defaultMissingPattern;
 const truthLabel = missingLesson ? 'Source MSE in gaps' : 'Source MSE';
 const presetSource = model.sourcePreset('sine');
-const measurementFields = [...experiment.querySelectorAll('input, select'), byId('replay-form').elements.seed];
+const measurementFields = experiment.querySelectorAll('input, select');
 const splitFields = splitting.querySelectorAll('input, select');
 const modelFields = fitting.querySelectorAll('input, select');
 let measurementFieldsApplied = fieldValues(measurementFields);
@@ -50,6 +50,7 @@ const gapColor = '#08766b';
 let measurement;
 let missingData;
 let activeSplit;
+let splitSeed;
 let proposedSplit;
 let pendingSplit = false;
 let acceptedSource;
@@ -77,10 +78,11 @@ function readSettings(source = acceptedSource) {
 }
 
 function readSplit() {
-  const { split, fraction, from, to } = splitting.elements;
-  return split.value === 'region'
-    ? { split: 'region', band: [from.valueAsNumber, to.valueAsNumber] }
-    : { split: split.value, fraction: fraction.valueAsNumber };
+  const { split, fraction, from, to, splitSeed: fixedSeed } = splitting.elements;
+  if (split.value === 'region') return {split: 'region', band: [from.valueAsNumber, to.valueAsNumber]};
+  const settings = {split: split.value, fraction: fraction.valueAsNumber};
+  if (split.value === 'random') settings.seed = fixedSeed.value === '' ? splitSeed : fixedSeed.valueAsNumber;
+  return settings;
 }
 
 function percentOf(part, total) {
@@ -215,7 +217,8 @@ function updatePendingSettings() {
   byId('pending-settings').hidden = !pendingSettings || !measurement;
   byId('measurement-summary').textContent = measurement ? noiseLabel(measurement.settings.noise, measurement.settings.scale)
     : noiseLabel(measurementFieldsApplied.noise, Number(measurementFieldsApplied.scale));
-  showMeasurementEdits(pendingSettings, experiment.matches(':valid') && byId('replay-form').matches(':valid'));
+  showMeasurementEdits(pendingSettings, experiment.matches(':valid'),
+    pendingSettings ? '' : generateLabel('Generate data', experiment.elements.seed));
   updateMaskControls();
   const region = splitting.elements.split.value === 'region';
   const count = missingData?.observations.length ?? 0;
@@ -225,18 +228,27 @@ function updatePendingSettings() {
   regionSizing.querySelector('button').disabled = !count;
   const { from, to } = splitting.elements;
   to.setCustomValidity(region && from.valueAsNumber >= to.valueAsNumber ? 'To x must be greater than From x.' : '');
+  const random = splitting.elements.split.value === 'random';
+  byId('split-seed-field').hidden = splitting.elements.splitSeed.disabled = !random;
   const draft = readSplit();
   const valid = splitting.matches(':valid');
   pendingSplit = Boolean(activeSplit && (!valid || JSON.stringify(draft) !== JSON.stringify(activeSplit.settings)));
   proposedSplit = activeSplit && !pendingSplit ? activeSplit : undefined;
   if (!proposedSplit && valid && count >= (region ? 1 : 2)) {
-    proposedSplit = model.splitObservations(missingData.observations, { ...draft, seed: measurement.seed });
+    proposedSplit = model.splitObservations(missingData.observations, draft);
   }
-  byId('apply-split').disabled = !proposedSplit;
-  showSplitEdits(fieldsDiffer(splitFields, splitFieldsApplied), Boolean(proposedSplit));
+  const splitEdited = fieldsDiffer(splitFields, splitFieldsApplied);
+  const splitAction = random ? generateLabel('Generate split', splitting.elements.splitSeed) : 'Generate split';
+  showSplitEdits(splitEdited, Boolean(proposedSplit), splitEdited ? '' : splitAction);
+  const seedNote = byId('split-generation-note');
+  if (random) {
+    const last = activeSplit?.settings.split === 'random' ? 'Last split seed ' + activeSplit.settings.seed + '. ' : '';
+    seedNote.textContent = last + (splitting.elements.splitSeed.value === ''
+      ? 'Generate split reshuffles these readings.' : 'The fixed seed repeats the assignment on these readings.');
+  } else seedNote.textContent = 'The same regions select the same readings. Edit the region settings to try a different holdout.';
   byId('split-summary').textContent = activeSplit ? splitLabel(activeSplit.settings, activeSplit) : initialSplitLabel();
   byId('split-draft').hidden = !pendingSplit;
-  if (pendingSplit) byId('split-draft').textContent = `Showing ${splitLabel(activeSplit.settings, activeSplit)}. Apply the training–test split to use your edits.`;
+  if (pendingSplit) byId('split-draft').textContent = `Showing ${splitLabel(activeSplit.settings, activeSplit)}. Choose Apply changes to use your edits.`;
   byId('data-plot').classList.toggle('region-select', Boolean(measurement && splitPanel.open && region));
   const readout = byId('region-share');
   if (proposedSplit) {
@@ -276,19 +288,12 @@ function showWorkspace() {
 }
 
 function acceptSource(source) {
-  const replay = byId('replay-form').elements.seed;
-  if (!replay.validity.valid) {
-    byId('measurement-panel').hidden = false;
-    byId('measurement-panel').open = true;
-    replay.closest('details').open = true;
-    replay.reportValidity();
-    return;
-  }
-  const seed = replay.value === '' ? undefined : replay.valueAsNumber;
-  if (!generate(seed, source)) return;
+  const field = experiment.elements.seed;
+  const seed = field.value === '' ? measurement?.seed : field.valueAsNumber;
+  if (!generate(seed, source, seed !== undefined && seed === measurement?.seed ? splitSeed : seed)) return;
   sourceSeedApplied = byId('source-editor').elements.drawSeed.value;
   sourceChanged = false;
-  showSourceEdits(false);
+  showSourceEdits(false, true, generateLabel('Generate source', byId('source-editor').elements.drawSeed));
 }
 
 const sourceEditor = createSourceEditor(model, acceptSource, preview => {
@@ -299,12 +304,10 @@ const sourceEditor = createSourceEditor(model, acceptSource, preview => {
   sourceChanged = differentCurve;
   byId('source-summary').textContent = sourceName(source);
   const valid = Boolean(preview) && byId('source-editor').elements.drawSeed.validity.valid;
-  showSourceEdits(dirty, valid, measurement ? '' : 'Accept source');
+  showSourceEdits(dirty, valid, dirty ? '' : generateLabel('Generate source', byId('source-editor').elements.drawSeed));
   if (changedView && measurement && sourcePanel.open) showWorkspace();
 });
 function editSource() {
-  byId('cancel-source').hidden = !acceptedSource;
-  byId('open-example').hidden = Boolean(acceptedSource);
   sourceEditor.syncExperiment(acceptedSource, Boolean(measurement));
   showWorkspace();
 }
@@ -314,8 +317,7 @@ function updateMaskControls() {
   const dirty = Boolean(missingData && (missingPattern.value !== missingData.pattern
     || (!missingPercentage.disabled && missingPercentage.valueAsNumber !== missingData.percentage)));
   const valid = missingPercentage.disabled || missingPercentage.validity.valid;
-  showMaskEdits(dirty, valid);
-  byId('continue-to-split').disabled = !valid;
+  showMaskEdits(dirty, valid, dirty || !activeSplit?.training.length ? '' : 'Continue to model');
 }
 
 function applyMissingPattern() {
@@ -341,7 +343,7 @@ function checkPanel(panel, form) {
   return false;
 }
 
-function generate(seed = model.freshSeed(usedSeeds), source = acceptedSource) {
+function generate(seed = model.freshSeed(usedSeeds), source = acceptedSource, holdoutSeed = seed) {
   if (!source) return false;
   generationError('');
   if (!checkPanel(byId('measurement-panel'), experiment) || !checkPanel(splitPanel, splitting)) return false;
@@ -358,8 +360,9 @@ function generate(seed = model.freshSeed(usedSeeds), source = acceptedSource) {
   acceptedSource = source;
   sourceCurve = curve;
   usedSeeds.add(seed);
+  splitSeed = holdoutSeed;
+  usedSeeds.add(splitSeed);
   measurement = { ...next, settings, seed };
-  byId('replay-form').elements.seed.value = seed;
   measurementFieldsApplied = fieldValues(measurementFields);
   byId('pending-settings').textContent = 'The current draw uses seed ' + seed + ' and ' + settings.count + ' readings.';
   applyMissingPattern();
@@ -368,7 +371,7 @@ function generate(seed = model.freshSeed(usedSeeds), source = acceptedSource) {
 }
 
 function applySplit() {
-  if (!missingData || byId('apply-split').disabled || !splitting.reportValidity()) return false;
+  if (!proposedSplit || !splitting.reportValidity()) return false;
   if (activeSplit && !pendingSplit) {
     splitFieldsApplied = fieldValues(splitFields);
     sizingApplied = fieldValues(regionSizing.querySelectorAll('input, select'));
@@ -376,6 +379,10 @@ function applySplit() {
     return true;
   }
   const settings = readSplit();
+  if (settings.split === 'random') {
+    splitSeed = settings.seed;
+    usedSeeds.add(splitSeed);
+  }
   splitFieldsApplied = fieldValues(splitFields);
   sizingApplied = fieldValues(regionSizing.querySelectorAll('input, select'));
   const parts = proposedSplit;
@@ -600,6 +607,7 @@ function widthLabel() {
 function drawErrors() {
   if (!activeSplit || experimentStage.hidden) return;
   const log = byId('log-scale').checked;
+  const smooth = byId('smooth-errors').checked;
   const series = [{ key: 'trainingMse', color: trainColor }];
   if (revealed) series.push({ key: 'testMse', color: testColor, ranks: rankFits(results, 'testMse') });
   if (sourceRevealed) series.push({ key: 'gapMse', color: gapColor, ranks: rankFits(results, 'gapMse') });
@@ -639,7 +647,10 @@ function drawErrors() {
   for (const {key, color, ranks} of series) {
     const scored = results.filter(fit => Number.isFinite(fit[key]));
     const points = scored.map(fit => [complexity(fit), range.transform(fit[key])]);
-    path(graph, points, color, key !== 'trainingMse');
+    const scores = results.map(fit => fit[key]);
+    const line = smooth ? smoothErrorSeries(scores) : scores;
+    path(graph, line.map((value, i) => [complexity(results[i]), Number.isFinite(value) ? range.transform(value) : null]),
+      color, key !== 'trainingMse');
     dots(graph, points.filter((_, i) => !range.side(scored[i][key])), color, key === 'testMse');
     for (const fit of scored) {
       const px = graph.x(complexity(fit)), off = range.side(fit[key]);
@@ -671,8 +682,9 @@ function drawErrors() {
   }
   const note = byId('zoom-note');
   const zero = log && values.includes(0);
-  note.hidden = !range.above && !range.below && !zero;
-  note.textContent = [range.above ? range.above + ' scores above the view (▲).' : '', range.below ? range.below + ' scores below the view (▼).' : '',
+  note.hidden = !smooth && !range.above && !range.below && !zero;
+  note.textContent = [smooth ? 'Lines show a three-model moving average. Dots and rankings show measured scores.' : '',
+    range.above ? range.above + ' scores above the view (▲).' : '', range.below ? range.below + ' scores below the view (▼).' : '',
     zero ? 'Zero MSE is placed one decade below the smallest positive score on the log scale.' : ''].filter(Boolean).join(' ');
   errorX = graph.x;
 }
@@ -812,7 +824,7 @@ function renderResults() {
       byId('missing-count').textContent += ` · ${actualGaps} separate ${actualGaps === 1 ? 'gap' : 'gaps'} at this sample size and percentage.`;
     }
   }
-  byId('seed-display').textContent = measurement ? `Sample seed ${measurement.seed} · Generate data draws a new seed.` : 'Each draw uses a new random seed.';
+  byId('seed-display').textContent = measurement ? 'Last sample seed ' + measurement.seed + '.' : '';
   byId('train-key').hidden = byId('reveal').hidden = !activeSplit;
   byId('measured-key').hidden = !measurement || Boolean(activeSplit);
   byId('data-title').textContent = activeSplit ? 'Observations and fit' : missingData?.regions.length
@@ -871,12 +883,7 @@ function renderResults() {
 
 experiment.addEventListener('submit', event => {
   event.preventDefault();
-  generate();
-});
-byId('replay-form').addEventListener('submit', event => {
-  event.preventDefault();
-  if (!experiment.reportValidity()) return;
-  const field = event.currentTarget.elements.seed;
+  const field = experiment.elements.seed;
   generate(field.value === '' ? undefined : field.valueAsNumber);
 });
 experiment.addEventListener('invalid', event => {
@@ -897,7 +904,6 @@ function refreshNoise() {
   experiment.elements.scale.disabled = kind === 'none';
 }
 experiment.elements.noise.addEventListener('change', () => { refreshNoise(); settingsEdited(); });
-byId('replay-form').addEventListener('input', settingsEdited);
 missingPattern.addEventListener('change', updateMaskControls);
 missingPercentage.addEventListener('input', updateMaskControls);
 function finishMask() {
@@ -905,7 +911,6 @@ function finishMask() {
   if (missingPattern.value !== missingData.pattern || (!missingPercentage.disabled && missingPercentage.valueAsNumber !== missingData.percentage)) applyMissingPattern();
   continueToModels();
 }
-byId('continue-to-split').addEventListener('click', finishMask);
 regionSizing.addEventListener('submit', event => {
   event.preventDefault();
   if (!missingData?.observations.length) return;
@@ -1003,6 +1008,7 @@ byId('compress-outliers').addEventListener('click', () => {
   drawData();
 });
 byId('full-fit').addEventListener('change', drawData);
+byId('smooth-errors').addEventListener('change', drawErrors);
 byId('log-scale').addEventListener('change', drawErrors);
 byId('error-zoom').addEventListener('change', drawErrors);
 scoreTable.addEventListener('click', event => {
@@ -1025,22 +1031,6 @@ sourcePanel.addEventListener('toggle', () => {
   else showWorkspace();
 });
 splitPanel.addEventListener('toggle', () => { updatePendingSettings(); drawData(); });
-byId('cancel-source').addEventListener('click', () => {
-  discardSource();
-  sourcePanel.open = false;
-  showWorkspace();
-  byId('source-heading').focus();
-});
-byId('open-example').addEventListener('click', () => {
-  // The Python worksheet starts with all 80 readings and a degree-12 sweep.
-  const source = model.originalSourcePreset('sine');
-  sourceEditor.open(source, false);
-  missingPattern.value = 'none';
-  updateMaskControls();
-  experiment.elements.count.value = 80;
-  requestedComplexity = 12;
-  if (generate(23, source)) fit();
-});
 function initialSplitLabel() {
   const saved = splitFieldsApplied;
   return splitLabel({ split: saved.split, fraction: saved.split === 'region' ? undefined : Number(saved.fraction) });
@@ -1049,12 +1039,8 @@ function initialSplitLabel() {
 function discardSource() {
   sourceEditor.open(acceptedSource || presetSource, Boolean(measurement), { parameterSeed: sourceSeedApplied });
 }
-const showSourceEdits = panelEdits(sourcePanel, () => byId('use-source').click(), discardSource);
-const replayForm = byId('replay-form');
-const showMeasurementEdits = panelEdits(byId('measurement-panel'), () => {
-  if (replayForm.elements.seed.value !== measurementFieldsApplied.seed) replayForm.requestSubmit();
-  else experiment.requestSubmit();
-}, () => {
+const showSourceEdits = panelEdits(sourcePanel, () => byId('source-editor').requestSubmit(), discardSource, sourceEditor.generateSource);
+const showMeasurementEdits = panelEdits(byId('measurement-panel'), () => experiment.requestSubmit(), () => {
   restoreFields(measurementFields, measurementFieldsApplied);
   refreshNoise();
   settingsEdited();
@@ -1068,6 +1054,13 @@ const showSplitEdits = panelEdits(splitPanel, () => splitting.requestSubmit(), (
   restoreFields(splitFields, splitFieldsApplied);
   restoreFields(regionSizing.querySelectorAll('input, select'), sizingApplied);
   settingsEdited();
+}, () => {
+  if (splitting.elements.split.value === 'random' && splitting.elements.splitSeed.value === '') {
+    splitSeed = model.freshSeed(usedSeeds);
+    usedSeeds.add(splitSeed);
+    updatePendingSettings();
+  }
+  splitting.requestSubmit();
 });
 const showModelEdits = panelEdits(byId('model-panel'), () => fitting.requestSubmit(), () => {
   restoreFields(modelFields, modelFieldsApplied);
@@ -1078,4 +1071,3 @@ byId('exercise-goal').textContent = missingLesson
   ? 'Design a signal, then see how well a fitted model reconstructs the parts you hide.'
   : 'Design a signal, then see how closely a model fitted to noisy readings recovers the original curve.';
 sourceEditor.open(presetSource, false);
-editSource();

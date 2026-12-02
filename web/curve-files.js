@@ -30,25 +30,33 @@
     const split = activeSplit?.settings ?? {split: splitFieldsApplied.split,
       fraction: Number(splitFieldsApplied.fraction), band: [Number(splitFieldsApplied.from), Number(splitFieldsApplied.to)]};
     const m = measurement?.settings;
-    const preview = sourceEditor.snapshot();
-    const parameterSeed = acceptedSource ? sourceSeedApplied : preview.parameterSeed;
+    const savedSplit = split.split === 'region' ? {method: 'region', from: split.band[0], to: split.band[1]}
+      : {method: split.split, testPercent: split.fraction};
+    if (split.split === 'random') {
+      if (split.seed !== undefined && split.seed !== measurement?.seed) savedSplit.seed = split.seed;
+      if (splitFieldsApplied.splitSeed !== '') {
+        savedSplit.seed = Number(splitFieldsApplied.splitSeed);
+        savedSplit.fixedSeed = true;
+      }
+    }
+    const savedMeasurement = m ? {count: m.count, noise: m.noise, scale: m.scale, seed: measurement.seed} : null;
+    if (m && measurementFieldsApplied.seed !== '') savedMeasurement.fixedSeed = true;
     return {
-      format: 'signals-and-models', version: 1, exercise,
-      source: acceptedSource ?? preview.source,
-      sourceParameterSeed: parameterSeed === '' ? null : Number(parameterSeed),
-      measurement: m ? {count: m.count, noise: m.noise, scale: m.scale, seed: measurement.seed} : null,
+      format: 'signals-and-models', version: 2, exercise,
+      source: acceptedSource,
+      sourceParameterSeed: sourceSeedApplied === '' ? null : Number(sourceSeedApplied),
+      measurement: savedMeasurement,
       ...(missingLesson ? {missingData: {pattern: missingData?.pattern ?? defaultMissingPattern, percent: missingData?.percentage ?? 10}} : {}),
-      split: split.split === 'region' ? {method: 'region', from: split.band[0], to: split.band[1]}
-        : {method: split.split, testPercent: split.fraction},
+      split: savedSplit,
       model: fitSettings,
       view: {selectedLevel: selectedLevel ?? null, compressOutliers: compressed,
         includeFullFit: byId('full-fit').checked, trimPercent: Number(byId('error-zoom').value),
-        logMse: byId('log-scale').checked, revealTest: revealed, revealSource: sourceRevealed}
+        logMse: byId('log-scale').checked, smoothErrors: byId('smooth-errors').checked, revealTest: revealed, revealSource: sourceRevealed}
     };
   }
 
   byId('export-settings').addEventListener('click', () => {
-    if (!acceptedSource && byId('use-source').disabled) { status('Complete the source before exporting.', true); return; }
+    if (!acceptedSource) { status('Apply a valid source before exporting.', true); return; }
     const data = settingsFile();
     const blob = new Blob([JSON.stringify(data, null, 2) + '\n'], {type: 'application/json'});
     const url = URL.createObjectURL(blob);
@@ -68,20 +76,22 @@
     splitTrials.clear();
     activeSplit = missingData = measurement = undefined;
     distinctTrainingX = 0;
-    [experiment, splitting, fitting, replayForm, regionSizing].forEach(form => form.reset());
+    [experiment, splitting, fitting, regionSizing].forEach(form => form.reset());
     acceptedSource = data.source;
     sourceCurve = model.sourcePoints(data.source);
     sourceSeedApplied = data.sourceParameterSeed == null ? '' : String(data.sourceParameterSeed);
     sourceChanged = false;
     sourceEditor.open(data.source, false, {parameterSeed: sourceSeedApplied});
-    if (data.measurement) restoreFields(measurementFields, data.measurement);
+    if (data.measurement) {
+      restoreFields(measurementFields, {...data.measurement, seed: data.measurement.fixedSeed ? data.measurement.seed : ''});
+    }
     refreshNoise();
     missingPattern.value = data.missingData.pattern;
     missingPercentage.value = data.missingData.percent;
     updateMaskControls();
     const split = data.split;
     restoreFields(splitFields, split.method === 'region' ? {split: 'region', from: split.from, to: split.to}
-      : {split: split.method, fraction: split.testPercent});
+      : {split: split.method, fraction: split.testPercent, splitSeed: split.fixedSeed ? split.seed : ''});
     const config = data.model;
     family = config.family;
     restoreFields(modelFields, {family, ignoreOutliers: config.ignoreOutliers, outlierPercent: config.outlierPercent});
@@ -98,7 +108,7 @@
     updatePendingSettings();
     showFamilyControls();
     if (data.measurement) {
-      generate(data.measurement.seed, data.source);
+      generate(data.measurement.seed, data.source, split.seed ?? data.measurement.seed);
     } else {
       sourcePanel.open = true;
       showWorkspace();
@@ -108,11 +118,11 @@
     byId('full-fit').checked = v.includeFullFit;
     byId('error-zoom').value = v.trimPercent;
     byId('log-scale').checked = v.logMse;
+    byId('smooth-errors').checked = v.smoothErrors;
     revealed = Boolean(activeSplit && v.revealTest);
     sourceRevealed = Boolean(measurement && v.revealSource);
     renderResults();
     if (v.selectedLevel !== null) fit(v.selectedLevel);
-    status('Imported settings' + (measurement ? ' · measurement seed ' + measurement.seed : '') + '.');
   }
 
   function checkSavedFit(data) {
@@ -122,7 +132,7 @@
     const mask = data.missingData;
     const available = model.applyMissingData(readings, mask.pattern, mask.percent).observations;
     const {method, from, to, testPercent} = data.split;
-    const {training} = model.splitObservations(available, {split: method, band: [from, to], fraction: testPercent, seed: data.measurement.seed});
+    const {training} = model.splitObservations(available, {split: method, band: [from, to], fraction: testPercent, seed: data.split.seed ?? data.measurement.seed});
     const config = data.model;
     const retained = medianOutliers(training, config.ignoreOutliers ? config.outlierPercent : 0).retained;
     const count = new Set(retained.map(([x]) => x)).size;
@@ -136,7 +146,11 @@
   function openSettings(text) {
     const data = parseExperimentSettings(text, model);
     checkSavedFit(data);
-    if (data.exercise === exercise) { restore(data); return; }
+    if (data.exercise === exercise) {
+      restore(data);
+      status('Imported settings' + (measurement ? ' · measurement seed ' + measurement.seed : '') + '.');
+      return;
+    }
     // A fragment transfers the recipe between offline HTML files too. It is never sent to a server.
     const page = data.exercise === 'missing-data' ? 'missing-data.html' : 'index.html';
     location.assign(page + '#settings=' + encodeURIComponent(JSON.stringify(data)));
@@ -155,10 +169,24 @@
       if (request === fileRequest) status(error.message, true);
     } finally { if (request === fileRequest) fileInput.value = ''; }
   });
+  byId('open-example').addEventListener('click', () => {
+    restore({
+      source: model.originalSourcePreset('sine'),
+      measurement: {count: 80, noise: 'gaussian', scale: 0.2, seed: 23},
+      split: {method: 'random', testPercent: 30}, missingData: {pattern: 'none', percent: 10},
+      model: {family: 'polynomial', maximum: 12, ignoreOutliers: false, outlierPercent: 5},
+      view: {selectedLevel: 12, trimPercent: 0, logMse: true, compressOutliers: false, includeFullFit: false,
+        revealTest: false, revealSource: false, smoothErrors: false}
+    });
+    status('Worked example · measurement seed 23.');
+  });
   if (location.hash.startsWith('#settings=')) {
     const encoded = location.hash.slice('#settings='.length);
     history.replaceState(null, '', location.pathname + location.search);
     try { openSettings(decodeURIComponent(encoded)); }
-    catch (error) { status(error.message, true); }
-  }
+    catch (error) {
+      generate(undefined, presetSource);
+      status(error.message, true);
+    }
+  } else generate(undefined, presetSource);
 })();

@@ -1,5 +1,9 @@
 # Project journal
 
+## Starting with a question and a sample
+
+Students found the unframed signals abstract. The first screen now presents measured readings and a training–test split so the class can make a prediction after one click. The six proposed stories give the same workflows a sensor and a concrete question. Students can mark what they recognize and suggest different wording before the pictures become presets. [Story choices](../ROADMAP.md#story-choices-for-the-classroom)
+
 ## 2 December 2026 — Sharing one experiment with the class
 
 For a discussion of unusually large errors, everyone needs the same readings and holdout. The settings file records the realized source parameters and the measurement seed so classmates can reproduce the example in an offline browser. It also records the selected model and which answers have been revealed. An instructor can share an exercise with both answers hidden, and students can save the fit they chose. [Example settings](../classroom/cauchy-curve.json)

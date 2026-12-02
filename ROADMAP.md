@@ -1,5 +1,11 @@
 # Signals & Models roadmap
 
+## Story choices for the classroom
+
+Ask students to choose one illustrated problem for each proposed label, **Fit a curve**, **Fill the gaps** and **Untangle signals**. The ball appears twice so the class can compare recovering a complete flight and estimating its hidden peak using the same recording. For the chest and head stories, ask students to identify the sensors and the signals they expect to find before running PCA. [Illustrated selection and feedback sheet](classroom/story-selection.docx)
+
+After feedback, tune the chosen examples and add labeled picture buttons on the right of each exercise. Each button should load editable settings and a repeatable sample with physical axes, a sensor and one question. Keep the two reveals independent. Check the names and pictures with students before choosing the defaults. [Starting settings for each story](docs/technical-roadmap.md#tuning-the-illustrated-story-presets)
+
 ## Shared curve experiments and outlier handling
 
 **Browser milestone, 2 December 2026.** A student can open a saved curve experiment, predict what will happen when extreme observations are displayed or excluded from training, then share the selected fit with another student. The reference draw and its offline replay are recorded with the classroom ZIP. [Student exercise](README.md#replay-a-shared-fit) · [Tested revision and scores](docs/validation/viewer-iterations.md#compare-a-filtered-fit-and-replay-its-settings)
@@ -46,7 +52,7 @@ Use the trial to find out which controls students can connect to Python and whic
 
 The workflow is **Source → Measurements → Missing data → Training–test split → Model**. Students can hold the amount of missing data fixed while moving the gaps, then compare random, single-region and multiple-region holdouts on the remaining readings. Each mask hides the same chosen percentage of the original draw, initially 10%. For holdouts, the denominator is the available sample. Students can size a hand-selected region by share of readings or share of x. [Student instructions](README.md#open-the-viewer)
 
-The 1 December classroom release used a 10% center gap and a separate **Continue to split** step. The current **Apply mask and continue** button applies the selected holdout and opens Model. Students can revisit **Training–test split** to choose a different holdout on the same measurements. [Original center-gap trial](docs/validation/viewer-iterations.md#from-a-center-gap-to-a-held-out-prediction) · [Four-family scores](docs/validation/viewer-iterations.md#sweeping-four-model-families-to-20)
+The 1 December classroom release used a 10% center gap and a separate **Continue to split** step. Today **Apply changes** in Missing data applies the mask and selected holdout and opens Model. Students can revisit **Training–test split** to choose a different holdout on the same measurements. [Original center-gap trial](docs/validation/viewer-iterations.md#from-a-center-gap-to-a-held-out-prediction) · [Four-family scores](docs/validation/viewer-iterations.md#sweeping-four-model-families-to-20)
 
 ### Compare models and reconstruct gaps
 

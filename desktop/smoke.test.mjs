@@ -48,7 +48,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   assert.equal(await page.title(), "Curve fitting · " + name);
   await page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
   assert.deepEqual((await page.locator("nav a").allTextContents()).slice(0, 3), ["Curve fitting", "Missing data", "Source separation"]);
-  await page.locator("#use-source").click();
+  assert.equal(await page.locator("#selected-name").innerText(), "Measurements in this split");
   assert.equal(await page.locator("#model-panel").getAttribute("open"), "");
   assert.equal(await page.locator("#fit-sweep").innerText(), "Compare models 0–20");
   assert.equal(await page.locator("#missing-panel").isVisible(), false);
@@ -154,11 +154,12 @@ test("the offline viewer separates curve recovery from missing data, preserves d
 
   await page.getByRole("link", { name: "Missing data", exact: true }).click();
   assert.equal(await page.locator("#source-summary").innerText(), "Sine (5 components)");
+  await page.locator("#source-heading").click();
   await page.getByLabel("Source family").selectOption("step");
   assert.equal(await page.locator("#preview-name").innerText(), "5-step function");
   await page.getByLabel("Source family").selectOption("polynomial");
   assert.equal(await page.locator("#preview-name").innerText(), "Degree-5 polynomial");
-  await page.getByRole("button", { name: "Accept source", exact: true }).click();
+  await page.locator("#source-panel").getByRole("button", { name: "Apply changes", exact: true }).click();
   await page.locator("#measurement-panel > summary").click();
   assert.equal(await page.getByLabel("Observations", { exact: true }).inputValue(), "100");
   await page.getByRole("button", { name: "Generate data", exact: true }).click();
@@ -174,14 +175,13 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.locator("#missing-panel > summary").click();
   assert.equal(await counts.innerText(), "100 measured · 0 missing (0%) · 100 available");
   await page.locator("#measurement-panel > summary").click();
-  await page.getByText("Use a specific seed", { exact: true }).click();
-  await page.locator("#replay-form input[name=seed]").fill("23");
-  await page.getByRole("button", { name: "Generate with this seed" }).click();
+  await page.locator("#experiment input[name=seed]").fill("23");
+  await page.locator("#measurement-panel").getByRole("button", {name: "Apply changes"}).click();
   await page.locator("#missing-panel > summary").click();
   assert.equal(await pattern.inputValue(), "none");
   assert.equal(await counts.innerText(), "100 measured · 0 missing (0%) · 100 available");
   await pattern.selectOption("ten");
-  await page.getByRole("button", { name: "Apply mask and continue" }).press("Enter");
+  await page.locator("#missing-panel").getByRole("button", { name: "Apply changes" }).press("Enter");
   assert.equal(await pattern.isVisible(), false);
   assert.equal(await page.locator("#model-panel").getAttribute("open"), "");
   assert.equal(await page.locator("#fit-sweep").evaluate(button => button === document.activeElement), true);
@@ -247,7 +247,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   async function applyTestPercentage(value) {
     await page.locator("#split-panel > summary").click();
     await page.getByLabel("Test percentage of available readings").fill(value);
-    await page.getByRole("button", { name: "Apply training–test split" }).click();
+    await page.locator("#split-panel").getByRole("button", { name: "Apply changes" }).click();
   }
   await applyTestPercentage("90");
   assert.equal(await page.locator("#training-count").innerText(), "9 training readings");
@@ -319,21 +319,33 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.locator("#system-panel").getByRole("button", {name: "Apply changes"}).click();
   const editFirstSource = page.getByRole("button", { name: /^Edit source 1,/ });
   await editFirstSource.click();
-  await page.getByRole("button", { name: "Accept source", exact: true }).click();
+  await page.getByRole("button", { name: "Generate source", exact: true }).click();
   assert.equal(await page.locator("#edit-panel").getAttribute("open"), null);
   await editFirstSource.click();
   await page.getByLabel("Source family").selectOption("burst");
   await page.getByLabel("Preview window").selectOption("three");
-  await page.getByRole("button", { name: "Use this source" }).click();
+  await page.locator("#edit-panel").getByRole("button", { name: "Apply changes" }).click();
   assert.match(await page.locator("#source-list").innerText(), /Diaphragm muscle/);
   assert.equal(await page.locator("#source-preview-panel").isVisible(), true);
   await measurementHeading.click();
   await page.getByLabel("Sensor noise").selectOption("none");
   await page.getByLabel("Distance weighting").selectOption("linear");
-  await page.getByRole("button", { name: "Generate measurements" }).click();
+  await page.locator("#measurement-panel").getByRole("button", { name: "Apply changes" }).click();
   await page.getByRole("button", { name: "Compute principal components" }).click();
   assert.match(await page.locator("#component-plots h4").first().innerText(), /100%/);
 
+  const sensors = page.locator("#measurement-panel");
+  await sensors.getByRole("button", {name: "Generate data", exact: true}).waitFor();
+  await page.locator("#sensor-settings input[name=seed]").fill("0");
+  await sensors.getByRole("button", {name: "Apply changes"}).click();
+  await sensors.getByRole("button", {name: "Generate data (fixed seed)", exact: true}).click();
+  assert.match(await page.locator("#measurement-status").innerText(), /Seed 0 /);
+  await editFirstSource.click();
+  await page.locator("#source-editor input[name=drawSeed]").fill("0");
+  await page.locator("#edit-panel").getByRole("button", {name: "Apply changes"}).click();
+  await editFirstSource.click();
+  assert.equal(await page.locator("[name=eventSeed]").inputValue(), "0");
+  await page.getByRole("button", {name: "Generate source (fixed seed)", exact: true}).click();
   assert.deepEqual(errors, []);
   assert.deepEqual(remoteRequests, []);
 });

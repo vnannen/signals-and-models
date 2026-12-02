@@ -5,7 +5,6 @@
   const api = separationModel;
   const get = id => document.getElementById(id);
   const form = get('sensor-settings');
-  const replay = get('sensor-replay');
   const colors = ['#08766b', '#a54825', '#6a4fa5', '#426b26'];
   const sources = ['sine', 'step', 'polynomial', 'pendulum'].map(type => model.sourcePreset(type));
   const usedSeeds = new Set([23]);
@@ -48,20 +47,20 @@
 
   function readForm() {
     return { weighting: form.elements.weighting.value, count: form.elements.count.valueAsNumber,
-      noise: form.elements.noise.value, scale: form.elements.scale.valueAsNumber };
+      noise: form.elements.noise.value, scale: form.elements.scale.valueAsNumber, fixedSeed: form.elements.seed.value };
   }
 
   function status() {
     const draft = readForm();
-    const pending = replay.elements.seed.value !== String(record.seed) || !form.matches(':valid') || Object.keys(draft).some(k => k === 'scale' && draft.noise === 'none' ? false : draft[k] !== settings[k]);
+    const pending = !form.matches(':valid') || Object.keys(draft).some(k => k === 'scale' && draft.noise === 'none' ? false : draft[k] !== settings[k]);
     const weightLabel = { inverse: '1/d', 'inverse-square': '1/d²', linear: 'Linear falloff' }[settings.weighting];
     get('measurement-summary').textContent = noiseLabel(settings.noise, settings.scale) + ' · ' + record.time.length
       + ' readings · ' + weightLabel;
-    showSensorEdits(pending, form.matches(':valid') && replay.matches(':valid'));
+    showSensorEdits(pending, form.matches(':valid'), pending ? '' : generateLabel('Generate data', form.elements.seed));
     const sampleRate = (record.time.length - 1) / model.recordingSeconds;
     get('measurement-status').textContent = 'Seed ' + record.seed + ' · ' + record.time.length
       + ' observations per sensor · ' + format(sampleRate) + ' samples/s.'
-      + (pending ? ' Generate or replay to apply the edited settings.' : '');
+      + (pending ? ' Choose Apply changes to use these settings.' : '');
     const activeSources = sources.slice(0, record.truth.length);
     get('event-sampling').hidden = !activeSources.some(source => source.type === 'pulse' || source.type === 'burst');
   }
@@ -73,7 +72,6 @@
 
   function recording(next = settings, candidateSources = sources, size = systemSize) {
     const { n, sensorCount } = size;
-    const firstRecording = !record;
     const previousPca = Boolean(components);
     record = api.measure(model, candidateSources.slice(0, n), { ...next, sensorCount });
     systemSize = size;
@@ -87,7 +85,6 @@
     correlations = null;
     revealed = false;
     sourceOrder = Array.from({ length: n }, (_, i) => i);
-    if (firstRecording || next !== settings) replay.elements.seed.value = String(record.seed);
     usedSeeds.add(record.seed);
     showError('');
     buildSignals();
@@ -226,17 +223,10 @@
   }, (source, changed) => {
     changed ||= get('source-editor').elements.drawSeed.value !== sourceSeeds[editorIndex];
     const valid = Boolean(source) && get('source-editor').elements.drawSeed.validity.valid;
-    showEditorEdits(changed, valid, changed ? '' : 'Accept source');
+    showEditorEdits(changed, valid, changed ? '' : generateLabel('Generate source', get('source-editor').elements.drawSeed));
     get('source-summary').textContent = sourceName(sources[editorIndex]);
     const state = changed ? (source ? 'Unapplied edit' : 'Incomplete edit') : '';
     get('preview-edit-state').textContent = state;
-  });
-  get('cancel-source').hidden = false;
-  get('cancel-source').textContent = 'Cancel edit';
-  get('cancel-source').addEventListener('click', () => {
-    discardEditor();
-    editPanel.open = false;
-    editPanel.querySelector('summary').focus({ preventScroll: true });
   });
   get('replace-source-note').textContent = 'Using this edit updates the measurements and clears the previous component scores.';
   editPanel.addEventListener('toggle', () => {
@@ -479,7 +469,7 @@
     setSensorOptions(systemSize.sensorCount);
     refreshSystemDraft();
   });
-  const showEditorEdits = panelEdits(editPanel, () => get('use-source').click(), discardEditor);
+  const showEditorEdits = panelEdits(editPanel, () => get('source-editor').requestSubmit(), discardEditor, editor.generateSource);
   function discardEditor() {
     editor.open(sources[editorIndex], true, { parameterSeed: sourceSeeds[editorIndex] });
   }
@@ -493,19 +483,17 @@
     form.elements.scale.disabled = noise === 'none';
     status();
   }
-  const showSensorEdits = panelEdits(get('measurement-panel'), () => {
-    if (replay.elements.seed.value !== String(record.seed)) replay.requestSubmit();
-    else form.requestSubmit();
-  }, () => {
+  const showSensorEdits = panelEdits(get('measurement-panel'), () => form.requestSubmit(), () => {
     for (const key of ['weighting', 'count', 'noise', 'scale']) form.elements[key].value = settings[key];
-    replay.elements.seed.value = record.seed;
+    form.elements.seed.value = settings.fixedSeed;
     showError('');
     sensorInputs();
   });
   form.addEventListener('input', sensorInputs);
-  replay.addEventListener('input', status);
-  form.addEventListener('submit', event => { event.preventDefault(); generate(model.freshSeed(usedSeeds)); });
-  replay.addEventListener('submit', event => { event.preventDefault(); generate(replay.elements.seed.valueAsNumber); });
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    generate(form.elements.seed.value === '' ? model.freshSeed(usedSeeds) : form.elements.seed.valueAsNumber);
+  });
   get('compute-pca').addEventListener('click', () => {
     try {
       components = api.pca(record.measured);

@@ -15,13 +15,13 @@ document.querySelector('.curve-workspace').innerHTML = `
         <p id="message" class="status" role="status"></p>
         <p id="split-problem" class="status" role="status" hidden></p>
       </section>
-      <details class="panel workflow-step" name="workflow" id="source-panel" open>
+      <details class="panel workflow-step" name="workflow" id="source-panel">
         <summary id="source-heading"><strong>Source:</strong> <span id="source-summary">Sine (5 components)</span></summary>
         <div id="source-form-mount"></div>
       </details>
       <details class="panel workflow-step" name="workflow" id="measurement-panel" hidden>
-        <summary><strong>Measurements:</strong> <span id="measurement-summary">Gaussian (σ = 0.2)</span></summary>
-        <form id="experiment" aria-label="Generate measurements">
+        <summary><strong>Data:</strong> <span id="measurement-summary">Gaussian (σ = 0.2)</span></summary>
+        <form id="experiment" aria-label="Data settings">
           <div class="paired">
             <label>Y noise
               <select name="noise"><option value="gaussian">Gaussian</option><option value="uniform">Uniform</option><option value="exponential">Symmetric exponential</option><option value="cauchy">Cauchy</option><option value="none">None</option></select>
@@ -29,17 +29,11 @@ document.querySelector('.curve-workspace').innerHTML = `
             <label><span id="scale-label">Std. dev.</span><input name="scale" type="number" min="0" max="10" step="any" value="0.2" required></label>
           </div>
           <label>Observations<input name="count" type="number" min="4" max="5000" value="100" required></label>
-          <button class="primary" type="submit">Generate data</button>
+          <label>Fixed seed (optional)<input name="seed" type="number" min="0" max="999999" step="1" placeholder="Blank for a fresh draw"></label>
           <p id="seed-display" class="field-hint" aria-live="polite">Each draw uses a new random seed.</p>
           <p id="generation-error" class="status error" role="alert" hidden></p>
-        <p id="pending-settings" class="status pending" role="status" hidden></p>
+          <p id="pending-settings" class="status pending" role="status" hidden></p>
         </form>
-        <details class="seed-replay"><summary>Use a specific seed</summary>
-          <form id="replay-form">
-            <label>Seed (0–999999)<input name="seed" type="number" min="0" max="999999" step="1" placeholder="Blank for a new seed"></label>
-            <button type="submit">Generate with this seed</button>
-          </form>
-        </details>
       </details>
       <details class="panel workflow-step" name="workflow" id="missing-panel" hidden>
         <summary><strong>Missing data:</strong> <span id="missing-summary">One large center gap (10%)</span></summary>
@@ -54,7 +48,6 @@ document.querySelector('.curve-workspace').innerHTML = `
         <p id="missing-count" class="status" role="status"></p>
         <p id="gap-info" class="field-hint" hidden></p>
         <p class="field-hint">Switch patterns on the same readings. The percentage is rounded to a whole reading. Choose None to restore the sample.</p>
-        <button id="continue-to-split" class="primary" type="button" aria-controls="model-panel">Apply mask and continue</button>
       </details>
       <details class="panel workflow-step" name="workflow" id="split-panel" hidden>
         <summary><strong>Training–test split:</strong> <span id="split-summary">Random (30%)</span></summary>
@@ -64,6 +57,7 @@ document.querySelector('.curve-workspace').innerHTML = `
               <option value="three">Hold out three x-regions</option><option value="ten">Hold out ten x-regions</option></select>
           </label>
           <label id="fraction-field">Test percentage of available readings<input name="fraction" type="number" min="1" max="99" step="any" value="30" required></label>
+          <label id="split-seed-field">Fixed seed (optional)<input name="splitSeed" type="number" min="0" max="999999" step="1" placeholder="Blank to reshuffle"></label>
           <fieldset id="region-fields" hidden disabled>
             <legend>Test region</legend>
             <p class="field-hint">Drag across the plot or enter the two ends of the interval.</p>
@@ -81,8 +75,8 @@ document.querySelector('.curve-workspace').innerHTML = `
           </div>
           <button type="submit">Set region size</button>
         </form>
-        <button form="splitting" id="apply-split" class="primary" type="submit">Apply training–test split</button>
         <p id="split-draft" class="status pending" role="status" hidden></p>
+        <p id="split-generation-note" class="field-hint"></p>
         <p id="split-lesson" class="field-hint">Compare random and regional holdouts on the same measurements.</p>
       </details>
       <details class="panel workflow-step" name="workflow" id="model-panel" hidden>
@@ -114,6 +108,7 @@ document.querySelector('.curve-workspace').innerHTML = `
       <div class="settings-files" aria-label="Experiment settings files">
         <button id="export-settings" type="button" title="Save the applied experiment as JSON">Export settings</button>
         <button id="import-settings" type="button">Import settings</button>
+        <button type="button" id="open-example">Open worked example</button>
         <input id="settings-file" type="file" accept=".json,application/json" hidden>
         <p id="file-status" class="status" role="status" hidden></p>
       </div>
@@ -121,7 +116,6 @@ document.querySelector('.curve-workspace').innerHTML = `
     <section id="source-stage" class="panel plot-panel source-preview" aria-labelledby="preview-title">
       <div class="panel-title">
         <div class="plot-heading"><h2 id="preview-title">Source preview</h2><span class="source-name" id="preview-name"></span></div>
-        <button type="button" id="open-example">Open worked example</button>
       </div>
       <p id="exercise-goal" class="field-hint"></p>
       <p id="source-equation" class="source-equation"></p>
@@ -150,6 +144,7 @@ document.querySelector('.curve-workspace').innerHTML = `
         <div class="panel-title">
           <h2 id="error-heading">Error by model complexity</h2>
           <div class="axis-controls"><label>Y-axis zoom<select id="error-zoom" title="Zoom around the first model’s training MSE. The percentage counts the scores farthest from that value on the displayed scale."><option value="0">Full range</option><option value="10">Trim outer 10%</option><option value="20">Trim outer 20%</option><option value="50">Trim outer 50%</option></select></label>
+            <label class="scale-choice" title="Average each interior score with its two neighbours. Dots and rankings show the individual models."><input id="smooth-errors" type="checkbox"> Smooth lines (3 models)</label>
             <label class="scale-choice"><input id="log-scale" type="checkbox" checked> Log MSE</label></div>
         </div>
         <div class="legend">

@@ -1,6 +1,7 @@
 'use strict';
 
-function panelEdits(panel, apply, discard) {
+function panelEdits(panel, apply, discard, generate = apply) {
+  let edited = false;
   const row = document.createElement('div');
   row.className = 'edit-actions';
   row.hidden = true;
@@ -13,7 +14,17 @@ function panelEdits(panel, apply, discard) {
     return button;
   };
   const discardButton = make('Discard changes', discard);
-  const commit = make('Apply changes', apply);
+  const commit = make('Apply changes', event => {
+    event.preventDefault();
+    if (edited) apply();
+    else generate();
+  });
+  const form = panel.querySelector(':scope > form');
+  if (form && !form.querySelector('button[type="submit"]')) {
+    // Enter in a numeric field invokes the same action as the button above the form.
+    commit.type = 'submit';
+    commit.setAttribute('form', form.id);
+  }
   commit.className = 'primary';
   const heading = panel.querySelector(':scope > summary, :scope > h2');
   heading.after(row);
@@ -21,6 +32,7 @@ function panelEdits(panel, apply, discard) {
   state.className = 'sr-only';
   heading.append(state);
   return (dirty, valid = true, primaryLabel = '') => {
+    edited = dirty;
     panel.classList.toggle('has-edits', dirty);
     row.hidden = !dirty && !primaryLabel;
     discardButton.hidden = !dirty;
@@ -28,6 +40,10 @@ function panelEdits(panel, apply, discard) {
     commit.disabled = !valid;
     state.textContent = dirty ? ' · Unapplied changes' : '';
   };
+}
+
+function generateLabel(action, seedField) {
+  return seedField.value === '' ? action : action + ' (fixed seed)';
 }
 
 // Preserve the text of incomplete numeric entries as well as select choices.

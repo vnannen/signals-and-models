@@ -2,6 +2,14 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Start with one comparison and repeat a draw
+
+Open each exercise offline. **Measurements in this split** shows 70 training and 30 test readings on Curve fitting, or 63 and 27 with the default center gap on Missing data. The test responses and clean source start hidden. One **Compare models 0–20** produces 21 polynomial fits.
+
+On Curve fitting, open Source, discard an incomplete wave count and choose **Generate source**. Its five frequencies change while the measurement locations stay fixed. In Data, **Generate data** takes a fresh sample. In Training–test split, **Generate split** reassigns the same readings. Export and import that split and check its reading pairs. Try fixed seed 0 for source and split, then repeat generation. Fixed seeds reproduce their respective draws. Regional splits continue to use their selected x ranges.
+
+On a seeded Cauchy experiment, toggle **Smooth lines (3 models)** and check the raw dots, selected scores and ranks. The lines show a centered three-model average. Switching tabs with an exported file restores the graph setting and scores. The offline Chrome walkthrough also checks the two graphs at 1280 × 720 and 1366 × 768 and visits all four exercises. [Classroom walkthrough](../../tests/curve-classroom.browser.cjs) · [Cross-exercise smoke test](../../desktop/smoke.test.mjs)
+
 ## Accepting the first source
 
 On 2 December 2026, offline Chrome 158.0.8127.89 opened the classroom ZIP at 1280 × 720. **Accept source** appeared above the fields on both curve pages and opened **Compare models 0–20**. The browser test also checked keyboard acceptance, an incomplete wave count disabling both source buttons, and acceptance of a polynomial chosen before the first draw. In Source separation, accepting the current source closed its editor. All four exercises and the Python worksheet displayed the browser edition’s credit below the page content. [First-run check](../../tests/curve-classroom.browser.cjs) · [Source editor walkthrough](../../desktop/smoke.test.mjs)
