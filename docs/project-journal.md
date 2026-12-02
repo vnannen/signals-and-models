@@ -4,7 +4,7 @@
 
 For a discussion of unusually large errors, everyone needs the same readings and holdout. The settings file records the realized source parameters and the measurement seed so classmates can reproduce the example in an offline browser. It also records the selected model and which answers have been revealed. An instructor can share an exercise with both answers hidden, and students can save the fit they chose. [Example settings](../classroom/cauchy-curve.json)
 
-Compressing the most extreme readings helps the class see the main cloud. Filtering training readings changes the model itself. We keep every held-out reading eligible for scoring so the class can see the cost of predicting another extreme observation. With the included seed, the degree-seven curve has whole-source MSE 0.1506 and held-out MSE 406.7. [Reproducible classroom trial](validation/viewer-iterations.md#compare-a-filtered-fit-and-replay-its-settings)
+The browser now applies the current measurement and split settings as soon as the student accepts the source. Students arrive at **Compare models 0–20** and choose when to run the fits. Students can still reopen any stage to change one decision on the same draw. We made the held-out readings independent of the training exclusion because both fits need to answer the same prediction question. The classroom checkpoint is to reopen a partner’s fit and compare it with a fresh draw. [Milestone trial](validation/viewer-iterations.md#compare-a-filtered-fit-and-replay-its-settings) · [Next classroom milestone](../ROADMAP.md#shared-curve-experiments-and-outlier-handling)
 
 ## Start with recovery of a complete curve
 

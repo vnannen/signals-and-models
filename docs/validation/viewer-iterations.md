@@ -4,11 +4,22 @@ Record the revision, settings, expected behavior, observed result and limits of 
 
 ## Compare a filtered fit and replay its settings
 
-Open the browser viewer and use **Import settings** on either curve exercise to load the example in the classroom kit. It opens Curve fitting with 100 readings from the five-frequency sine, Cauchy noise (scale 0.4), measurement seed 23, a 30% random test set and polynomial degrees 0–20. Degree 7 is selected. Test and source begin hidden. [Importable JSON](../../classroom/cauchy-curve.json)
+On 2 December 2026, Codex ran this walkthrough in Google Chrome 158.0.8127.89, offline, from a clean Git export of app source `516054cbf1fb88dc4ac405ea3f92586fe47a236b` and from the extracted `signals-and-models-classroom.zip`. The two copies reproduced both rows of the table. The instructor has tried the local viewer. The classroom exercise with students is the next check.
 
-Of 70 training readings, filtering at 5% omits four. Degree 7 gives training MSE 1.202 on 66 readings, test MSE 406.7 on all 30 held-out readings, and whole-source MSE 0.1506. With the test set revealed, **Compress outliers** pins ten readings to the borders. **Show outliers** restores their original positions and preserves all three scores. The sidebar reports how many training readings were used. [Laptop view after both reveals](classroom-outliers.png)
+1. Open `missing-data.html`. Use **Import settings** to load `classroom/cauchy-curve.json`. It opens **Curve fitting** with five sine frequencies, 100 observations, Cauchy noise of scale 0.4, measurement seed 23 and a random 30% holdout. The imported fit uses degree 7 from the 0–20 sweep, with 5% training exclusion. Test and source start hidden. [Settings file](../../classroom/cauchy-curve.json)
+2. Choose **Reveal test results** and **Reveal source**. With compression enabled, ten of the 100 visible readings sit at the borders. **Show outliers** restores their original positions. The selection and all three scores are identical in the two views. [Laptop view after both reveals](classroom-outliers.png)
+3. In **Model**, clear **Ignore outliers**, click **Compare models 0–20** and select degree 7 again in the error table. Export the settings, reopen them from **Missing data** and check the counts, selected fit, reveals and scores.
 
-An offline Chrome 158 trial reproduced the selected fit and scores after exporting from Curve fitting and importing on Missing data. Opening the extracted classroom ZIP with networking disabled and importing its bundled JSON also reproduced all three displayed scores. The browser test also checks the reverse direction, unsupported files, a fully masked draw, separate display and fitting percentages, five ranks per revealed target, and both plots at 1366 × 768 and 1280 × 720. A numerical fixture trims one high and one low score around the training baseline and checks a tight range for nearly equal scores on both axis scales. [Browser trial](../../tests/curve-classroom.browser.cjs) · [Range checks](../../tests/interpolation.test.cjs) · [File and median checks](../../tests/classroom-settings.test.cjs)
+| Training exclusion | Training readings used | Training MSE on those readings | Test MSE on the same 30 readings | Source MSE at the same 600 positions |
+| --- | ---: | ---: | ---: | ---: |
+| 5% | 66 of 70 | 1.202 | 406.7 | 0.1506 |
+| Off | 70 of 70 | 12.72 | 421.2 | 1.463 |
+
+An independent fit with NumPy’s `Polynomial.fit` at degree 7 reproduced both rows to the displayed precision. It used the browser’s measured pairs and assignments, ranked absolute deviations from median training y, and refitted after omitting the largest four. On the filtered fit, the single test reading at x = −0.95446 contributed 98.87% of the test sum of squared residuals. [Interpretation](../scientific-journal.md#why-can-a-close-curve-fit-still-have-a-large-test-error)
+
+All 54 automated model and settings tests, both offline Chrome tests, the exact-arithmetic reference and the notebook comparison passed on the clean export. The notebook matched seed 23 and all 50 fresh datasets. Browser checks cover import in both directions, invalid files, a fully masked draw, five ranks per revealed target, and both plots at 1366 × 768 and 1280 × 720. [Browser test](../../tests/curve-classroom.browser.cjs) · [Range checks](../../tests/interpolation.test.cjs) · [Settings and median checks](../../tests/classroom-settings.test.cjs)
+
+The classroom ZIP used for the trial has SHA-256 `a6109dd1dd239725623a431de9dd6a71b2386d96efb1a094ce895ab56da4341f`. Its 26 copied files matched the Git export byte for byte. Its generated HTML worksheet contained the same editable notebook. [Build the classroom kit](../../README.md#classroom-exercise)
 
 ## Recover the original curve before reconstructing gaps
 

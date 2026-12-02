@@ -2,6 +2,12 @@
 
 Record what an experiment shows about the data or the model. Give the inputs, observation, interpretation and limits. Follow-up investigations belong in the [technical roadmap](technical-roadmap.md). Decisions about the application belong in the [project journal](project-journal.md).
 
+## Why can a close curve fit still have a large test error?
+
+On measurement seed 23, a degree-7 polynomial predicted −0.126 at x = −0.9545 after the four most extreme training responses were excluded. The simulated instrument recorded 109.705 at that held-out position. Its squared error accounts for 98.87% of the total squared error on the 30 test readings. The same fitted curve had MSE 0.1506 at 600 positions on the clean signal.
+
+Using all 70 training readings, the same degree had whole-curve MSE 1.463 and test MSE 421.2. Filtering brought test MSE to 406.7. The test set and clean grid support a paired comparison. The displayed training errors use 70 and 66 readings respectively. How often filtering helps on another draw remains an empirical question. [Settings and paired results](validation/viewer-iterations.md#compare-a-filtered-fit-and-replay-its-settings) · [Repeated-draw investigation](technical-roadmap.md#does-filtering-improve-recovery-on-fresh-draws)
+
 ## Does the degree with the best test error also recover the gap best?
 
 On the degree-five polynomial source with 100 Gaussian-noisy readings (σ = 0.2, seed 23), hiding the middle ten readings leaves 63 training and 27 test readings after the random split. Across degrees 0–20, degree 20 minimizes the training error, degree 7 minimizes test error and degree 9 minimizes clean-source MSE inside the gap. The test target contains measurement noise and lies outside the mask. The gap target samples the clean signal only inside the mask. Students can repeat the draw or move the mask to see how those choices change the rankings. [Settings and comparison](validation/viewer-iterations.md#recover-the-original-curve-before-reconstructing-gaps)

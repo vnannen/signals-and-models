@@ -14,9 +14,17 @@ In the viewer, choose **Open worked example** and predict whether degree 7 or 12
 
 The notebook needs NumPy, pandas and Matplotlib. The browser worksheet contains code, figures and results and opens offline. To prepare a fresh kit from a checkout with Jupyter, nbconvert and the three teaching libraries installed, run `python3 classroom/build_kit.py`. The output is `dist/signals-and-models-classroom.zip`. After editing the notebook, add `--refresh-preview` to update the checked-in worksheet. Run `python3 tests/check_classroom_notebook.py` with Node available to compare Python's measurements, splits and scores with the viewer.
 
+### Replay a shared fit
+
+Extract the classroom ZIP, open `index.html` in Chrome and choose **Import settings** at the bottom of the sidebar. Open `classroom/cauchy-curve.json`. Everyone starts with the same 100 noisy readings, a degree-7 polynomial and both answers hidden. [Example settings](classroom/cauchy-curve.json)
+
+1. Predict what **Show outliers** will do to the training error. Toggle it, then reveal the test readings and the source. Which reading explains the scale of the observation plot?
+2. In **Model**, clear **Ignore outliers**, choose **Compare models 0–20** and reselect degree 7 in the error table. Compare the two fits on the same 30 test readings and the same clean curve.
+3. **Export settings** for a partner to reopen. Then choose **Generate data** and repeat the two fits on a fresh draw. Which finding carries over? [Results for the shared draw](docs/validation/viewer-iterations.md#compare-a-filtered-fit-and-replay-its-settings)
+
 ## Open the viewer
 
-To use the browser edition, open `index.html` in Chrome with `missing-data.html`, `source-separation.html`, `forecast.html`, `worked-notebook.html` and the `web` folder beside it. Both editions start with the clean source and offer the same controls.
+To use the browser edition, open `index.html` in Chrome with `missing-data.html`, `source-separation.html`, `forecast.html`, `worked-notebook.html` and the `web` folder beside it. The classroom ZIP also contains the example settings in `classroom/`.
 
 For an offline copy from GitHub, choose **Code → Download ZIP**, extract the folder and open its `index.html`. To publish the same files with GitHub Pages, choose **Deploy from a branch**, branch `main` and folder `/(root)`. The root `.nojekyll` file enables direct static serving. [GitHub Pages publishing settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 
@@ -41,7 +49,7 @@ For an overfitting exercise on **Missing data**, choose the degree-five polynomi
 
 Try a random split and the one-, three- and ten-region alternatives on the same sample, keeping the model and test count fixed. **Same model, different splits** compares their scores and the median x distance from a test point to its nearest training point. Predict which design will leave a typical test reading furthest from training. For time-series forecasting, use the separate forecasting page, which holds out a later period.
 
-Click a sidebar header to expand its settings and click it again to fold them. A light red panel holds unapplied edits. Reopen it and choose **Apply changes** or **Discard changes**. Folding the panel preserves the draft and the experiment you are inspecting. Open **Source** to edit the generator. Type a precise decimal, click its arrows or use the keyboard’s up and down arrows to change a parameter and see the preview. **Keep current experiment** discards a source edit. Accepting a changed source starts a fresh experiment. Source settings are held for the current page session.
+Click a sidebar header to expand its settings and click it again to fold them. A light red panel holds unapplied edits. Reopen it and choose **Apply changes** or **Discard changes**. Folding the panel preserves the draft and the experiment you are inspecting. Open **Source** to edit the generator. Type a precise decimal, click its arrows or use the keyboard’s up and down arrows to change a parameter and see the preview. **Keep current experiment** discards a source edit. Applying a changed source rebuilds the measurements and split using the displayed measurement seed. To take that experiment to another session, use **Export settings**.
 
 Random polynomials use Chebyshev terms so that several coefficients can shape the curve across the interval, including its middle. Choose **Powers of x** to enter a familiar formula. Sine draws use separated frequencies, comparable amplitudes and independent phases. For a step function, each row adds its signed change at the specified x. Drawing two or more jumps gives a mix of large and small changes.
 

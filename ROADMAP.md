@@ -1,10 +1,16 @@
 # Signals & Models roadmap
 
+## Shared curve experiments and outlier handling
+
+**Browser milestone, 2 December 2026.** A student can open a saved curve experiment, predict what will happen when extreme observations are displayed or excluded from training, then share the selected fit with another student. The reference draw and its offline replay are recorded with the classroom ZIP. [Student exercise](README.md#replay-a-shared-fit) · [Tested revision and scores](docs/validation/viewer-iterations.md#compare-a-filtered-fit-and-replay-its-settings)
+
+**Next classroom milestone.** Have pairs exchange settings, reproduce one another’s fit and name the readings used for each score. Each pair then repeats the filtered and unfiltered fit on a fresh draw and reports whether its first conclusion holds. Estimating unknown sine frequencies remains a separate development milestone. [Repeated-draw investigation](docs/technical-roadmap.md#does-filtering-improve-recovery-on-fresh-draws) · [Frequency estimation](docs/technical-roadmap.md#how-can-students-estimate-sinusoidal-frequencies)
+
 ## Curve fitting before missing data
 
 The first exercise asks students to design a signal, measure it, fit competing models to training readings and predict which one will recover the original curve. They can reveal held-out measurements and the full clean source independently. **Missing data** follows with the same controls and a separate masking stage. The clean curve disappears after measurement in both exercises. [Curve fitting](index.html) · [Missing data](missing-data.html) · [Student instructions](README.md#open-the-viewer) · [Seeded results and screenshots](docs/validation/viewer-iterations.md#recover-the-original-curve-before-reconstructing-gaps)
 
-A classroom trial can ask students to choose a model with both scores hidden, then explain any change of rank when the test and clean-source scores are revealed. Estimating unknown sine frequencies remains a separate future milestone. The current trigonometric family uses the specified period. [Frequency estimation](docs/technical-roadmap.md#how-can-students-estimate-sinusoidal-frequencies)
+Students choose a model with both scores hidden, then explain any change of rank when the test and clean-source scores are revealed. The current trigonometric family uses a specified period.
 
 ## Source separation
 
@@ -36,9 +42,9 @@ Use the trial to find out which controls students can connect to Python and whic
 
 ## Compare missing-data patterns on one measurement draw
 
-The workflow is **Source → Measurement → Missing data → Split → Model**. Students can hold the amount of missing data fixed while moving the gaps, then compare random, single-region and multiple-region holdouts on the remaining readings. Each mask hides the same chosen percentage of the original draw, initially 10%. For holdouts, the denominator is the available sample. Students can size a hand-selected region by share of readings or share of x. [Student instructions](README.md#open-the-viewer)
+The workflow is **Source → Measurement → Missing data → Training–test split → Model**. Students can hold the amount of missing data fixed while moving the gaps, then compare random, single-region and multiple-region holdouts on the remaining readings. Each mask hides the same chosen percentage of the original draw, initially 10%. For holdouts, the denominator is the available sample. Students can size a hand-selected region by share of readings or share of x. [Student instructions](README.md#open-the-viewer)
 
-The published classroom viewer starts with a 10% center gap. Students use **Continue to split** to preview a holdout, apply it, then sweep polynomial degree, spline interior knots, trigonometric harmonics or maximum tree leaves through 20 on the same 100-reading exercise. A signed-out Chrome session reproduced the classroom exercise on GitHub Pages and downloaded the editable Python notebook. The next classroom trial is with students. [Student viewer](https://vnannen.github.io/signals-and-models/) · [Center-gap classroom trial](docs/validation/viewer-iterations.md#from-a-center-gap-to-a-held-out-prediction) · [Four-family scores](docs/validation/viewer-iterations.md#sweeping-four-model-families-to-20)
+The 1 December classroom release used a 10% center gap and a separate **Continue to split** step. The current **Apply mask and continue** button applies the selected holdout and opens Model. Students can revisit **Training–test split** to choose a different holdout on the same measurements. [Original center-gap trial](docs/validation/viewer-iterations.md#from-a-center-gap-to-a-held-out-prediction) · [Four-family scores](docs/validation/viewer-iterations.md#sweeping-four-model-families-to-20)
 
 ### Compare models and reconstruct gaps
 
@@ -80,7 +86,7 @@ After feature engineering and the introduction to missing values in pandas, stud
 ## Browser issues found in review
 
 - **Pending edits and empty holdouts.** Measurement and split edits identify what produced the displayed graph. The Chrome trial also verified a fit with all 1,000 readings in training and zero readings in the test interval. [Trial record](docs/validation/viewer-iterations.md#measure-once-and-try-both-splits)
-- **Off-scale predictions.** The degree-12 right-edge example now reports that part of the fit lies outside the plot and offers its full y range. Marking the exact exit locations remains a refinement.
+- **Off-scale predictions.** Red segments along the top or bottom frame now show where the fitted curve leaves the visible y range. **Include full fit in y range** shows the entire curve. [Observation plot controls](README.md#open-the-viewer)
 - **Repair the simulated forecast for a valid seed.** Seed `2463401483` can feed zero into the logarithm used for Gaussian innovations. Before using the forecasting exercise in class, check that this seed produces a reproducible, finite series and finite scores for every forecast model.
 
 ## Thesis restoration and follow-up exercises
