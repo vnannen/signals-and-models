@@ -356,7 +356,7 @@ if len(trials):
       throw new Error('Notebook export supports sine, step and polynomial sources with a Polynomial fit. Choose and apply those settings to export this exercise.');
     }
     const missing = recipe.exercise === 'missing-data';
-    const title = missing ? 'Recover a curve in the missing regions' : 'Recover a curve from noisy measurements';
+    const title = missing ? 'Gap filling with polynomial models' : 'Model selection with noisy measurements';
     const m = recipe.measurement, s = recipe.split, fit = recipe.model;
     const mask = recipe.missingData ?? {pattern: 'none', percent: 0};
     const selected = recipe.view.selectedLevel;

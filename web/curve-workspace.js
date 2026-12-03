@@ -108,7 +108,7 @@ document.querySelector('.curve-workspace').innerHTML = `
       <div class="settings-files" role="group" aria-label="Settings files and notebook experiment">
         <button id="export-settings" type="button" title="Save the applied experiment as JSON">Export settings</button>
         <button id="import-settings" type="button">Import settings</button>
-        <button id="export-notebook" type="button" title="Download the applied curve experiment for Jupyter">Export Python notebook</button>
+        <button id="export-notebook" type="button" title="Download a Jupyter notebook (.ipynb) with the applied settings">Export Python notebook</button>
         <input id="settings-file" type="file" accept=".json,application/json" hidden>
         <div>
           <button type="button" id="open-example" aria-describedby="example-note">Load notebook experiment</button>

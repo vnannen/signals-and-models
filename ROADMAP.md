@@ -18,9 +18,9 @@ After feedback, tune the chosen examples and add labeled picture buttons on the 
 
 **Next classroom milestone.** Have pairs exchange settings, reproduce one another’s fit and name the readings used for each score. Each pair then repeats the filtered and unfiltered fit on a fresh draw and reports whether its first conclusion holds. Estimating unknown sine frequencies remains a separate development milestone. [Repeated-draw investigation](docs/technical-roadmap.md#does-filtering-improve-recovery-on-fresh-draws) · [Frequency estimation](docs/technical-roadmap.md#how-can-students-estimate-sinusoidal-frequencies)
 
-## Curve fitting before missing data
+## Model selection before gap filling
 
-The first exercise asks students to design a signal, measure it, fit competing models to training readings and predict which one will recover the original curve. They can reveal held-out measurements and the full clean source independently. **Missing data** follows with the same controls and a separate masking stage. The clean curve disappears after measurement in both exercises. [Curve fitting](index.html) · [Missing data](missing-data.html) · [Student instructions](README.md#open-the-viewer) · [Seeded results and screenshots](docs/validation/viewer-iterations.md#recover-the-original-curve-before-reconstructing-gaps)
+The first exercise asks students to design a signal, measure it, fit competing models to training readings and predict which one will do best on new measurements. They can reveal held-out measurements and the full clean source independently. **Gap filling** follows with the same controls and a separate masking stage. The clean curve disappears after measurement in both exercises. [Model selection](index.html) · [Gap filling](missing-data.html) · [Student instructions](README.md#open-the-viewer) · [Seeded results and screenshots](docs/validation/viewer-iterations.md#recover-the-original-curve-before-reconstructing-gaps)
 
 Students choose a model with both scores hidden, then explain any change of rank when the test and clean-source scores are revealed. The current trigonometric family uses a specified period.
 
@@ -50,7 +50,7 @@ Let students choose a sensor trace or a component score, rectify it, smooth it o
 
 The browser and a Jupyter notebook now share one reproducible experiment. Students compare degrees 7 and 12 on the same held-out measurements, reproduce both errors in Python, and repeat the comparison on 50 fresh datasets. A reading copy with executed cells and plots supports classroom discussion in Chrome. [Classroom kit](README.md#classroom-exercise) · [Trial results](docs/validation/viewer-iterations.md#one-sample-and-50-fresh-draws)
 
-The notebook-export prototype lets students take their own Curve fitting or Missing data experiment into Jupyter. Students can reproduce a polynomial fit to a sine, step or polynomial source, then test whether the same degree wins on ten fresh draws. The classroom question is which settings or Python cells they can change and explain after reproducing the first result. Further source and fit families each need a browser–Python reference case. [Try the export](README.md#take-your-own-experiment-into-python) · [Notebook scope and checks](docs/technical-roadmap.md#how-could-students-export-their-current-experiment-to-python)
+The notebook-export prototype lets students take their own Model selection or Gap filling experiment into Jupyter. Students can reproduce a polynomial fit to a sine, step or polynomial source, then test whether the same degree wins on ten fresh draws. The classroom question is which settings or Python cells they can change and explain after reproducing the first result. Further source and fit families each need a browser–Python reference case. [Try the export](README.md#take-your-own-experiment-into-python) · [Notebook scope and checks](docs/technical-roadmap.md#how-could-students-export-their-current-experiment-to-python)
 
 Use the trial to find out which controls students can connect to Python and which cell they want to edit. The longer-term design is for a visual control to produce an editable Python cell and for the plot to use that cell's output. A possible first implementation is the missing-data or interpolation step. Check that the exported cell runs independently in Jupyter and that a change to the gap preserves the measurement draw. A decision about running a Python kernel inside the viewer can follow that trial.
 
@@ -62,7 +62,7 @@ The 1 December classroom release used a 10% center gap and a separate **Continue
 
 ### Compare models and reconstruct gaps
 
-The Missing data exercise now lets students compare predictions on noisy held-out readings with recovery of the clean source inside a gap. Its comparison controls also serve the introductory Curve fitting exercise.
+The Gap filling exercise now lets students compare predictions on noisy held-out readings with recovery of the clean source inside a gap. Its comparison controls also serve the introductory Model selection exercise.
 
 Students compare an entire family with one action and select a fit on the graph or in the table. The chart supports three zoom levels and separate top-five rankings for test and clean-source MSE. The selected fit shows its complexity, sample counts, scores and reveal buttons together. **Linear interpolation** adds an unsmoothed baseline and a sweep over ten box widths or Gaussian σ values, with either order of smoothing and interpolation. A panel with a draft keeps its last applied summary and can be reopened to apply or discard edits. [Interpolation methods](docs/technical-roadmap.md#how-should-smoothing-and-linear-interpolation-work-together) · [Panel behavior](docs/requirements.md#panel-editing-behavior)
 

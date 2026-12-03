@@ -9,6 +9,9 @@ const sourcePanel = byId('source-panel');
 const splitPanel = byId('split-panel');
 const missingPattern = byId('missing-pattern');
 const missingLesson = document.body.dataset.exercise === 'missing';
+const exerciseQuestion = missingLesson
+  ? 'How well can a model reconstruct the signal in the gaps?'
+  : 'Which model predicts new measurements best?';
 const defaultMissingPattern = missingLesson ? missingPattern.value : 'none';
 missingPattern.value = defaultMissingPattern;
 const truthLabel = missingLesson ? 'Source MSE in gaps' : 'Source MSE';
@@ -142,7 +145,7 @@ function updateStatus() {
   const count = missingData?.observations.length ?? 0;
   setMessage(runStatus || (!measurement ? 'Generate measurements from this source.'
     : !activeSplit ? count < 2 ? 'Apply a smaller mask to leave readings for a split.' : 'Choose a training and test split.'
-    : !fit && activeSplit.training.length ? 'Compare models using the training readings.' : ''));
+    : !fit && activeSplit.training.length ? exerciseQuestion : ''));
 }
 
 function trainingSample(percent) {
@@ -1069,7 +1072,5 @@ const showModelEdits = panelEdits(byId('model-panel'), () => fitting.requestSubm
   requestedComplexity = appliedComplexity;
   showFamilyControls(true);
 });
-byId('exercise-goal').textContent = missingLesson
-  ? 'Design a signal, then see how well a fitted model reconstructs the parts you hide.'
-  : 'Design a signal, then see how closely a model fitted to noisy readings recovers the original curve.';
+byId('exercise-goal').textContent = exerciseQuestion;
 sourceEditor.open(presetSource, false);

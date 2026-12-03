@@ -45,10 +45,11 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   });
   await context.setOffline(true);
   await page.reload();
-  assert.equal(await page.title(), "Curve fitting · " + name);
+  assert.equal(await page.title(), "Model selection · " + name);
   await page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
-  assert.deepEqual((await page.locator("nav a").allTextContents()).slice(0, 3), ["Curve fitting", "Missing data", "Source separation"]);
+  assert.deepEqual((await page.locator("nav a").allTextContents()).slice(0, 3), ["Model selection", "Gap filling", "Source separation"]);
   assert.equal(await page.locator("#selected-name").innerText(), "Measurements in this split");
+  assert.equal(await page.locator("#message").innerText(), "Which model predicts new measurements best?");
   assert.equal(await page.locator("#model-panel").getAttribute("open"), "");
   assert.equal(await page.locator("#fit-sweep").innerText(), "Compare models 0–20");
   assert.equal(await page.locator("#missing-panel").isVisible(), false);
@@ -112,7 +113,9 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   assert.equal(cells[1], "41");
   assert.ok(Number.isFinite(Number(cells[2])));
 
-  await page.getByRole("link", { name: "Missing data", exact: true }).click();
+  await page.getByRole("link", { name: "Gap filling", exact: true }).click();
+  assert.equal(await page.title(), "Gap filling · " + name);
+  assert.match(await page.locator("#message").innerText(), /reconstruct the signal in the gaps/);
   await page.getByRole("button", { name: "Load notebook experiment" }).click();
   await page.locator('#scores button[data-level="12"]').waitFor({ state: "attached" });
   await page.locator("#missing-panel > summary").click();
@@ -162,7 +165,7 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   const seasonal = forecasts.filter({ has: page.getByRole("button", { name: "Seasonal average" }) });
   assert.equal(await seasonal.locator("td").last().innerText(), "0");
 
-  await page.getByRole("link", { name: "Missing data", exact: true }).click();
+  await page.getByRole("link", { name: "Gap filling", exact: true }).click();
   assert.equal(await page.locator("#source-summary").innerText(), "Sine (5 components)");
   await page.locator("#source-heading").click();
   await page.getByLabel("Source family").selectOption("step");
