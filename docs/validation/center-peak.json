@@ -1,0 +1,52 @@
+{
+  "format": "signals-and-models",
+  "version": 2,
+  "exercise": "missing-data",
+  "source": {
+    "type": "step",
+    "initial": 2,
+    "jumps": [
+      {
+        "location": -0.025,
+        "delta": 8
+      },
+      {
+        "location": 0.025,
+        "delta": -8
+      }
+    ]
+  },
+  "sourceParameterSeed": null,
+  "measurement": {
+    "count": 100,
+    "noise": "none",
+    "scale": 0,
+    "seed": 23,
+    "fixedSeed": true
+  },
+  "split": {
+    "method": "random",
+    "testPercent": 30,
+    "seed": 23,
+    "fixedSeed": true
+  },
+  "model": {
+    "family": "polynomial",
+    "maximum": 0,
+    "ignoreOutliers": false,
+    "outlierPercent": 5
+  },
+  "view": {
+    "selectedLevel": 0,
+    "compressOutliers": false,
+    "includeFullFit": false,
+    "trimPercent": 20,
+    "logMse": true,
+    "revealTest": false,
+    "revealSource": false
+  },
+  "missingData": {
+    "pattern": "center",
+    "percent": 35
+  }
+}

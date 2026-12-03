@@ -20,6 +20,8 @@ After feedback, tune the chosen examples and add labeled picture buttons on the 
 
 ## Model selection before gap filling
 
+**Classroom milestone, 3 December 2026.** On either curve tab, students can predict where the hidden readings or source will appear and reveal them on the original axes. The reference cases are an extreme test reading and a peak entirely inside the gap. Next, have students choose a degree before the reveal and repeat the choice on fresh measurements to see whether it holds. [Settings, screenshots and expected results](docs/validation/viewer-iterations.md#reveal-test-readings-and-the-source-on-the-same-axes) · [Repeated-draw exercise](#classroom-trial-with-one-experiment-and-many-draws)
+
 The first exercise asks students to design a signal, measure it, fit competing models to training readings and predict which one will do best on new measurements. They can reveal held-out measurements and the full clean source independently. **Gap filling** follows with the same controls and a separate masking stage. The clean curve disappears after measurement in both exercises. [Model selection](index.html) · [Gap filling](missing-data.html) · [Student instructions](README.md#open-the-viewer) · [Seeded results and screenshots](docs/validation/viewer-iterations.md#recover-the-original-curve-before-reconstructing-gaps)
 
 Students choose a model with both scores hidden, then explain any change of rank when the test and clean-source scores are revealed. The current trigonometric family uses a specified period.

@@ -28,7 +28,7 @@ For a hands-on introduction, open **Training–test split**, expand **What is cr
 
 Extract the classroom ZIP, open `index.html` in Chrome and choose **Import settings** at the bottom of the sidebar. Open `classroom/cauchy-curve.json`. Everyone starts with the same 100 noisy readings, a degree-7 polynomial and both answers hidden. [Example settings](classroom/cauchy-curve.json)
 
-1. Predict what **Show outliers** will do to the training error. Toggle it, then reveal the test readings and the source. Which reading explains the scale of the observation plot?
+1. Predict what **Show outliers** will do to the training error. Toggle it, then reveal the test readings and the source. Which reading explains the scale of the observation plot? [Compare the plot before and after the reveal](docs/validation/viewer-iterations.md#reveal-test-readings-and-the-source-on-the-same-axes)
 2. In **Model**, clear **Ignore outliers**, choose **Apply changes** and reselect degree 7 in the error table. Compare the two fits on the same 30 test readings and the same clean curve.
 3. **Export settings** for a partner to reopen. Then leave the fixed seed in **Data** blank and choose **Generate new data** and repeat the two fits on a fresh draw. Which finding carries over? [Results for the shared draw](docs/validation/viewer-iterations.md#compare-a-filtered-fit-and-replay-its-settings)
 

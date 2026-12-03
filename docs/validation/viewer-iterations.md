@@ -2,6 +2,21 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Reveal test readings and the source on the same axes
+
+On 3 December 2026, Codex ran an automated walkthrough in Chrome 158.0.8127.89 on macOS, with a 1280 × 720 viewport and networking disabled. The classroom ZIP opened from its extracted `index.html` and `missing-data.html`. All 32 files matched app source `33caf966ae74bde4aca36a29ab9fa1a51895b7c2`. The ZIP’s SHA-256 was `82c7472fdb115f6edd7cba25788599bdb7a85644b55e2d4d5558f88e1289331c`.
+
+1. On **Model selection**, import the [shared Cauchy example](../../classroom/cauchy-curve.json) and choose **Show outliers**. Its five-component sine source has 100 readings with Cauchy scale 0.4 and seed 23. The random split assigns 70 to training and 30 to test. The degree-7 polynomial uses 66 training readings after four exclusions. The highest training reading is 18.28. Predict where the held-out readings will appear and choose **Reveal test**. The orange diamond at 109.71 appears near the top. The y limits stay at −25.52 and 115.19, and every training point keeps its pixel position. **Reveal source** also preserves the axes. The displayed training, test and whole-source MSEs are 1.202, 406.7 and 0.1506.
+2. On **Gap filling**, import the [center-peak settings](center-peak.json). The source is 2 except for a short plateau at 10 between x = −0.025 and 0.025. Of 100 noiseless readings, the center mask hides 35, leaving 45 for training and 20 for testing. Both seeds are 23. Every available reading is 2. Choose **Reveal source** first, then **Reveal test**. The plateau appears inside the hatched gap and the y limits stay at 1.662 and 10.338. The constant fit has zero training and test MSE. Its gap MSE is 3.84 because 36 of the 600 evaluation positions miss the plateau height by 8.
+
+The following captures show the same degree-7 fit immediately before and after **Reveal test**. Both leave six CSS pixels between each data extreme and its plot border. Blank space before a reveal can be the space a held-out reading or a hidden part of the source will occupy.
+
+![Before Reveal test, the training points stay near zero and the axis already extends above 100.](observation-axes-test-hidden.png)
+
+![After Reveal test, an orange diamond appears above 100 while the training points and axis labels stay in place.](observation-axes-test-revealed.png)
+
+The clean checkout passed all 58 model tests, three browser checks and the exact polynomial reference. The browser checks covered both reveal orders, compression, the full-fit option, a flat source and a phone-size viewport. [Browser regression](../../tests/curve-classroom.browser.cjs) · [Student instructions](../../README.md#open-the-viewer)
+
 ## Export an applied experiment from the student viewer
 
 The 3 December 2026 release check used app source `2fd457874931aa7c62e866a73ba8eab515978332`. Offline Chrome 158.0.8127.89 ran the classroom walkthrough from a clean checkout. In the extracted kit, **Export Python notebook** downloaded a degree-7 notebook from each curve exercise. The shared Cauchy draw on Model selection used 66 training and 30 test readings. The three-gap draw on Gap filling used 56 and 26. The five-fold worksheet downloaded a byte-identical copy of its notebook. The 32 files in the classroom ZIP matched the tested Git tree. Its SHA-256 is `26b4319c4b52cb4dbe753e9eb15b0b58df022ff0c362031f8c3346f61656f385`.

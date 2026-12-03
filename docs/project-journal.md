@@ -1,5 +1,9 @@
 # Project journal
 
+## Keep the observation axes steady when revealing a comparison
+
+On 3 December 2026, the instructor reported that revealing a held-out reading could move every training point on screen. Students need a fixed frame to compare the prediction they made with what the sensor recorded. Both curve exercises now set the vertical limits from the source and all available readings before the reveal. A hidden extreme can leave some empty space at first. Test responses stay hidden and only training readings are used for fitting. The same choice keeps a peak inside a missing interval from moving the rest of the curve when it appears. [Paired screenshots and gap example](validation/viewer-iterations.md#reveal-test-readings-and-the-source-on-the-same-axes) · [Plot requirements](requirements.md#two-curve-exercises)
+
 ## Give students two recognizable components on the first draw
 
 The earlier opening used inverse-distance gains and Gaussian σ = 0.5. Students trying to identify a physical source immediately faced components that resembled both. We kept the opening sine wave, staircase, four sensors and sample times, tested the three distance rules, and chose linear falloff with Gaussian σ = 0.01. The first reveal now gives each leading component a distinct best match. The previous settings remain available for investigating a harder mixture. Feedback on the six illustrated story choices will guide a later decision about classroom presets. [Matched comparisons](scientific-journal.md#which-distance-rule-gives-two-recognizable-opening-components) · [Student trial](validation/viewer-iterations.md#match-the-opening-sine-and-step-before-adding-noise)
