@@ -1,0 +1,695 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five-fold cross-validation · Signals &amp; Models</title>
+<style>
+body { max-width: 52rem; margin: auto; padding: 1.5rem; color: #202a40; font: 1rem/1.55 system-ui, sans-serif; }
+footer { margin-top: 2rem; color: #4a5b74; font-size: .8125rem; }
+a { color: #17588c; } nav { display: flex; flex-wrap: wrap; gap: 1.25rem; }
+h1, h2, h3 { line-height: 1.2; } h2 { margin-top: 2rem; }
+.anchor-link { display: none; } pre { padding: .8rem; overflow-x: auto; background: #f3f5f8; }
+img { max-width: 100%; height: auto; } th, td { padding: .25rem .6rem; text-align: right; }
+pre { line-height: 125%; }
+td.linenos .normal { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+span.linenos { color: inherit; background-color: transparent; padding-left: 5px; padding-right: 5px; }
+td.linenos .special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+span.linenos.special { color: #000000; background-color: #ffffc0; padding-left: 5px; padding-right: 5px; }
+.highlight .hll { background-color: #ffffcc }
+.highlight { background: #f8f8f8; }
+.highlight .c { color: #3D7B7B; font-style: italic } /* Comment */
+.highlight .err { border: 1px solid #F00 } /* Error */
+.highlight .k { color: #008000; font-weight: bold } /* Keyword */
+.highlight .o { color: #666 } /* Operator */
+.highlight .ch { color: #3D7B7B; font-style: italic } /* Comment.Hashbang */
+.highlight .cm { color: #3D7B7B; font-style: italic } /* Comment.Multiline */
+.highlight .cp { color: #9C6500 } /* Comment.Preproc */
+.highlight .cpf { color: #3D7B7B; font-style: italic } /* Comment.PreprocFile */
+.highlight .c1 { color: #3D7B7B; font-style: italic } /* Comment.Single */
+.highlight .cs { color: #3D7B7B; font-style: italic } /* Comment.Special */
+.highlight .gd { color: #A00000 } /* Generic.Deleted */
+.highlight .ge { font-style: italic } /* Generic.Emph */
+.highlight .ges { font-weight: bold; font-style: italic } /* Generic.EmphStrong */
+.highlight .gr { color: #E40000 } /* Generic.Error */
+.highlight .gh { color: #000080; font-weight: bold } /* Generic.Heading */
+.highlight .gi { color: #008400 } /* Generic.Inserted */
+.highlight .go { color: #717171 } /* Generic.Output */
+.highlight .gp { color: #000080; font-weight: bold } /* Generic.Prompt */
+.highlight .gs { font-weight: bold } /* Generic.Strong */
+.highlight .gu { color: #800080; font-weight: bold } /* Generic.Subheading */
+.highlight .gt { color: #04D } /* Generic.Traceback */
+.highlight .kc { color: #008000; font-weight: bold } /* Keyword.Constant */
+.highlight .kd { color: #008000; font-weight: bold } /* Keyword.Declaration */
+.highlight .kn { color: #008000; font-weight: bold } /* Keyword.Namespace */
+.highlight .kp { color: #008000 } /* Keyword.Pseudo */
+.highlight .kr { color: #008000; font-weight: bold } /* Keyword.Reserved */
+.highlight .kt { color: #B00040 } /* Keyword.Type */
+.highlight .m { color: #666 } /* Literal.Number */
+.highlight .s { color: #BA2121 } /* Literal.String */
+.highlight .na { color: #687822 } /* Name.Attribute */
+.highlight .nb { color: #008000 } /* Name.Builtin */
+.highlight .nc { color: #00F; font-weight: bold } /* Name.Class */
+.highlight .no { color: #800 } /* Name.Constant */
+.highlight .nd { color: #A2F } /* Name.Decorator */
+.highlight .ni { color: #717171; font-weight: bold } /* Name.Entity */
+.highlight .ne { color: #CB3F38; font-weight: bold } /* Name.Exception */
+.highlight .nf { color: #00F } /* Name.Function */
+.highlight .nl { color: #767600 } /* Name.Label */
+.highlight .nn { color: #00F; font-weight: bold } /* Name.Namespace */
+.highlight .nt { color: #008000; font-weight: bold } /* Name.Tag */
+.highlight .nv { color: #19177C } /* Name.Variable */
+.highlight .ow { color: #A2F; font-weight: bold } /* Operator.Word */
+.highlight .w { color: #BBB } /* Text.Whitespace */
+.highlight .mb { color: #666 } /* Literal.Number.Bin */
+.highlight .mf { color: #666 } /* Literal.Number.Float */
+.highlight .mh { color: #666 } /* Literal.Number.Hex */
+.highlight .mi { color: #666 } /* Literal.Number.Integer */
+.highlight .mo { color: #666 } /* Literal.Number.Oct */
+.highlight .sa { color: #BA2121 } /* Literal.String.Affix */
+.highlight .sb { color: #BA2121 } /* Literal.String.Backtick */
+.highlight .sc { color: #BA2121 } /* Literal.String.Char */
+.highlight .dl { color: #BA2121 } /* Literal.String.Delimiter */
+.highlight .sd { color: #BA2121; font-style: italic } /* Literal.String.Doc */
+.highlight .s2 { color: #BA2121 } /* Literal.String.Double */
+.highlight .se { color: #AA5D1F; font-weight: bold } /* Literal.String.Escape */
+.highlight .sh { color: #BA2121 } /* Literal.String.Heredoc */
+.highlight .si { color: #A45A77; font-weight: bold } /* Literal.String.Interpol */
+.highlight .sx { color: #008000 } /* Literal.String.Other */
+.highlight .sr { color: #A45A77 } /* Literal.String.Regex */
+.highlight .s1 { color: #BA2121 } /* Literal.String.Single */
+.highlight .ss { color: #19177C } /* Literal.String.Symbol */
+.highlight .bp { color: #008000 } /* Name.Builtin.Pseudo */
+.highlight .fm { color: #00F } /* Name.Function.Magic */
+.highlight .vc { color: #19177C } /* Name.Variable.Class */
+.highlight .vg { color: #19177C } /* Name.Variable.Global */
+.highlight .vi { color: #19177C } /* Name.Variable.Instance */
+.highlight .vm { color: #19177C } /* Name.Variable.Magic */
+.highlight .il { color: #666 } /* Literal.Number.Integer.Long */
+</style></head><body>
+<nav><a href="index.html">Open Signals &amp; Models</a>
+<a href="data:application/octet-stream;base64,ewogImNlbGxzIjogWwogIHsKICAgImNlbGxfdHlwZSI6ICJtYXJrZG93biIsCiAgICJpZCI6ICJxdWVzdGlvbiIsCiAgICJtZXRhZGF0YSI6IHt9LAogICAic291cmNlIjogWwogICAgIiMgV2hpY2ggcG9seW5vbWlhbCBkZWdyZWUgd291bGQgeW91IGNob29zZSBvbiBhIGRpZmZlcmVudCBob2xkb3V0P1xuIiwKICAgICJcbiIsCiAgICAiVGhlIHNpbXVsYXRvciByZWNvcmRlZCAxMDAgbm9pc3kgcmVhZGluZ3MgZnJvbSBhIGRlZ3JlZS03IHBvbHlub21pYWwuIEZpcnN0IGNob29zZSBhIGRlZ3JlZSB1c2luZyBvbmUgdmFsaWRhdGlvbiBncm91cC4gVGhlbiBnaXZlIGFsbCBmaXZlIGdyb3VwcyBhIHR1cm4uIFNhdmUgMzAgcmVhZGluZ3MgZm9yIGEgZmluYWwgdGVzdCBhZnRlciB5b3UgaGF2ZSBjaG9zZW4gdGhlIGRlZ3JlZS5cbiIsCiAgICAiXG4iLAogICAgIlJ1biB0aGUgZmlyc3QgY29kZSBjZWxsIHRvIGNoZWNrIHRoZSBwYWNrYWdlcyBpbiB5b3VyIEp1cHl0ZXIga2VybmVsLiBSdW4gb25lIHNlY3Rpb24gYXQgYSB0aW1lIHNvIHlvdSBjYW4gbWFrZSBhIHByZWRpY3Rpb24gYmVmb3JlIGVhY2ggcmVzdWx0LiIKICAgXQogIH0sCiAgewogICAiY2VsbF90eXBlIjogImNvZGUiLAogICAiZXhlY3V0aW9uX2NvdW50IjogbnVsbCwKICAgImlkIjogImNoZWNrLXBhY2thZ2VzIiwKICAgIm1ldGFkYXRhIjoge30sCiAgICJvdXRwdXRzIjogW10sCiAgICJzb3VyY2UiOiBbCiAgICAiIyBDaGVjayB0aGUgcGFja2FnZXMgaW4gdGhpcyBub3RlYm9vaydzIFB5dGhvbiBrZXJuZWwuXG4iLAogICAgImZyb20gaW1wb3J0bGliIGltcG9ydCBpbXBvcnRfbW9kdWxlXG4iLAogICAgImZyb20gaW1wb3J0bGliLnV0aWwgaW1wb3J0IGZpbmRfc3BlY1xuIiwKICAgICJcbiIsCiAgICAicmVxdWlyZWRfbW9kdWxlcyA9IChcIm51bXB5XCIsIFwicGFuZGFzXCIsIFwibWF0cGxvdGxpYi5weXBsb3RcIiwgXCJJUHl0aG9uLmRpc3BsYXlcIilcbiIsCiAgICAicGFja2FnZXMgPSBbbW9kdWxlLnNwbGl0KFwiLlwiKVswXSBmb3IgbW9kdWxlIGluIHJlcXVpcmVkX21vZHVsZXNdXG4iLAogICAgIm1pc3NpbmcgPSBbcGFja2FnZSBmb3IgcGFja2FnZSBpbiBwYWNrYWdlcyBpZiBmaW5kX3NwZWMocGFja2FnZSkgaXMgTm9uZV1cbiIsCiAgICAiaWYgbWlzc2luZzpcbiIsCiAgICAiICAgIHJhaXNlIE1vZHVsZU5vdEZvdW5kRXJyb3IoXG4iLAogICAgIiAgICAgICAgXCJSdW4gdGhpcyBjb21tYW5kIGluIGEgbmV3IG5vdGVib29rIGNlbGw6XFxuXFxuJXBpcCBpbnN0YWxsIFwiICsgXCIgXCIuam9pbihtaXNzaW5nKVxuIiwKICAgICIgICAgICAgICsgXCJcXG5cXG5UaGVuIHJlc3RhcnQgdGhlIGtlcm5lbCBhbmQgcnVuIGFsbCBjZWxscyBhZ2Fpbi5cIlxuIiwKICAgICIgICAgKVxuIiwKICAgICJcbiIsCiAgICAiZm9yIG1vZHVsZSBpbiByZXF1aXJlZF9tb2R1bGVzOlxuIiwKICAgICIgICAgdHJ5OlxuIiwKICAgICIgICAgICAgIGltcG9ydF9tb2R1bGUobW9kdWxlKVxuIiwKICAgICIgICAgZXhjZXB0IChJbXBvcnRFcnJvciwgT1NFcnJvciwgVmFsdWVFcnJvcikgYXMgZXJyb3I6XG4iLAogICAgIiAgICAgICAgcmFpc2UgSW1wb3J0RXJyb3IoZlwiVGhpcyBrZXJuZWwgZm91bmQgdGhlIHBhY2thZ2UgYnV0IGNvdWxkIG5vdCBsb2FkIHttb2R1bGV9LiB7ZXJyb3J9XCIpIGZyb20gZXJyb3JcbiIsCiAgICAicHJpbnQoXCJSZWFkeSB0byBydW4uIFRoaXMga2VybmVsIGNhbiBpbXBvcnQgXCIgKyBcIiwgXCIuam9pbihwYWNrYWdlcykgKyBcIi5cIikiCiAgIF0KICB9LAogIHsKICAgImNlbGxfdHlwZSI6ICJtYXJrZG93biIsCiAgICJpZCI6ICJzZXR1cC1xdWVzdGlvbiIsCiAgICJtZXRhZGF0YSI6IHt9LAogICAic291cmNlIjogWwogICAgIiMjIDEuIE1ha2Ugb25lIGRhdGFzZXRcbiIsCiAgICAiXG4iLAogICAgIlN0YXJ0IHdpdGggR2F1c3NpYW4gbm9pc2Ugb2Ygc3RhbmRhcmQgZGV2aWF0aW9uIDAuMi4gRm9yIHRoZSBzZWNvbmQgZXhwZXJpbWVudCBjaGFuZ2Ugb25seSBgbm9pc2Vfc2NhbGVgIHRvIDAuNS4gS2VlcGluZyB0aGUgc2VlZCBmaXhlZCBwcmVzZXJ2ZXMgdGhlIHNvdXJjZSwgbWVhc3VyZW1lbnQgbG9jYXRpb25zLCBzdGFuZGFyZGl6ZWQgbm9pc2UgZHJhd3MgYW5kIGdyb3VwIGFzc2lnbm1lbnRzLiIKICAgXQogIH0sCiAgewogICAiY2VsbF90eXBlIjogImNvZGUiLAogICAiZXhlY3V0aW9uX2NvdW50IjogbnVsbCwKICAgImlkIjogInNldHRpbmdzIiwKICAgIm1ldGFkYXRhIjoge30sCiAgICJvdXRwdXRzIjogW10sCiAgICJzb3VyY2UiOiBbCiAgICAibm9pc2Vfc2NhbGUgPSAwLjJcbiIsCiAgICAibWVhc3VyZW1lbnRfc2VlZCA9IDIzXG4iLAogICAgIm9ic2VydmF0aW9uX2NvdW50ID0gMTAwXG4iLAogICAgImZvbGRfY291bnQgPSA1XG4iLAogICAgIm1heF9kZWdyZWUgPSAyMCIKICAgXQogIH0sCiAgewogICAiY2VsbF90eXBlIjogImNvZGUiLAogICAiZXhlY3V0aW9uX2NvdW50IjogbnVsbCwKICAgImlkIjogImxpYnJhcmllcyIsCiAgICJtZXRhZGF0YSI6IHt9LAogICAib3V0cHV0cyI6IFtdLAogICAic291cmNlIjogWwogICAgImltcG9ydCBtYXRoXG4iLAogICAgImltcG9ydCBudW1weSBhcyBucFxuIiwKICAgICJpbXBvcnQgcGFuZGFzIGFzIHBkXG4iLAogICAgImltcG9ydCBtYXRwbG90bGliLnB5cGxvdCBhcyBwbHRcbiIsCiAgICAiZnJvbSBJUHl0aG9uLmRpc3BsYXkgaW1wb3J0IGRpc3BsYXkiCiAgIF0KICB9LAogIHsKICAgImNlbGxfdHlwZSI6ICJjb2RlIiwKICAgImV4ZWN1dGlvbl9jb3VudCI6IG51bGwsCiAgICJpZCI6ICJnZW5lcmF0ZSIsCiAgICJtZXRhZGF0YSI6IHsKICAgICJqdXB5dGVyIjogewogICAgICJzb3VyY2VfaGlkZGVuIjogdHJ1ZQogICAgfQogICB9LAogICAib3V0cHV0cyI6IFtdLAogICAic291cmNlIjogWwogICAgInNvdXJjZV9wYXJhbWV0ZXJzID0ge1wiYmFzaXNcIjogXCJjaGVieXNoZXZcIiwgXCJjb2VmZmljaWVudHNcIjogWy0wLjAzNTMxLCAtMC4yOTY4MiwgMC4yNzM1LCAtMC4zNzI1NiwgLTAuMzM0NzYsIDAuMjU3MTcsIDAuMzE4MzUsIDAuMzcwMzVdfVxuIiwKICAgICJub2lzZSA9IFwiZ2F1c3NpYW5cIlxuIiwKICAgICJcbiIsCiAgICAiZGVmIHNvdXJjZSh4KTpcbiIsCiAgICAiICAgIHggPSBucC5hc2FycmF5KHgsIGR0eXBlPWZsb2F0KVxuIiwKICAgICIgICAgYSA9IHNvdXJjZV9wYXJhbWV0ZXJzW1wiY29lZmZpY2llbnRzXCJdXG4iLAogICAgIiAgICBpZiBzb3VyY2VfcGFyYW1ldGVycy5nZXQoXCJiYXNpc1wiKSA9PSBcImNoZWJ5c2hldlwiOlxuIiwKICAgICIgICAgICAgIGZpcnN0LCBzZWNvbmQgPSBucC56ZXJvc19saWtlKHgpLCBucC56ZXJvc19saWtlKHgpXG4iLAogICAgIiAgICAgICAgZm9yIHdlaWdodCBpbiBhWzowOi0xXTpcbiIsCiAgICAiICAgICAgICAgICAgZmlyc3QsIHNlY29uZCA9IHdlaWdodCArIDIgKiB4ICogZmlyc3QgLSBzZWNvbmQsIGZpcnN0XG4iLAogICAgIiAgICAgICAgcmV0dXJuIGFbMF0gKyB4ICogZmlyc3QgLSBzZWNvbmRcbiIsCiAgICAiICAgIGhpZ2hlciA9IG5wLnplcm9zX2xpa2UoeClcbiIsCiAgICAiICAgIGZvciB3ZWlnaHQgaW4gYVs6MTotMV06XG4iLAogICAgIiAgICAgICAgaGlnaGVyID0gaGlnaGVyICogeCArIHdlaWdodFxuIiwKICAgICIgICAgcmV0dXJuIGhpZ2hlciAqIHggKiB4ICsgKGFbMV0gaWYgbGVuKGEpID4gMSBlbHNlIDApICogeCArIGFbMF1cbiIsCiAgICAiXG4iLAogICAgImdyaWQgPSBucC5hcmFuZ2UoNDAxKSAvIDIwMCAtIDFcbiIsCiAgICAiXG4iLAogICAgImRlZiB2aWV3ZXJfdW5pZm9ybXMoc2VlZCwgbik6XG4iLAogICAgIiAgICAjIFVuc2lnbmVkIDMyLWJpdCBhcml0aG1ldGljIHJlcGxheXMgdGhlIHNhbWUgc2VxdWVuY2UgaW4gUHl0aG9uIGFuZCB0aGUgYnJvd3Nlci5cbiIsCiAgICAiICAgIHN0ZXBzID0gbnAuYXJhbmdlKDEsIG4gKyAxLCBkdHlwZT1ucC51aW50MzIpXG4iLAogICAgIiAgICBzdGF0ZSA9IG5wLnVpbnQzMihzZWVkKSArIG5wLnVpbnQzMigweDZkMmI3OWY1KSAqIHN0ZXBzXG4iLAogICAgIiAgICB2YWx1ZSA9IChzdGF0ZSBeIChzdGF0ZSA+PiAxNSkpICogKHN0YXRlIHwgMSlcbiIsCiAgICAiICAgIHZhbHVlIF49IHZhbHVlICsgKCh2YWx1ZSBeICh2YWx1ZSA+PiA3KSkgKiAodmFsdWUgfCA2MSkpXG4iLAogICAgIiAgICByZXR1cm4gKHZhbHVlIF4gKHZhbHVlID4+IDE0KSkuYXN0eXBlKGZsb2F0KSAvIDIqKjMyXG4iLAogICAgIlxuIiwKICAgICJcbiIsCiAgICAiZGVmIG1lYXN1cmUoc2VlZCk6XG4iLAogICAgIiAgICB4ID0gMiAqIHZpZXdlcl91bmlmb3JtcyhzZWVkLCBvYnNlcnZhdGlvbl9jb3VudCkgLSAxXG4iLAogICAgIiAgICBuX2RyYXdzID0gMiAqIGxlbih4KSBpZiBub2lzZSA9PSBcImdhdXNzaWFuXCIgZWxzZSBsZW4oeClcbiIsCiAgICAiICAgIGRyYXdzID0gdmlld2VyX3VuaWZvcm1zKHNlZWQgXiAweDllMzc3OWI5LCBuX2RyYXdzKVxuIiwKICAgICIgICAgdSA9IChkcmF3c1s6OjJdIGlmIG5vaXNlID09IFwiZ2F1c3NpYW5cIiBlbHNlIGRyYXdzKSArIDAuNSAvIDIqKjMyXG4iLAogICAgIiAgICBpZiBub2lzZSA9PSBcImdhdXNzaWFuXCI6XG4iLAogICAgIiAgICAgICAgZXJyb3IgPSBucC5zcXJ0KC0yICogbnAubG9nKHUpKSAqIG5wLmNvcygyICogbnAucGkgKiBkcmF3c1sxOjoyXSlcbiIsCiAgICAiICAgIGVsaWYgbm9pc2UgPT0gXCJ1bmlmb3JtXCI6XG4iLAogICAgIiAgICAgICAgZXJyb3IgPSAyICogdSAtIDFcbiIsCiAgICAiICAgIGVsaWYgbm9pc2UgPT0gXCJleHBvbmVudGlhbFwiOlxuIiwKICAgICIgICAgICAgIGVycm9yID0gLW5wLnNpZ24odSAtIDAuNSkgKiBucC5sb2coMSAtIDIgKiBucC5hYnModSAtIDAuNSkpXG4iLAogICAgIiAgICBlbGlmIG5vaXNlID09IFwiY2F1Y2h5XCI6XG4iLAogICAgIiAgICAgICAgZXJyb3IgPSBucC50YW4obnAucGkgKiAodSAtIDAuNSkpXG4iLAogICAgIiAgICBlbGlmIG5vaXNlID09IFwibm9uZVwiOlxuIiwKICAgICIgICAgICAgIGVycm9yID0gbnAuemVyb3NfbGlrZSh4KVxuIiwKICAgICIgICAgZWxzZTpcbiIsCiAgICAiICAgICAgICByYWlzZSBWYWx1ZUVycm9yKFwiQ2hvb3NlIGdhdXNzaWFuLCB1bmlmb3JtLCBleHBvbmVudGlhbCwgY2F1Y2h5IG9yIG5vbmUuXCIpXG4iLAogICAgIiAgICByZXR1cm4gcGQuRGF0YUZyYW1lKHtcInhcIjogeCwgXCJ5XCI6IHNvdXJjZSh4KSArIG5vaXNlX3NjYWxlICogZXJyb3J9KVxuIiwKICAgICJcbiIsCiAgICAiXG4iLAogICAgIm1lYXN1cmVtZW50cyA9IG1lYXN1cmUobWVhc3VyZW1lbnRfc2VlZCkiCiAgIF0KICB9LAogIHsKICAgImNlbGxfdHlwZSI6ICJtYXJrZG93biIsCiAgICJpZCI6ICJyZXNlcnZlIiwKICAgIm1ldGFkYXRhIjoge30sCiAgICJzb3VyY2UiOiBbCiAgICAiIyMgMi4gUmVzZXJ2ZSB0aGUgZmluYWwgdGVzdCBhbmQgZGl2aWRlIHRoZSByZXN0IGludG8gZm9sZHNcbiIsCiAgICAiXG4iLAogICAgIlRoZSByYW5kb20gc3BsaXQgdXNlcyB0aGUgc2FtZSBzaHVmZmxlIGFzIHRoZSBicm93c2VyLiBUaGUgb3BlbmluZyBkYXRhc2V0IGxlYXZlcyA3MCByZWFkaW5ncyBmb3IgbW9kZWwgc2VsZWN0aW9uIGFuZCByZXNlcnZlcyAzMCBmb3IgYSBmaW5hbCB0ZXN0LiBEaXZpZGUgdGhlIDcwIHJhbmRvbWx5IG9yZGVyZWQgcmVhZGluZ3MgaW50byBmaXZlIGdyb3VwcyBvZiAxNC4gSW4gZWFjaCByb3VuZCwgZm91ciBncm91cHMgcHJvdmlkZSB0aGUgdHJhaW5pbmcgcmVhZGluZ3MgYW5kIG9uZSBwcm92aWRlcyB0aGUgdmFsaWRhdGlvbiByZWFkaW5ncy4iCiAgIF0KICB9LAogIHsKICAgImNlbGxfdHlwZSI6ICJjb2RlIiwKICAgImV4ZWN1dGlvbl9jb3VudCI6IG51bGwsCiAgICJpZCI6ICJtYWtlLWZvbGRzIiwKICAgIm1ldGFkYXRhIjoge30sCiAgICJvdXRwdXRzIjogW10sCiAgICJzb3VyY2UiOiBbCiAgICAibiA9IGxlbihtZWFzdXJlbWVudHMpXG4iLAogICAgImlmIG4gPCA0OlxuIiwKICAgICIgICAgcmFpc2UgVmFsdWVFcnJvcihcIlVzZSBhdCBsZWFzdCBmb3VyIHJlYWRpbmdzIGZvciB0cmFpbmluZywgdmFsaWRhdGlvbiBhbmQgdGVzdGluZy5cIilcbiIsCiAgICAicG9zaXRpb25zID0gbnAuYXJhbmdlKG4pXG4iLAogICAgImRyYXdzID0gdmlld2VyX3VuaWZvcm1zKG1lYXN1cmVtZW50X3NlZWQgXiAweDg1ZWJjYTZiLCBuIC0gMSlcbiIsCiAgICAiZm9yIGksIGRyYXcgaW4gemlwKHJhbmdlKG4gLSAxLCAwLCAtMSksIGRyYXdzKTpcbiIsCiAgICAiICAgIGogPSBpbnQoZHJhdyAqIChpICsgMSkpXG4iLAogICAgIiAgICBwb3NpdGlvbnNbaV0sIHBvc2l0aW9uc1tqXSA9IHBvc2l0aW9uc1tqXSwgcG9zaXRpb25zW2ldXG4iLAogICAgInRlc3RfY291bnQgPSBtYXgoMSwgbWluKG4gLSAxLCBtYXRoLmZsb29yKG4gKiAwLjMwICsgMC41KSkpXG4iLAogICAgInRyYWluaW5nID0gbWVhc3VyZW1lbnRzLmlsb2NbcG9zaXRpb25zW3Rlc3RfY291bnQ6XV1cbiIsCiAgICAiZmluYWxfdGVzdCA9IG1lYXN1cmVtZW50cy5pbG9jW3Bvc2l0aW9uc1s6dGVzdF9jb3VudF1dXG4iLAogICAgImlmIG5vdCAoMiA8PSBmb2xkX2NvdW50IDw9IGxlbih0cmFpbmluZykpOlxuIiwKICAgICIgICAgcmFpc2UgVmFsdWVFcnJvcihcIkNob29zZSBhdCBsZWFzdCB0d28gZm9sZHMgYW5kIGF0IG1vc3Qgb25lIHBlciB0cmFpbmluZyByZWFkaW5nLlwiKVxuIiwKICAgICJmb2xkcyA9IFt0cmFpbmluZy5pbG9jW2luZGV4XSBmb3IgaW5kZXggaW4gbnAuYXJyYXlfc3BsaXQobnAuYXJhbmdlKGxlbih0cmFpbmluZykpLCBmb2xkX2NvdW50KV1cbiIsCiAgICAic2NoZWR1bGUgPSBwZC5EYXRhRnJhbWUoXCJGaXRcIiwgaW5kZXg9W2ZcIlJvdW5kIHtpICsgMX1cIiBmb3IgaSBpbiByYW5nZShmb2xkX2NvdW50KV0sXG4iLAogICAgIiAgICAgICAgICAgICAgICAgICAgICAgIGNvbHVtbnM9W2ZcIkdyb3VwIHtpICsgMX0gKHtsZW4oZm9sZCl9KVwiIGZvciBpLCBmb2xkIGluIGVudW1lcmF0ZShmb2xkcyldKVxuIiwKICAgICJmb3IgaSBpbiByYW5nZShmb2xkX2NvdW50KTpcbiIsCiAgICAiICAgIHNjaGVkdWxlLmlhdFtpLCBpXSA9IFwiVmFsaWRhdGVcIlxuIiwKICAgICJwcmludChmXCJ7bGVuKHRyYWluaW5nKX0gcmVhZGluZ3MgZm9yIG1vZGVsIHNlbGVjdGlvbiwge2xlbihmaW5hbF90ZXN0KX0gcmVzZXJ2ZWQgZm9yIHRoZSBmaW5hbCB0ZXN0LlwiKVxuIiwKICAgICJzY2hlZHVsZSIKICAgXQogIH0sCiAgewogICAiY2VsbF90eXBlIjogIm1hcmtkb3duIiwKICAgImlkIjogIm9uZS1xdWVzdGlvbiIsCiAgICJtZXRhZGF0YSI6IHt9LAogICAic291cmNlIjogWwogICAgIiMjIDMuIExldCBvbmUgZ3JvdXAganVkZ2UgdGhlIG1vZGVsc1xuIiwKICAgICJcbiIsCiAgICAiVHJ5IGRlZ3JlZXMgMCB0aHJvdWdoIDIwIG9uIHRoZSBzYW1lIHRyYWluaW5nIHJlYWRpbmdzLiBXaGljaCBkZWdyZWUgZG8geW91IGV4cGVjdCB0byB3aW4/IE9wZW4gdGhlIG51bWVyaWNhbCBoZWxwZXIgdG8gaW5zcGVjdCB0aGUgYnJvd3NlcuKAmXMgYXJiaXRyYXJ5LXByZWNpc2lvbiBwb2x5bm9taWFsIGNhbGN1bGF0aW9uLiIKICAgXQogIH0sCiAgewogICAiY2VsbF90eXBlIjogImNvZGUiLAogICAiZXhlY3V0aW9uX2NvdW50IjogbnVsbCwKICAgImlkIjogInBvbHlub21pYWwtc29sdmVyIiwKICAgIm1ldGFkYXRhIjogewogICAgImp1cHl0ZXIiOiB7CiAgICAgInNvdXJjZV9oaWRkZW4iOiB0cnVlCiAgICB9CiAgIH0sCiAgICJvdXRwdXRzIjogW10sCiAgICJzb3VyY2UiOiBbCiAgICAiZGVmIHF1b3RpZW50KGEsIHBvc2l0aXZlX2IpOlxuIiwKICAgICIgICAgIyBUaGUgdmlld2VyJ3MgZml4ZWQtcG9pbnQgZGl2aXNpb25zIHRydW5jYXRlIHRvd2FyZCB6ZXJvLlxuIiwKICAgICIgICAgcmV0dXJuIGEgLy8gcG9zaXRpdmVfYiBpZiBhID49IDAgZWxzZSAtKCgtYSkgLy8gcG9zaXRpdmVfYilcbiIsCiAgICAiXG4iLAogICAgIlxuIiwKICAgICJkZWYgZml4ZWQodmFsdWUsIHVuaXQpOlxuIiwKICAgICIgICAgbnVtZXJhdG9yLCBkZW5vbWluYXRvciA9IGZsb2F0KHZhbHVlKS5hc19pbnRlZ2VyX3JhdGlvKClcbiIsCiAgICAiICAgIHJldHVybiBxdW90aWVudChudW1lcmF0b3IgKiB1bml0LCBkZW5vbWluYXRvcilcbiIsCiAgICAiXG4iLAogICAgIlxuIiwKICAgICJkZWYgYXNfZmxvYXQodmFsdWUsIHBsYWNlcyk6XG4iLAogICAgIiAgICByZXR1cm4gZmxvYXQoZlwie3ZhbHVlfWUte3BsYWNlc31cIilcbiIsCiAgICAiXG4iLAogICAgIlxuIiwKICAgICJkZWYgcmVzcG9uc2VfcGxhY2VzKGRhdGEsIHdvcmtpbmdfcGxhY2VzKTpcbiIsCiAgICAiICAgIGxhcmdlc3QgPSBkYXRhLnkuYWJzKCkubWF4KCkgaWYgbGVuKGRhdGEpIGVsc2UgMFxuIiwKICAgICIgICAgcmV0dXJuIHdvcmtpbmdfcGxhY2VzICsgKG1heCgwLCAtbWF0aC5jZWlsKG1hdGgubG9nMTAobGFyZ2VzdCkpKSBpZiBsYXJnZXN0ID4gMCBlbHNlIDApXG4iLAogICAgIlxuIiwKICAgICJcbiIsCiAgICAiY2xhc3MgRml4ZWRQb2x5bm9taWFsOlxuIiwKICAgICIgICAgZGVmIF9faW5pdF9fKHNlbGYsIGNvZWZmaWNpZW50cywgcGxhY2VzLCB3b3JraW5nX3BsYWNlcyk6XG4iLAogICAgIiAgICAgICAgc2VsZi5jb2VmZmljaWVudHMgPSBjb2VmZmljaWVudHNcbiIsCiAgICAiICAgICAgICBzZWxmLnBsYWNlcyA9IHBsYWNlc1xuIiwKICAgICIgICAgICAgIHNlbGYud29ya2luZ19wbGFjZXMgPSB3b3JraW5nX3BsYWNlc1xuIiwKICAgICIgICAgICAgIHNlbGYudW5pdCA9IDEwICoqIHBsYWNlc1xuIiwKICAgICJcbiIsCiAgICAiICAgIGRlZiBzY2FsZWRfcHJlZGljdGlvbihzZWxmLCB4KTpcbiIsCiAgICAiICAgICAgICB4ID0gZml4ZWQoeCwgc2VsZi51bml0KVxuIiwKICAgICIgICAgICAgIHZhbHVlID0gMFxuIiwKICAgICIgICAgICAgIGZvciBjb2VmZmljaWVudCBpbiByZXZlcnNlZChzZWxmLmNvZWZmaWNpZW50cyk6XG4iLAogICAgIiAgICAgICAgICAgIHZhbHVlID0gcXVvdGllbnQodmFsdWUgKiB4LCBzZWxmLnVuaXQpICsgY29lZmZpY2llbnRcbiIsCiAgICAiICAgICAgICByZXR1cm4gdmFsdWVcbiIsCiAgICAiXG4iLAogICAgIiAgICBkZWYgcHJlZGljdChzZWxmLCB4cyk6XG4iLAogICAgIiAgICAgICAgcmV0dXJuIG5wLmFycmF5KFthc19mbG9hdChzZWxmLnNjYWxlZF9wcmVkaWN0aW9uKHgpLCBzZWxmLnBsYWNlcykgZm9yIHggaW4geHNdKVxuIiwKICAgICJcbiIsCiAgICAiICAgIGRlZiBtc2Uoc2VsZiwgZGF0YSk6XG4iLAogICAgIiAgICAgICAgaWYgZGF0YS5lbXB0eTpcbiIsCiAgICAiICAgICAgICAgICAgcmV0dXJuIG5wLm5hblxuIiwKICAgICIgICAgICAgIHBsYWNlcyA9IG1heChzZWxmLnBsYWNlcywgcmVzcG9uc2VfcGxhY2VzKGRhdGEsIHNlbGYud29ya2luZ19wbGFjZXMpKVxuIiwKICAgICIgICAgICAgIHVuaXQgPSAxMCAqKiBwbGFjZXNcbiIsCiAgICAiICAgICAgICBmYWN0b3IgPSAxMCAqKiAocGxhY2VzIC0gc2VsZi5wbGFjZXMpXG4iLAogICAgIiAgICAgICAgZXJyb3IgPSBzdW0oKGZpeGVkKHksIHVuaXQpIC0gZmFjdG9yICogc2VsZi5zY2FsZWRfcHJlZGljdGlvbih4KSkgKiogMlxuIiwKICAgICIgICAgICAgICAgICAgICAgICAgIGZvciB4LCB5IGluIHppcChkYXRhLngsIGRhdGEueSkpXG4iLAogICAgIiAgICAgICAgcmV0dXJuIGFzX2Zsb2F0KGVycm9yIC8vIGxlbihkYXRhKSwgMiAqIHBsYWNlcylcbiIsCiAgICAiXG4iLAogICAgIlxuIiwKICAgICJkZWYgZml0X3BvbHlub21pYWxzKGRhdGEsIGRlZ3JlZXMpOlxuIiwKICAgICIgICAgIyBUaGUgbGVhZGluZyBibG9ja3Mgb2YgdGhlIG5vcm1hbCBlcXVhdGlvbnMgZ2l2ZSB0aGUgZml0cyBmb3IgYWxsIHJlcXVlc3RlZCBkZWdyZWVzLlxuIiwKICAgICIgICAgZGVncmVlID0gbWF4KGRlZ3JlZXMpXG4iLAogICAgIiAgICBpZiBkZWdyZWUgPj0gZGF0YS54Lm51bmlxdWUoKTpcbiIsCiAgICAiICAgICAgICByYWlzZSBWYWx1ZUVycm9yKGZcIkRlZ3JlZSB7ZGVncmVlfSBuZWVkcyB7ZGVncmVlICsgMX0gZGlzdGluY3QgdHJhaW5pbmcgeCB2YWx1ZXMuXCIpXG4iLAogICAgIiAgICB3b3JraW5nX3BsYWNlcyA9IG1heCg0OCwgMiAqIGRlZ3JlZSArIDI0KVxuIiwKICAgICIgICAgcGxhY2VzID0gcmVzcG9uc2VfcGxhY2VzKGRhdGEsIHdvcmtpbmdfcGxhY2VzKVxuIiwKICAgICIgICAgdW5pdCA9IDEwICoqIHBsYWNlc1xuIiwKICAgICIgICAgbW9tZW50cyA9IFswXSAqICgyICogZGVncmVlICsgMSlcbiIsCiAgICAiICAgIHJlc3BvbnNlcyA9IFswXSAqIChkZWdyZWUgKyAxKVxuIiwKICAgICIgICAgZm9yIHgsIHkgaW4gemlwKGRhdGEueCwgZGF0YS55KTpcbiIsCiAgICAiICAgICAgICB4LCB5LCBwb3dlciA9IGZpeGVkKHgsIHVuaXQpLCBmaXhlZCh5LCB1bml0KSwgdW5pdFxuIiwKICAgICIgICAgICAgIGZvciBpIGluIHJhbmdlKGxlbihtb21lbnRzKSk6XG4iLAogICAgIiAgICAgICAgICAgIG1vbWVudHNbaV0gKz0gcG93ZXJcbiIsCiAgICAiICAgICAgICAgICAgaWYgaSA8PSBkZWdyZWU6XG4iLAogICAgIiAgICAgICAgICAgICAgICByZXNwb25zZXNbaV0gKz0gcXVvdGllbnQocG93ZXIgKiB5LCB1bml0KVxuIiwKICAgICIgICAgICAgICAgICBwb3dlciA9IHF1b3RpZW50KHBvd2VyICogeCwgdW5pdClcbiIsCiAgICAiXG4iLAogICAgIiAgICBtYXRyaXggPSBbbW9tZW50c1tpOmkgKyBkZWdyZWUgKyAxXSArIFtyZXNwb25zZXNbaV1dIGZvciBpIGluIHJhbmdlKGRlZ3JlZSArIDEpXVxuIiwKICAgICIgICAgZml0cyA9IHt9XG4iLAogICAgIiAgICBmb3IgcGl2b3QsIHJvdyBpbiBlbnVtZXJhdGUobWF0cml4KTpcbiIsCiAgICAiICAgICAgICBkaXZpc29yID0gcm93W3Bpdm90XVxuIiwKICAgICIgICAgICAgIGlmIGRpdmlzb3IgPD0gMDpcbiIsCiAgICAiICAgICAgICAgICAgcmFpc2UgQXJpdGhtZXRpY0Vycm9yKGZcIlRoZSB0cmFpbmluZyBzYW1wbGUgaXMgaWxsLWNvbmRpdGlvbmVkIGF0IGRlZ3JlZSB7cGl2b3R9LiBUcnkgYSBsb3dlciBkZWdyZWUuXCIpXG4iLAogICAgIiAgICAgICAgZm9yIGkgaW4gcmFuZ2UocGl2b3QgKyAxLCBkZWdyZWUgKyAyKTpcbiIsCiAgICAiICAgICAgICAgICAgcm93W2ldID0gcXVvdGllbnQocm93W2ldICogdW5pdCwgZGl2aXNvcilcbiIsCiAgICAiICAgICAgICBmb3IgdGFyZ2V0IGluIG1hdHJpeFtwaXZvdCArIDE6XTpcbiIsCiAgICAiICAgICAgICAgICAgZm9yIGkgaW4gcmFuZ2UocGl2b3QgKyAxLCBkZWdyZWUgKyAyKTpcbiIsCiAgICAiICAgICAgICAgICAgICAgIHRhcmdldFtpXSAtPSBxdW90aWVudCh0YXJnZXRbcGl2b3RdICogcm93W2ldLCB1bml0KVxuIiwKICAgICIgICAgICAgIGlmIHBpdm90IGluIGRlZ3JlZXM6XG4iLAogICAgIiAgICAgICAgICAgIGNvZWZmaWNpZW50cyA9IFswXSAqIChwaXZvdCArIDEpXG4iLAogICAgIiAgICAgICAgICAgIGZvciBqIGluIHJhbmdlKHBpdm90LCAtMSwgLTEpOlxuIiwKICAgICIgICAgICAgICAgICAgICAgY29ycmVjdGlvbiA9IHN1bShxdW90aWVudChtYXRyaXhbal1baV0gKiBjb2VmZmljaWVudHNbaV0sIHVuaXQpXG4iLAogICAgIiAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGZvciBpIGluIHJhbmdlKGogKyAxLCBwaXZvdCArIDEpKVxuIiwKICAgICIgICAgICAgICAgICAgICAgY29lZmZpY2llbnRzW2pdID0gbWF0cml4W2pdWy0xXSAtIGNvcnJlY3Rpb25cbiIsCiAgICAiICAgICAgICAgICAgZml0c1twaXZvdF0gPSBGaXhlZFBvbHlub21pYWwoY29lZmZpY2llbnRzLCBwbGFjZXMsIHdvcmtpbmdfcGxhY2VzKVxuIiwKICAgICIgICAgcmV0dXJuIGZpdHMiCiAgIF0KICB9LAogIHsKICAgImNlbGxfdHlwZSI6ICJjb2RlIiwKICAgImV4ZWN1dGlvbl9jb3VudCI6IG51bGwsCiAgICJpZCI6ICJmaXJzdC1yb3VuZCIsCiAgICJtZXRhZGF0YSI6IHt9LAogICAib3V0cHV0cyI6IFtdLAogICAic291cmNlIjogWwogICAgImxpbWl0ID0gbWluKG1heF9kZWdyZWUsIG1pbih0cmFpbmluZy5kcm9wKGluZGV4PWZvbGQuaW5kZXgpLngubnVuaXF1ZSgpIC0gMSBmb3IgZm9sZCBpbiBmb2xkcykpXG4iLAogICAgImlmIGxpbWl0IDwgMDpcbiIsCiAgICAiICAgIHJhaXNlIFZhbHVlRXJyb3IoXCJDaG9vc2UgYSBub25uZWdhdGl2ZSBtYXhpbXVtIGRlZ3JlZSBhbmQga2VlcCBhdCBsZWFzdCBvbmUgdHJhaW5pbmcgcmVhZGluZyBpbiBlYWNoIHJvdW5kLlwiKVxuIiwKICAgICJkZWdyZWVzID0gcmFuZ2UobGltaXQgKyAxKVxuIiwKICAgICJcbiIsCiAgICAiZGVmIHZhbGlkYXRlX29uKGZvbGRfbnVtYmVyKTpcbiIsCiAgICAiICAgIHZhbGlkYXRpb24gPSBmb2xkc1tmb2xkX251bWJlcl1cbiIsCiAgICAiICAgIHVzZWQgPSB0cmFpbmluZy5kcm9wKGluZGV4PXZhbGlkYXRpb24uaW5kZXgpXG4iLAogICAgIiAgICBmaXR0ZWQgPSBmaXRfcG9seW5vbWlhbHModXNlZCwgZGVncmVlcylcbiIsCiAgICAiICAgIHJldHVybiBwZC5TZXJpZXMoe2Q6IGZpdC5tc2UodmFsaWRhdGlvbikgZm9yIGQsIGZpdCBpbiBmaXR0ZWQuaXRlbXMoKX0sXG4iLAogICAgIiAgICAgICAgICAgICAgICAgICAgIG5hbWU9ZlwiUm91bmQge2ZvbGRfbnVtYmVyICsgMX1cIikucmVuYW1lX2F4aXMoXCJkZWdyZWVcIilcbiIsCiAgICAiXG4iLAogICAgImZpcnN0ID0gdmFsaWRhdGVfb24oMClcbiIsCiAgICAiZmlyc3QubnNtYWxsZXN0KDMpLnJlbmFtZShcIkxvd2VzdCB2YWxpZGF0aW9uIE1TRSBpbiByb3VuZCAxXCIpIgogICBdCiAgfSwKICB7CiAgICJjZWxsX3R5cGUiOiAibWFya2Rvd24iLAogICAiaWQiOiAiZml2ZS1xdWVzdGlvbiIsCiAgICJtZXRhZGF0YSI6IHt9LAogICAic291cmNlIjogWwogICAgIiMjIDQuIEdpdmUgZXZlcnkgZ3JvdXAgYSB0dXJuXG4iLAogICAgIlxuIiwKICAgICJXb3VsZCB0aGUgZmlyc3QgZ3JvdXDigJlzIHdpbm5lciB3aW4gYWdhaW4/IEVhY2ggcm93IG9mIHRoZSBwcmV2aW91cyBzY2hlZHVsZSB1c2VzIGEgZnJlc2ggZml0LiBFdmVyeSBjYW5kaWRhdGUgc2VlcyB0aGUgc2FtZSBmaXZlIHBhcnRpdGlvbnMuIENob29zZSB0aGUgZGVncmVlIHdpdGggdGhlIGxvd2VzdCBhdmVyYWdlIHZhbGlkYXRpb24gTVNFLiBUaGUgc2l6ZSBvZiBhbiBlcnJvciBtYXR0ZXJzIHdoZW4gYSBtb2RlbCBkb2VzIHBhcnRpY3VsYXJseSBiYWRseSBvbiBvbmUgZ3JvdXAuIgogICBdCiAgfSwKICB7CiAgICJjZWxsX3R5cGUiOiAiY29kZSIsCiAgICJleGVjdXRpb25fY291bnQiOiBudWxsLAogICAiaWQiOiAiY3Jvc3MtdmFsaWRhdGUiLAogICAibWV0YWRhdGEiOiB7fSwKICAgIm91dHB1dHMiOiBbXSwKICAgInNvdXJjZSI6IFsKICAgICJmb2xkX21zZSA9IHBkLmNvbmNhdChbZmlyc3RdICsgW3ZhbGlkYXRlX29uKGkpIGZvciBpIGluIHJhbmdlKDEsIGZvbGRfY291bnQpXSwgYXhpcz0xKVxuIiwKICAgICJtZWFuX2N2ID0gZm9sZF9tc2UubWVhbihheGlzPTEpXG4iLAogICAgImNob3Nlbl9kZWdyZWUgPSBpbnQobWVhbl9jdi5pZHhtaW4oKSlcbiIsCiAgICAiZGlzcGxheShmb2xkX21zZS5pZHhtaW4oKS5yZW5hbWUoXCJEZWdyZWUgd2l0aCBsb3dlc3QgTVNFIGluIGVhY2ggcm91bmRcIikudG9fZnJhbWUoKS5UKVxuIiwKICAgICJkaXNwbGF5KG1lYW5fY3YubnNtYWxsZXN0KDUpLnJlbmFtZShcIk1lYW4gdmFsaWRhdGlvbiBNU0VcIikudG9fZnJhbWUoKSlcbiIsCiAgICAicHJpbnQoZlwiU2VsZWN0ZWQgZGVncmVlIHtjaG9zZW5fZGVncmVlfSB1c2luZyB0aGUgdHJhaW5pbmcgcmVhZGluZ3MgYWxvbmUuXCIpIgogICBdCiAgfSwKICB7CiAgICJjZWxsX3R5cGUiOiAiY29kZSIsCiAgICJleGVjdXRpb25fY291bnQiOiBudWxsLAogICAiaWQiOiAidmFsaWRhdGlvbi1wbG90IiwKICAgIm1ldGFkYXRhIjoge30sCiAgICJvdXRwdXRzIjogW10sCiAgICJzb3VyY2UiOiBbCiAgICAiZmlnLCBheCA9IHBsdC5zdWJwbG90cyhmaWdzaXplPSg3LCAzKSlcbiIsCiAgICAiYXgucGxvdChtZWFuX2N2LmluZGV4LCBtZWFuX2N2LCBtYXJrZXI9XCIuXCIsIGxhYmVsPVwiTWVhbiB2YWxpZGF0aW9uIE1TRVwiKVxuIiwKICAgICJheC5zY2F0dGVyKFtjaG9zZW5fZGVncmVlXSwgW21lYW5fY3YubG9jW2Nob3Nlbl9kZWdyZWVdXSwgY29sb3I9XCIjYTQzNzEwXCIsIGxhYmVsPVwiU2VsZWN0ZWQgZGVncmVlXCIsIHpvcmRlcj0zKVxuIiwKICAgICJpZiAobWVhbl9jdiA+IDApLmFsbCgpOlxuIiwKICAgICIgICAgYXguc2V0X3lzY2FsZShcImxvZ1wiKVxuIiwKICAgICJheC5zZXQoeGxhYmVsPVwiUG9seW5vbWlhbCBkZWdyZWVcIiwgeWxhYmVsPVwiTWVhbiB2YWxpZGF0aW9uIE1TRVwiKVxuIiwKICAgICJheC5sZWdlbmQoKVxuIiwKICAgICJwbHQuc2hvdygpIgogICBdCiAgfSwKICB7CiAgICJjZWxsX3R5cGUiOiAibWFya2Rvd24iLAogICAiaWQiOiAidGVzdC1xdWVzdGlvbiIsCiAgICJtZXRhZGF0YSI6IHt9LAogICAic291cmNlIjogWwogICAgIiMjIDUuIFJlZml0IHRoZSBjaG9zZW4gZGVncmVlIGFuZCByZXZlYWwgdGhlIGZpbmFsIHRlc3RcbiIsCiAgICAiXG4iLAogICAgIkZpdCB0aGUgY2hvc2VuIGRlZ3JlZSBvbiBhbGwgNzAgdHJhaW5pbmcgcmVhZGluZ3MuIE5vdyBldmFsdWF0ZSBpdCBvbmNlIG9uIHRoZSAzMCByZXNlcnZlZCByZWFkaW5ncy4gVGhlIHNpbXVsYXRvciBhbHNvIGxldHMgeW91IG1lYXN1cmUgaG93IGNsb3NlbHkgdGhpcyBmaXQgcmVjb3ZlcnMgdGhlIGNsZWFuIHNvdXJjZSBhdCA2MDAgcG9zaXRpb25zLiIKICAgXQogIH0sCiAgewogICAiY2VsbF90eXBlIjogImNvZGUiLAogICAiZXhlY3V0aW9uX2NvdW50IjogbnVsbCwKICAgImlkIjogImZpbmFsLXRlc3QiLAogICAibWV0YWRhdGEiOiB7fSwKICAgIm91dHB1dHMiOiBbXSwKICAgInNvdXJjZSI6IFsKICAgICJmaW5hbF9tb2RlbCA9IGZpdF9wb2x5bm9taWFscyh0cmFpbmluZywgW2Nob3Nlbl9kZWdyZWVdKVtjaG9zZW5fZGVncmVlXVxuIiwKICAgICJmaW5hbF90ZXN0X21zZSA9IGZpbmFsX21vZGVsLm1zZShmaW5hbF90ZXN0KVxuIiwKICAgICJ4ID0gKG5wLmFyYW5nZSg2MDApICsgMC41KSAqIDIgLyA2MDAgLSAxXG4iLAogICAgInRydXRoID0gcGQuRGF0YUZyYW1lKHtcInhcIjogeCwgXCJ5XCI6IHNvdXJjZSh4KX0pXG4iLAogICAgInBkLkRhdGFGcmFtZSh7XCJkZWdyZWVcIjogW2Nob3Nlbl9kZWdyZWVdLCBcIm1lYW4gdmFsaWRhdGlvbiBNU0VcIjogW21lYW5fY3YubG9jW2Nob3Nlbl9kZWdyZWVdXSxcbiIsCiAgICAiICAgICAgICAgICAgICBcImZpbmFsIHRlc3QgTVNFXCI6IFtmaW5hbF90ZXN0X21zZV0sIFwiY2xlYW4gc291cmNlIE1TRVwiOiBbZmluYWxfbW9kZWwubXNlKHRydXRoKV19KSIKICAgXQogIH0sCiAgewogICAiY2VsbF90eXBlIjogIm1hcmtkb3duIiwKICAgImlkIjogInJlcGVhdCIsCiAgICJtZXRhZGF0YSI6IHt9LAogICAic291cmNlIjogWwogICAgIiMjIDYuIENoYW5nZSB0aGUgbm9pc2VcbiIsCiAgICAiXG4iLAogICAgIlByZWRpY3Qgd2hhdCB3aWxsIGhhcHBlbiBhdCDPgyA9IDAuNSwgdGhlbiBjaGFuZ2UgYG5vaXNlX3NjYWxlYCBhbmQgcnVuIHRoZSBub3RlYm9vayBhZ2Fpbi4gRGlkIHRoZSBkZWdyZWUgdGhhdCB3b24gdGhlIG1vc3QgaW5kaXZpZHVhbCByb3VuZHMgYWxzbyBoYXZlIHRoZSBsb3dlc3QgbWVhbiB2YWxpZGF0aW9uIGVycm9yPyBUcnkgYSBuZXcgbWVhc3VyZW1lbnQgc2VlZCB0byBzZWUgaG93IG11Y2ggb2YgdGhlIHJlc3VsdCBjYXJyaWVzIG92ZXIuIgogICBdCiAgfQogXSwKICJtZXRhZGF0YSI6IHsKICAia2VybmVsc3BlYyI6IHsKICAgImRpc3BsYXlfbmFtZSI6ICJQeXRob24gMyIsCiAgICJsYW5ndWFnZSI6ICJweXRob24iLAogICAibmFtZSI6ICJweXRob24zIgogIH0sCiAgImxhbmd1YWdlX2luZm8iOiB7CiAgICJuYW1lIjogInB5dGhvbiIKICB9CiB9LAogIm5iZm9ybWF0IjogNCwKICJuYmZvcm1hdF9taW5vciI6IDUKfQo=" download="five-fold-model-selection.ipynb">Download the editable notebook</a></nav>
+<main><div class="cell border-box-sizing text_cell rendered" id="cell-id=question"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h1 id="Which-polynomial-degree-would-you-choose-on-a-different-holdout?">Which polynomial degree would you choose on a different holdout?<a class="anchor-link" href="#Which-polynomial-degree-would-you-choose-on-a-different-holdout?">¶</a></h1><p>The simulator recorded 100 noisy readings from a degree-7 polynomial. First choose a degree using one validation group. Then give all five groups a turn. Save 30 readings for a final test after you have chosen the degree.</p>
+<p>Run the first code cell to check the packages in your Jupyter kernel. Run one section at a time so you can make a prediction before each result.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=check-packages">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="c1"># Check the packages in this notebook's Python kernel.</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">importlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">import_module</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">importlib.util</span><span class="w"> </span><span class="kn">import</span> <span class="n">find_spec</span>
+
+<span class="n">required_modules</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"numpy"</span><span class="p">,</span> <span class="s2">"pandas"</span><span class="p">,</span> <span class="s2">"matplotlib.pyplot"</span><span class="p">,</span> <span class="s2">"IPython.display"</span><span class="p">)</span>
+<span class="n">packages</span> <span class="o">=</span> <span class="p">[</span><span class="n">module</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"."</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">module</span> <span class="ow">in</span> <span class="n">required_modules</span><span class="p">]</span>
+<span class="n">missing</span> <span class="o">=</span> <span class="p">[</span><span class="n">package</span> <span class="k">for</span> <span class="n">package</span> <span class="ow">in</span> <span class="n">packages</span> <span class="k">if</span> <span class="n">find_spec</span><span class="p">(</span><span class="n">package</span><span class="p">)</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">]</span>
+<span class="k">if</span> <span class="n">missing</span><span class="p">:</span>
+    <span class="k">raise</span> <span class="ne">ModuleNotFoundError</span><span class="p">(</span>
+        <span class="s2">"Run this command in a new notebook cell:</span><span class="se">\n\n</span><span class="s2">%pip install "</span> <span class="o">+</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">missing</span><span class="p">)</span>
+        <span class="o">+</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">Then restart the kernel and run all cells again."</span>
+    <span class="p">)</span>
+
+<span class="k">for</span> <span class="n">module</span> <span class="ow">in</span> <span class="n">required_modules</span><span class="p">:</span>
+    <span class="k">try</span><span class="p">:</span>
+        <span class="n">import_module</span><span class="p">(</span><span class="n">module</span><span class="p">)</span>
+    <span class="k">except</span> <span class="p">(</span><span class="ne">ImportError</span><span class="p">,</span> <span class="ne">OSError</span><span class="p">,</span> <span class="ne">ValueError</span><span class="p">)</span> <span class="k">as</span> <span class="n">error</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ImportError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"This kernel found the package but could not load </span><span class="si">{</span><span class="n">module</span><span class="si">}</span><span class="s2">. </span><span class="si">{</span><span class="n">error</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span> <span class="kn">from</span><span class="w"> </span><span class="nn">error</span>
+<span class="nb">print</span><span class="p">(</span><span class="s2">"Ready to run. This kernel can import "</span> <span class="o">+</span> <span class="s2">", "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">packages</span><span class="p">)</span> <span class="o">+</span> <span class="s2">"."</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Ready to run. This kernel can import numpy, pandas, matplotlib, IPython.
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=setup-question"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="1.-Make-one-dataset">1. Make one dataset<a class="anchor-link" href="#1.-Make-one-dataset">¶</a></h2><p>Start with Gaussian noise of standard deviation 0.2. For the second experiment change only <code>noise_scale</code> to 0.5. Keeping the seed fixed preserves the source, measurement locations, standardized noise draws and group assignments.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=settings">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">noise_scale</span> <span class="o">=</span> <span class="mf">0.2</span>
+<span class="n">measurement_seed</span> <span class="o">=</span> <span class="mi">23</span>
+<span class="n">observation_count</span> <span class="o">=</span> <span class="mi">100</span>
+<span class="n">fold_count</span> <span class="o">=</span> <span class="mi">5</span>
+<span class="n">max_degree</span> <span class="o">=</span> <span class="mi">20</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=libraries">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="kn">import</span><span class="w"> </span><span class="nn">math</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<span class="kn">from</span><span class="w"> </span><span class="nn">IPython.display</span><span class="w"> </span><span class="kn">import</span> <span class="n">display</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div>
+<details><summary>Show the calculation</summary>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=generate">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">source_parameters</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"basis"</span><span class="p">:</span> <span class="s2">"chebyshev"</span><span class="p">,</span> <span class="s2">"coefficients"</span><span class="p">:</span> <span class="p">[</span><span class="o">-</span><span class="mf">0.03531</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.29682</span><span class="p">,</span> <span class="mf">0.2735</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.37256</span><span class="p">,</span> <span class="o">-</span><span class="mf">0.33476</span><span class="p">,</span> <span class="mf">0.25717</span><span class="p">,</span> <span class="mf">0.31835</span><span class="p">,</span> <span class="mf">0.37035</span><span class="p">]}</span>
+<span class="n">noise</span> <span class="o">=</span> <span class="s2">"gaussian"</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">source</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">asarray</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="nb">float</span><span class="p">)</span>
+    <span class="n">a</span> <span class="o">=</span> <span class="n">source_parameters</span><span class="p">[</span><span class="s2">"coefficients"</span><span class="p">]</span>
+    <span class="k">if</span> <span class="n">source_parameters</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"basis"</span><span class="p">)</span> <span class="o">==</span> <span class="s2">"chebyshev"</span><span class="p">:</span>
+        <span class="n">first</span><span class="p">,</span> <span class="n">second</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">weight</span> <span class="ow">in</span> <span class="n">a</span><span class="p">[:</span><span class="mi">0</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
+            <span class="n">first</span><span class="p">,</span> <span class="n">second</span> <span class="o">=</span> <span class="n">weight</span> <span class="o">+</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">x</span> <span class="o">*</span> <span class="n">first</span> <span class="o">-</span> <span class="n">second</span><span class="p">,</span> <span class="n">first</span>
+        <span class="k">return</span> <span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">+</span> <span class="n">x</span> <span class="o">*</span> <span class="n">first</span> <span class="o">-</span> <span class="n">second</span>
+    <span class="n">higher</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">weight</span> <span class="ow">in</span> <span class="n">a</span><span class="p">[:</span><span class="mi">1</span><span class="p">:</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
+        <span class="n">higher</span> <span class="o">=</span> <span class="n">higher</span> <span class="o">*</span> <span class="n">x</span> <span class="o">+</span> <span class="n">weight</span>
+    <span class="k">return</span> <span class="n">higher</span> <span class="o">*</span> <span class="n">x</span> <span class="o">*</span> <span class="n">x</span> <span class="o">+</span> <span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span> <span class="o">*</span> <span class="n">x</span> <span class="o">+</span> <span class="n">a</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+
+<span class="n">grid</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">401</span><span class="p">)</span> <span class="o">/</span> <span class="mi">200</span> <span class="o">-</span> <span class="mi">1</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">viewer_uniforms</span><span class="p">(</span><span class="n">seed</span><span class="p">,</span> <span class="n">n</span><span class="p">):</span>
+    <span class="c1"># Unsigned 32-bit arithmetic replays the same sequence in Python and the browser.</span>
+    <span class="n">steps</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">uint32</span><span class="p">)</span>
+    <span class="n">state</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">uint32</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span> <span class="o">+</span> <span class="n">np</span><span class="o">.</span><span class="n">uint32</span><span class="p">(</span><span class="mh">0x6d2b79f5</span><span class="p">)</span> <span class="o">*</span> <span class="n">steps</span>
+    <span class="n">value</span> <span class="o">=</span> <span class="p">(</span><span class="n">state</span> <span class="o">^</span> <span class="p">(</span><span class="n">state</span> <span class="o">&gt;&gt;</span> <span class="mi">15</span><span class="p">))</span> <span class="o">*</span> <span class="p">(</span><span class="n">state</span> <span class="o">|</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">value</span> <span class="o">^=</span> <span class="n">value</span> <span class="o">+</span> <span class="p">((</span><span class="n">value</span> <span class="o">^</span> <span class="p">(</span><span class="n">value</span> <span class="o">&gt;&gt;</span> <span class="mi">7</span><span class="p">))</span> <span class="o">*</span> <span class="p">(</span><span class="n">value</span> <span class="o">|</span> <span class="mi">61</span><span class="p">))</span>
+    <span class="k">return</span> <span class="p">(</span><span class="n">value</span> <span class="o">^</span> <span class="p">(</span><span class="n">value</span> <span class="o">&gt;&gt;</span> <span class="mi">14</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="nb">float</span><span class="p">)</span> <span class="o">/</span> <span class="mi">2</span><span class="o">**</span><span class="mi">32</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">measure</span><span class="p">(</span><span class="n">seed</span><span class="p">):</span>
+    <span class="n">x</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">viewer_uniforms</span><span class="p">(</span><span class="n">seed</span><span class="p">,</span> <span class="n">observation_count</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="n">n_draws</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="k">if</span> <span class="n">noise</span> <span class="o">==</span> <span class="s2">"gaussian"</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="n">draws</span> <span class="o">=</span> <span class="n">viewer_uniforms</span><span class="p">(</span><span class="n">seed</span> <span class="o">^</span> <span class="mh">0x9e3779b9</span><span class="p">,</span> <span class="n">n_draws</span><span class="p">)</span>
+    <span class="n">u</span> <span class="o">=</span> <span class="p">(</span><span class="n">draws</span><span class="p">[::</span><span class="mi">2</span><span class="p">]</span> <span class="k">if</span> <span class="n">noise</span> <span class="o">==</span> <span class="s2">"gaussian"</span> <span class="k">else</span> <span class="n">draws</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span> <span class="o">/</span> <span class="mi">2</span><span class="o">**</span><span class="mi">32</span>
+    <span class="k">if</span> <span class="n">noise</span> <span class="o">==</span> <span class="s2">"gaussian"</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">sqrt</span><span class="p">(</span><span class="o">-</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="n">u</span><span class="p">))</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">draws</span><span class="p">[</span><span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">])</span>
+    <span class="k">elif</span> <span class="n">noise</span> <span class="o">==</span> <span class="s2">"uniform"</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">u</span> <span class="o">-</span> <span class="mi">1</span>
+    <span class="k">elif</span> <span class="n">noise</span> <span class="o">==</span> <span class="s2">"exponential"</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="o">-</span><span class="n">np</span><span class="o">.</span><span class="n">sign</span><span class="p">(</span><span class="n">u</span> <span class="o">-</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">log</span><span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">abs</span><span class="p">(</span><span class="n">u</span> <span class="o">-</span> <span class="mf">0.5</span><span class="p">))</span>
+    <span class="k">elif</span> <span class="n">noise</span> <span class="o">==</span> <span class="s2">"cauchy"</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">tan</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="p">(</span><span class="n">u</span> <span class="o">-</span> <span class="mf">0.5</span><span class="p">))</span>
+    <span class="k">elif</span> <span class="n">noise</span> <span class="o">==</span> <span class="s2">"none"</span><span class="p">:</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros_like</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+    <span class="k">else</span><span class="p">:</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose gaussian, uniform, exponential, cauchy or none."</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="n">x</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">:</span> <span class="n">source</span><span class="p">(</span><span class="n">x</span><span class="p">)</span> <span class="o">+</span> <span class="n">noise_scale</span> <span class="o">*</span> <span class="n">error</span><span class="p">})</span>
+
+
+<span class="n">measurements</span> <span class="o">=</span> <span class="n">measure</span><span class="p">(</span><span class="n">measurement_seed</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div></details>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=reserve"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="2.-Reserve-the-final-test-and-divide-the-rest-into-folds">2. Reserve the final test and divide the rest into folds<a class="anchor-link" href="#2.-Reserve-the-final-test-and-divide-the-rest-into-folds">¶</a></h2><p>The random split uses the same shuffle as the browser. The opening dataset leaves 70 readings for model selection and reserves 30 for a final test. Divide the 70 randomly ordered readings into five groups of 14. In each round, four groups provide the training readings and one provides the validation readings.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=make-folds">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">measurements</span><span class="p">)</span>
+<span class="k">if</span> <span class="n">n</span> <span class="o">&lt;</span> <span class="mi">4</span><span class="p">:</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Use at least four readings for training, validation and testing."</span><span class="p">)</span>
+<span class="n">positions</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="n">n</span><span class="p">)</span>
+<span class="n">draws</span> <span class="o">=</span> <span class="n">viewer_uniforms</span><span class="p">(</span><span class="n">measurement_seed</span> <span class="o">^</span> <span class="mh">0x85ebca6b</span><span class="p">,</span> <span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span>
+<span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">draw</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">),</span> <span class="n">draws</span><span class="p">):</span>
+    <span class="n">j</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">draw</span> <span class="o">*</span> <span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+    <span class="n">positions</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">positions</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">positions</span><span class="p">[</span><span class="n">j</span><span class="p">],</span> <span class="n">positions</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+<span class="n">test_count</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">n</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="n">math</span><span class="o">.</span><span class="n">floor</span><span class="p">(</span><span class="n">n</span> <span class="o">*</span> <span class="mf">0.30</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)))</span>
+<span class="n">training</span> <span class="o">=</span> <span class="n">measurements</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">positions</span><span class="p">[</span><span class="n">test_count</span><span class="p">:]]</span>
+<span class="n">final_test</span> <span class="o">=</span> <span class="n">measurements</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">positions</span><span class="p">[:</span><span class="n">test_count</span><span class="p">]]</span>
+<span class="k">if</span> <span class="ow">not</span> <span class="p">(</span><span class="mi">2</span> <span class="o">&lt;=</span> <span class="n">fold_count</span> <span class="o">&lt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">training</span><span class="p">)):</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose at least two folds and at most one per training reading."</span><span class="p">)</span>
+<span class="n">folds</span> <span class="o">=</span> <span class="p">[</span><span class="n">training</span><span class="o">.</span><span class="n">iloc</span><span class="p">[</span><span class="n">index</span><span class="p">]</span> <span class="k">for</span> <span class="n">index</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">array_split</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">training</span><span class="p">)),</span> <span class="n">fold_count</span><span class="p">)]</span>
+<span class="n">schedule</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="s2">"Fit"</span><span class="p">,</span> <span class="n">index</span><span class="o">=</span><span class="p">[</span><span class="sa">f</span><span class="s2">"Round </span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">"</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">fold_count</span><span class="p">)],</span>
+                        <span class="n">columns</span><span class="o">=</span><span class="p">[</span><span class="sa">f</span><span class="s2">"Group </span><span class="si">{</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">fold</span><span class="p">)</span><span class="si">}</span><span class="s2">)"</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">fold</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">folds</span><span class="p">)])</span>
+<span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">fold_count</span><span class="p">):</span>
+    <span class="n">schedule</span><span class="o">.</span><span class="n">iat</span><span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="s2">"Validate"</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">training</span><span class="p">)</span><span class="si">}</span><span class="s2"> readings for model selection, </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">final_test</span><span class="p">)</span><span class="si">}</span><span class="s2"> reserved for the final test."</span><span class="p">)</span>
+<span class="n">schedule</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>70 readings for model selection, 30 reserved for the final test.
+</pre>
+</div>
+</div>
+<div class="output_area">
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>Group 1 (14)</th>
+<th>Group 2 (14)</th>
+<th>Group 3 (14)</th>
+<th>Group 4 (14)</th>
+<th>Group 5 (14)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>Round 1</th>
+<td>Validate</td>
+<td>Fit</td>
+<td>Fit</td>
+<td>Fit</td>
+<td>Fit</td>
+</tr>
+<tr>
+<th>Round 2</th>
+<td>Fit</td>
+<td>Validate</td>
+<td>Fit</td>
+<td>Fit</td>
+<td>Fit</td>
+</tr>
+<tr>
+<th>Round 3</th>
+<td>Fit</td>
+<td>Fit</td>
+<td>Validate</td>
+<td>Fit</td>
+<td>Fit</td>
+</tr>
+<tr>
+<th>Round 4</th>
+<td>Fit</td>
+<td>Fit</td>
+<td>Fit</td>
+<td>Validate</td>
+<td>Fit</td>
+</tr>
+<tr>
+<th>Round 5</th>
+<td>Fit</td>
+<td>Fit</td>
+<td>Fit</td>
+<td>Fit</td>
+<td>Validate</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=one-question"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="3.-Let-one-group-judge-the-models">3. Let one group judge the models<a class="anchor-link" href="#3.-Let-one-group-judge-the-models">¶</a></h2><p>Try degrees 0 through 20 on the same training readings. Which degree do you expect to win? Open the numerical helper to inspect the browser’s arbitrary-precision polynomial calculation.</p>
+</div>
+</div>
+</div>
+<details><summary>Show the calculation</summary>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=polynomial-solver">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="k">def</span><span class="w"> </span><span class="nf">quotient</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">positive_b</span><span class="p">):</span>
+    <span class="c1"># The viewer's fixed-point divisions truncate toward zero.</span>
+    <span class="k">return</span> <span class="n">a</span> <span class="o">//</span> <span class="n">positive_b</span> <span class="k">if</span> <span class="n">a</span> <span class="o">&gt;=</span> <span class="mi">0</span> <span class="k">else</span> <span class="o">-</span><span class="p">((</span><span class="o">-</span><span class="n">a</span><span class="p">)</span> <span class="o">//</span> <span class="n">positive_b</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">fixed</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">unit</span><span class="p">):</span>
+    <span class="n">numerator</span><span class="p">,</span> <span class="n">denominator</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">value</span><span class="p">)</span><span class="o">.</span><span class="n">as_integer_ratio</span><span class="p">()</span>
+    <span class="k">return</span> <span class="n">quotient</span><span class="p">(</span><span class="n">numerator</span> <span class="o">*</span> <span class="n">unit</span><span class="p">,</span> <span class="n">denominator</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">as_float</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="n">places</span><span class="p">):</span>
+    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">value</span><span class="si">}</span><span class="s2">e-</span><span class="si">{</span><span class="n">places</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">response_places</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">working_places</span><span class="p">):</span>
+    <span class="n">largest</span> <span class="o">=</span> <span class="n">data</span><span class="o">.</span><span class="n">y</span><span class="o">.</span><span class="n">abs</span><span class="p">()</span><span class="o">.</span><span class="n">max</span><span class="p">()</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">)</span> <span class="k">else</span> <span class="mi">0</span>
+    <span class="k">return</span> <span class="n">working_places</span> <span class="o">+</span> <span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="n">math</span><span class="o">.</span><span class="n">ceil</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">log10</span><span class="p">(</span><span class="n">largest</span><span class="p">)))</span> <span class="k">if</span> <span class="n">largest</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">else</span> <span class="mi">0</span><span class="p">)</span>
+
+
+<span class="k">class</span><span class="w"> </span><span class="nc">FixedPolynomial</span><span class="p">:</span>
+    <span class="k">def</span><span class="w"> </span><span class="fm">__init__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">coefficients</span><span class="p">,</span> <span class="n">places</span><span class="p">,</span> <span class="n">working_places</span><span class="p">):</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">coefficients</span> <span class="o">=</span> <span class="n">coefficients</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">places</span> <span class="o">=</span> <span class="n">places</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">working_places</span> <span class="o">=</span> <span class="n">working_places</span>
+        <span class="bp">self</span><span class="o">.</span><span class="n">unit</span> <span class="o">=</span> <span class="mi">10</span> <span class="o">**</span> <span class="n">places</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">scaled_prediction</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+        <span class="n">x</span> <span class="o">=</span> <span class="n">fixed</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">unit</span><span class="p">)</span>
+        <span class="n">value</span> <span class="o">=</span> <span class="mi">0</span>
+        <span class="k">for</span> <span class="n">coefficient</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">coefficients</span><span class="p">):</span>
+            <span class="n">value</span> <span class="o">=</span> <span class="n">quotient</span><span class="p">(</span><span class="n">value</span> <span class="o">*</span> <span class="n">x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">unit</span><span class="p">)</span> <span class="o">+</span> <span class="n">coefficient</span>
+        <span class="k">return</span> <span class="n">value</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">predict</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">xs</span><span class="p">):</span>
+        <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">as_float</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">scaled_prediction</span><span class="p">(</span><span class="n">x</span><span class="p">),</span> <span class="bp">self</span><span class="o">.</span><span class="n">places</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">xs</span><span class="p">])</span>
+
+    <span class="k">def</span><span class="w"> </span><span class="nf">mse</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
+        <span class="k">if</span> <span class="n">data</span><span class="o">.</span><span class="n">empty</span><span class="p">:</span>
+            <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">nan</span>
+        <span class="n">places</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">places</span><span class="p">,</span> <span class="n">response_places</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">working_places</span><span class="p">))</span>
+        <span class="n">unit</span> <span class="o">=</span> <span class="mi">10</span> <span class="o">**</span> <span class="n">places</span>
+        <span class="n">factor</span> <span class="o">=</span> <span class="mi">10</span> <span class="o">**</span> <span class="p">(</span><span class="n">places</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">places</span><span class="p">)</span>
+        <span class="n">error</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">((</span><span class="n">fixed</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span> <span class="o">-</span> <span class="n">factor</span> <span class="o">*</span> <span class="bp">self</span><span class="o">.</span><span class="n">scaled_prediction</span><span class="p">(</span><span class="n">x</span><span class="p">))</span> <span class="o">**</span> <span class="mi">2</span>
+                    <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">y</span><span class="p">))</span>
+        <span class="k">return</span> <span class="n">as_float</span><span class="p">(</span><span class="n">error</span> <span class="o">//</span> <span class="nb">len</span><span class="p">(</span><span class="n">data</span><span class="p">),</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">places</span><span class="p">)</span>
+
+
+<span class="k">def</span><span class="w"> </span><span class="nf">fit_polynomials</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">degrees</span><span class="p">):</span>
+    <span class="c1"># The leading blocks of the normal equations give the fits for all requested degrees.</span>
+    <span class="n">degree</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">degrees</span><span class="p">)</span>
+    <span class="k">if</span> <span class="n">degree</span> <span class="o">&gt;=</span> <span class="n">data</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">nunique</span><span class="p">():</span>
+        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Degree </span><span class="si">{</span><span class="n">degree</span><span class="si">}</span><span class="s2"> needs </span><span class="si">{</span><span class="n">degree</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2"> distinct training x values."</span><span class="p">)</span>
+    <span class="n">working_places</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="mi">48</span><span class="p">,</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">degree</span> <span class="o">+</span> <span class="mi">24</span><span class="p">)</span>
+    <span class="n">places</span> <span class="o">=</span> <span class="n">response_places</span><span class="p">(</span><span class="n">data</span><span class="p">,</span> <span class="n">working_places</span><span class="p">)</span>
+    <span class="n">unit</span> <span class="o">=</span> <span class="mi">10</span> <span class="o">**</span> <span class="n">places</span>
+    <span class="n">moments</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">degree</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="n">responses</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">degree</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+    <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">data</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="n">data</span><span class="o">.</span><span class="n">y</span><span class="p">):</span>
+        <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">power</span> <span class="o">=</span> <span class="n">fixed</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">unit</span><span class="p">),</span> <span class="n">fixed</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">unit</span><span class="p">),</span> <span class="n">unit</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">moments</span><span class="p">)):</span>
+            <span class="n">moments</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="n">power</span>
+            <span class="k">if</span> <span class="n">i</span> <span class="o">&lt;=</span> <span class="n">degree</span><span class="p">:</span>
+                <span class="n">responses</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">+=</span> <span class="n">quotient</span><span class="p">(</span><span class="n">power</span> <span class="o">*</span> <span class="n">y</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span>
+            <span class="n">power</span> <span class="o">=</span> <span class="n">quotient</span><span class="p">(</span><span class="n">power</span> <span class="o">*</span> <span class="n">x</span><span class="p">,</span> <span class="n">unit</span><span class="p">)</span>
+
+    <span class="n">matrix</span> <span class="o">=</span> <span class="p">[</span><span class="n">moments</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="n">degree</span> <span class="o">+</span> <span class="mi">1</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">responses</span><span class="p">[</span><span class="n">i</span><span class="p">]]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">degree</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)]</span>
+    <span class="n">fits</span> <span class="o">=</span> <span class="p">{}</span>
+    <span class="k">for</span> <span class="n">pivot</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">matrix</span><span class="p">):</span>
+        <span class="n">divisor</span> <span class="o">=</span> <span class="n">row</span><span class="p">[</span><span class="n">pivot</span><span class="p">]</span>
+        <span class="k">if</span> <span class="n">divisor</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+            <span class="k">raise</span> <span class="ne">ArithmeticError</span><span class="p">(</span><span class="sa">f</span><span class="s2">"The training sample is ill-conditioned at degree </span><span class="si">{</span><span class="n">pivot</span><span class="si">}</span><span class="s2">. Try a lower degree."</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">pivot</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">degree</span> <span class="o">+</span> <span class="mi">2</span><span class="p">):</span>
+            <span class="n">row</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">quotient</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">unit</span><span class="p">,</span> <span class="n">divisor</span><span class="p">)</span>
+        <span class="k">for</span> <span class="n">target</span> <span class="ow">in</span> <span class="n">matrix</span><span class="p">[</span><span class="n">pivot</span> <span class="o">+</span> <span class="mi">1</span><span class="p">:]:</span>
+            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">pivot</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">degree</span> <span class="o">+</span> <span class="mi">2</span><span class="p">):</span>
+                <span class="n">target</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">-=</span> <span class="n">quotient</span><span class="p">(</span><span class="n">target</span><span class="p">[</span><span class="n">pivot</span><span class="p">]</span> <span class="o">*</span> <span class="n">row</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">unit</span><span class="p">)</span>
+        <span class="k">if</span> <span class="n">pivot</span> <span class="ow">in</span> <span class="n">degrees</span><span class="p">:</span>
+            <span class="n">coefficients</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="p">(</span><span class="n">pivot</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+            <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">pivot</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">):</span>
+                <span class="n">correction</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">quotient</span><span class="p">(</span><span class="n">matrix</span><span class="p">[</span><span class="n">j</span><span class="p">][</span><span class="n">i</span><span class="p">]</span> <span class="o">*</span> <span class="n">coefficients</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">unit</span><span class="p">)</span>
+                                 <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">j</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">pivot</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+                <span class="n">coefficients</span><span class="p">[</span><span class="n">j</span><span class="p">]</span> <span class="o">=</span> <span class="n">matrix</span><span class="p">[</span><span class="n">j</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">correction</span>
+            <span class="n">fits</span><span class="p">[</span><span class="n">pivot</span><span class="p">]</span> <span class="o">=</span> <span class="n">FixedPolynomial</span><span class="p">(</span><span class="n">coefficients</span><span class="p">,</span> <span class="n">places</span><span class="p">,</span> <span class="n">working_places</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">fits</span>
+</pre></div>
+</div>
+</div>
+</div>
+</div></details>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=first-round">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">limit</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">max_degree</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">training</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="n">fold</span><span class="o">.</span><span class="n">index</span><span class="p">)</span><span class="o">.</span><span class="n">x</span><span class="o">.</span><span class="n">nunique</span><span class="p">()</span> <span class="o">-</span> <span class="mi">1</span> <span class="k">for</span> <span class="n">fold</span> <span class="ow">in</span> <span class="n">folds</span><span class="p">))</span>
+<span class="k">if</span> <span class="n">limit</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">:</span>
+    <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"Choose a nonnegative maximum degree and keep at least one training reading in each round."</span><span class="p">)</span>
+<span class="n">degrees</span> <span class="o">=</span> <span class="nb">range</span><span class="p">(</span><span class="n">limit</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+
+<span class="k">def</span><span class="w"> </span><span class="nf">validate_on</span><span class="p">(</span><span class="n">fold_number</span><span class="p">):</span>
+    <span class="n">validation</span> <span class="o">=</span> <span class="n">folds</span><span class="p">[</span><span class="n">fold_number</span><span class="p">]</span>
+    <span class="n">used</span> <span class="o">=</span> <span class="n">training</span><span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="n">index</span><span class="o">=</span><span class="n">validation</span><span class="o">.</span><span class="n">index</span><span class="p">)</span>
+    <span class="n">fitted</span> <span class="o">=</span> <span class="n">fit_polynomials</span><span class="p">(</span><span class="n">used</span><span class="p">,</span> <span class="n">degrees</span><span class="p">)</span>
+    <span class="k">return</span> <span class="n">pd</span><span class="o">.</span><span class="n">Series</span><span class="p">({</span><span class="n">d</span><span class="p">:</span> <span class="n">fit</span><span class="o">.</span><span class="n">mse</span><span class="p">(</span><span class="n">validation</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span><span class="p">,</span> <span class="n">fit</span> <span class="ow">in</span> <span class="n">fitted</span><span class="o">.</span><span class="n">items</span><span class="p">()},</span>
+                     <span class="n">name</span><span class="o">=</span><span class="sa">f</span><span class="s2">"Round </span><span class="si">{</span><span class="n">fold_number</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span><span class="o">.</span><span class="n">rename_axis</span><span class="p">(</span><span class="s2">"degree"</span><span class="p">)</span>
+
+<span class="n">first</span> <span class="o">=</span> <span class="n">validate_on</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+<span class="n">first</span><span class="o">.</span><span class="n">nsmallest</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"Lowest validation MSE in round 1"</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="output_text output_subarea output_execute_result">
+<pre>degree
+5    0.051142
+4    0.078105
+7    0.150781
+Name: Lowest validation MSE in round 1, dtype: float64</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=five-question"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="4.-Give-every-group-a-turn">4. Give every group a turn<a class="anchor-link" href="#4.-Give-every-group-a-turn">¶</a></h2><p>Would the first group’s winner win again? Each row of the previous schedule uses a fresh fit. Every candidate sees the same five partitions. Choose the degree with the lowest average validation MSE. The size of an error matters when a model does particularly badly on one group.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=cross-validate">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">fold_mse</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">concat</span><span class="p">([</span><span class="n">first</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="n">validate_on</span><span class="p">(</span><span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">fold_count</span><span class="p">)],</span> <span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">mean_cv</span> <span class="o">=</span> <span class="n">fold_mse</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">axis</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+<span class="n">chosen_degree</span> <span class="o">=</span> <span class="nb">int</span><span class="p">(</span><span class="n">mean_cv</span><span class="o">.</span><span class="n">idxmin</span><span class="p">())</span>
+<span class="n">display</span><span class="p">(</span><span class="n">fold_mse</span><span class="o">.</span><span class="n">idxmin</span><span class="p">()</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"Degree with lowest MSE in each round"</span><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">()</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>
+<span class="n">display</span><span class="p">(</span><span class="n">mean_cv</span><span class="o">.</span><span class="n">nsmallest</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span><span class="o">.</span><span class="n">rename</span><span class="p">(</span><span class="s2">"Mean validation MSE"</span><span class="p">)</span><span class="o">.</span><span class="n">to_frame</span><span class="p">())</span>
+<span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Selected degree </span><span class="si">{</span><span class="n">chosen_degree</span><span class="si">}</span><span class="s2"> using the training readings alone."</span><span class="p">)</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="output_html rendered_html output_subarea"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>Round 1</th>
+<th>Round 2</th>
+<th>Round 3</th>
+<th>Round 4</th>
+<th>Round 5</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>Degree with lowest MSE in each round</th>
+<td>5</td>
+<td>7</td>
+<td>7</td>
+<td>7</td>
+<td>7</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+<div class="output_area">
+<div class="output_html rendered_html output_subarea"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>Mean validation MSE</th>
+</tr>
+<tr>
+<th>degree</th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>7</th>
+<td>0.061352</td>
+</tr>
+<tr>
+<th>8</th>
+<td>0.076454</td>
+</tr>
+<tr>
+<th>5</th>
+<td>0.107752</td>
+</tr>
+<tr>
+<th>4</th>
+<td>0.111909</td>
+</tr>
+<tr>
+<th>14</th>
+<td>0.182883</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+<div class="output_area">
+<div class="output_subarea output_stream output_stdout output_text">
+<pre>Selected degree 7 using the training readings alone.
+</pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=validation-plot">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">3</span><span class="p">))</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">mean_cv</span><span class="o">.</span><span class="n">index</span><span class="p">,</span> <span class="n">mean_cv</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"."</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Mean validation MSE"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">([</span><span class="n">chosen_degree</span><span class="p">],</span> <span class="p">[</span><span class="n">mean_cv</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">chosen_degree</span><span class="p">]],</span> <span class="n">color</span><span class="o">=</span><span class="s2">"#a43710"</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="s2">"Selected degree"</span><span class="p">,</span> <span class="n">zorder</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+<span class="k">if</span> <span class="p">(</span><span class="n">mean_cv</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">all</span><span class="p">():</span>
+    <span class="n">ax</span><span class="o">.</span><span class="n">set_yscale</span><span class="p">(</span><span class="s2">"log"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="n">xlabel</span><span class="o">=</span><span class="s2">"Polynomial degree"</span><span class="p">,</span> <span class="n">ylabel</span><span class="o">=</span><span class="s2">"Mean validation MSE"</span><span class="p">)</span>
+<span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">()</span>
+<span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="output_png output_subarea">
+<img alt="No description has been provided for this image" src="data:image/png;base64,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"/>
+</div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=test-question"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="5.-Refit-the-chosen-degree-and-reveal-the-final-test">5. Refit the chosen degree and reveal the final test<a class="anchor-link" href="#5.-Refit-the-chosen-degree-and-reveal-the-final-test">¶</a></h2><p>Fit the chosen degree on all 70 training readings. Now evaluate it once on the 30 reserved readings. The simulator also lets you measure how closely this fit recovers the clean source at 600 positions.</p>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing code_cell rendered" id="cell-id=final-test">
+<div class="input">
+<div class="inner_cell">
+<div class="input_area">
+<div class="highlight hl-ipython3"><pre><span></span><span class="n">final_model</span> <span class="o">=</span> <span class="n">fit_polynomials</span><span class="p">(</span><span class="n">training</span><span class="p">,</span> <span class="p">[</span><span class="n">chosen_degree</span><span class="p">])[</span><span class="n">chosen_degree</span><span class="p">]</span>
+<span class="n">final_test_mse</span> <span class="o">=</span> <span class="n">final_model</span><span class="o">.</span><span class="n">mse</span><span class="p">(</span><span class="n">final_test</span><span class="p">)</span>
+<span class="n">x</span> <span class="o">=</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">600</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">)</span> <span class="o">*</span> <span class="mi">2</span> <span class="o">/</span> <span class="mi">600</span> <span class="o">-</span> <span class="mi">1</span>
+<span class="n">truth</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"x"</span><span class="p">:</span> <span class="n">x</span><span class="p">,</span> <span class="s2">"y"</span><span class="p">:</span> <span class="n">source</span><span class="p">(</span><span class="n">x</span><span class="p">)})</span>
+<span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">({</span><span class="s2">"degree"</span><span class="p">:</span> <span class="p">[</span><span class="n">chosen_degree</span><span class="p">],</span> <span class="s2">"mean validation MSE"</span><span class="p">:</span> <span class="p">[</span><span class="n">mean_cv</span><span class="o">.</span><span class="n">loc</span><span class="p">[</span><span class="n">chosen_degree</span><span class="p">]],</span>
+              <span class="s2">"final test MSE"</span><span class="p">:</span> <span class="p">[</span><span class="n">final_test_mse</span><span class="p">],</span> <span class="s2">"clean source MSE"</span><span class="p">:</span> <span class="p">[</span><span class="n">final_model</span><span class="o">.</span><span class="n">mse</span><span class="p">(</span><span class="n">truth</span><span class="p">)]})</span>
+</pre></div>
+</div>
+</div>
+</div>
+<div class="output_wrapper">
+<div class="output">
+<div class="output_area">
+<div class="output_html rendered_html output_subarea output_execute_result"><div>
+<style scoped="">
+    .dataframe tbody tr th:only-of-type {
+        vertical-align: middle;
+    }
+
+    .dataframe tbody tr th {
+        vertical-align: top;
+    }
+
+    .dataframe thead th {
+        text-align: right;
+    }
+</style>
+<table border="1" class="dataframe">
+<thead>
+<tr style="text-align: right;">
+<th></th>
+<th>degree</th>
+<th>mean validation MSE</th>
+<th>final test MSE</th>
+<th>clean source MSE</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<th>0</th>
+<td>7</td>
+<td>0.061352</td>
+<td>0.068109</td>
+<td>0.005647</td>
+</tr>
+</tbody>
+</table>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+<div class="cell border-box-sizing text_cell rendered" id="cell-id=repeat"><div class="inner_cell">
+<div class="text_cell_render border-box-sizing rendered_html">
+<h2 id="6.-Change-the-noise">6. Change the noise<a class="anchor-link" href="#6.-Change-the-noise">¶</a></h2><p>Predict what will happen at σ = 0.5, then change <code>noise_scale</code> and run the notebook again. Did the degree that won the most individual rounds also have the lowest mean validation error? Try a new measurement seed to see how much of the result carries over.</p>
+</div>
+</div>
+</div>
+</main>
+<footer>© 2026 Volker Nannen</footer>
+</body></html>

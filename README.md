@@ -22,7 +22,7 @@ Open the downloaded `.ipynb` in Jupyter. Run the first code cell to check the pa
 
 This version exports sine, step and polynomial sources fitted with polynomials. It replays all five noise choices, all gap and holdout patterns, and training-only outlier exclusion. Python’s arbitrary-precision integers handle the highest polynomial degrees. The notebook runs independently of the viewer after download. [Browser and Python comparison](tests/check_exported_notebook.py)
 
-For a class discussion, open **Training–test split** and expand **What is cross-validation?** Compare the single holdout used here with five-fold cross-validation on one dataset. The notebook’s last experiment draws entirely new measurements to test how often a finding carries over.
+For a hands-on introduction, open **Training–test split**, expand **What is cross-validation?**, and choose **Open the five-fold Jupyter exercise**. Its worksheet opens in a new tab. Choose **Download the editable notebook** to work in Jupyter. Start with one validation group, then compare the average errors over all five. At fixed source and measurement seed 23, try Gaussian noise of 0.2 and 0.5. Keep the 30 randomly held-out readings aside until you have selected the degree. [Five-fold notebook](classroom/five-fold-model-selection.ipynb)
 
 ### Replay a shared fit
 
@@ -34,7 +34,7 @@ Extract the classroom ZIP, open `index.html` in Chrome and choose **Import setti
 
 ## Open the viewer
 
-To use the browser edition, open `index.html` in Chrome with `missing-data.html`, `source-separation.html`, `forecast.html`, `worked-notebook.html` and the `web` folder beside it. The classroom ZIP includes the example settings and an illustrated sheet for choosing stories. [Story selection sheet](classroom/story-selection.docx)
+To use the browser edition, open `index.html` in Chrome with `missing-data.html`, `source-separation.html`, `forecast.html`, `worked-notebook.html`, `five-fold.html` and the `web` folder beside it. The classroom ZIP includes the example settings and an illustrated sheet for choosing stories. [Story selection sheet](classroom/story-selection.docx)
 
 For an offline copy from GitHub, choose **Code → Download ZIP**, extract the folder and open its `index.html`. To publish the same files with GitHub Pages, choose **Deploy from a branch**, branch `main` and folder `/(root)`. The root `.nojekyll` file enables direct static serving. [GitHub Pages publishing settings](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)
 

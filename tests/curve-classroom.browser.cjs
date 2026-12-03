@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const { readFile } = require('node:fs/promises');
 const { pathToFileURL } = require('node:url');
 const test = require('node:test');
 const { createModel } = require('../web/model.js');
@@ -107,6 +108,18 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
   const validationHelp = page.getByText('What is cross-validation?', {exact:true});
   await validationHelp.click();
   assert.ok(await page.getByText(/This exercise uses one holdout/).isVisible());
+  const openedLesson = context.waitForEvent('page');
+  await page.getByRole('link', {name:'Open the five-fold Jupyter exercise'}).click();
+  const worksheet = await openedLesson;
+  const nextNotebook = worksheet.waitForEvent('download');
+  await worksheet.getByRole('link', {name:'Download the editable notebook'}).click();
+  const lessonFile = await nextNotebook;
+  assert.equal(lessonFile.suggestedFilename(), 'five-fold-model-selection.ipynb');
+  const chunks = [];
+  for await (const chunk of await lessonFile.createReadStream()) chunks.push(chunk);
+  const shipped = await readFile(path.resolve(__dirname, '../classroom/five-fold-model-selection.ipynb'));
+  assert.deepEqual(Buffer.concat(chunks), shipped);
+  await worksheet.close();
   await validationHelp.click();
   await action('split','Generate new split').click();
   const newSplit = await lastSample();

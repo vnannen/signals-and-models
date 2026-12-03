@@ -2,6 +2,17 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Introduce five-fold cross-validation on one sample
+
+The five-fold notebook uses a degree-7 polynomial drawn with source seed 23, 100 Gaussian-noisy readings with measurement seed 23, and the viewer’s random 70/30 split. Each of the 70 training readings appears in exactly one validation group of 14. In each round, all degrees from 0 to 20 use the same 56 training readings. After averaging the five validation MSEs, the notebook refits the selected degree on all 70 readings and evaluates it on the 30 reserved test readings.
+
+| Gaussian σ | Best degree in each round | Degree with lowest mean validation MSE | Mean validation MSE | Final test MSE |
+| ---: | --- | ---: | ---: | ---: |
+| 0.2 | 5, 7, 7, 7, 7 | 7 | 0.06135 | 0.06811 |
+| 0.5 | 5, 7, 4, 7, 7 | 5 | 0.27498 | 0.66794 |
+
+Separate Jupyter kernels reproduced the reference scores from the viewer’s polynomial solver at both noise levels. Offline Chrome opened the worksheet from the split panel and downloaded a byte-identical copy of the classroom notebook. [Student worksheet](../../five-fold.html) · [Run the reference checks](../../tests/check_cross_validation_notebook.py)
+
 ## Replay a downloaded curve experiment in Jupyter
 
 On 3 December 2026, offline Chrome downloaded a notebook from each curve exercise in the notebook-export preview based on classroom milestone `0ef9fde`. A fresh Jupyter kernel ran each download in an empty working directory. Both rendered the source, readings, fitted curve and error plots. The Missing data notebook also plotted the available readings and shaded gaps. Both ran the final degree comparison on ten fresh datasets.
