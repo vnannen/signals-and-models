@@ -24,6 +24,8 @@ The first exercise asks students to design a signal, measure it, fit competing m
 
 Students choose a model with both scores hidden, then explain any change of rank when the test and clean-source scores are revealed. The current trigonometric family uses a specified period.
 
+The Training–test split panel introduces cross-validation alongside the current single holdout. A future **Five-fold cross-validation** option could use the opening 70 training readings to fit each degree five times, with 56 readings for fitting and 14 for validation each time. Use the same five folds for every candidate. Show mean validation MSE in the complexity graph, select a degree, refit on all 70, then reveal the final 30 test readings. For Gap filling, explore contiguous validation blocks that mimic the stretches students need to reconstruct. [Scikit-learn guide to cross-validation](https://scikit-learn.org/stable/modules/cross_validation.html)
+
 ## Source separation
 
 ### Signal browsing milestone

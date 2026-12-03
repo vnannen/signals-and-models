@@ -437,6 +437,9 @@ for left, right in missing_regions:
 ax.set(xlabel="x", ylabel="Measured y", title=f"{len(available)} of {len(measurements)} readings available")
 plt.show()`);
     code('split', splitting);
+    md('validation', missing
+      ? '**How could you validate gap filling?** This notebook makes one holdout from the available readings. In blocked cross-validation you withhold a different contiguous x-region in each round and score its readings. This tests how well a model spans a gap.'
+      : '**What is k-fold cross-validation?** This notebook uses one holdout. If its error guides your choice of degree, it serves as validation data. In k-fold cross-validation, each training reading gets one turn in a validation fold. Fit on the other folds and compare degrees by their average validation error. Reserve a separate test set for the final choice.');
     md('fit-stage', '## 4. Fit polynomial models to the training readings\n\nFor each degree, minimize the sum of squared training residuals. The numerical helper uses Python integers for the same fixed-point arithmetic and precision rule as the browser. The plotted predictions are converted to floating point.');
     code('polynomial-solver', polynomialMath, true);
     code('fit', takeFit);

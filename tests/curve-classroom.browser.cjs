@@ -104,6 +104,10 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
   assert.notEqual(newData.seed, pinnedSource.seed);
   assert.deepEqual(newData.source, pinnedSource.source);
   await summary('split').click();
+  const validationHelp = page.getByText('What is cross-validation?', {exact:true});
+  await validationHelp.click();
+  assert.ok(await page.getByText(/This exercise uses one holdout/).isVisible());
+  await validationHelp.click();
   await action('split','Generate new split').click();
   const newSplit = await lastSample();
   assert.notDeepEqual(newSplit.test, newData.test);
@@ -204,6 +208,8 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
   const data = await download();
   const notebook = await download('export-notebook');
   assert.equal(notebook.nbformat, 4);
+  assert.deepEqual(notebook.cells.filter(c => c.cell_type === 'code').slice(0, 2).map(c => c.id), ['check-packages', 'settings']);
+  assert.match(notebook.cells.find(c => c.id === 'validation').source, /k-fold cross-validation/);
   assert.deepEqual(notebook.metadata.signals_and_models.settings, data);
   assert.deepEqual(await selectedScores(), scores);
   assert.equal(data.exercise, 'curve-fitting');
@@ -254,6 +260,11 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
   await firstCompareIsInView();
   assert.equal(await get('training-count').innerText(), '63 training readings');
   assert.equal(await get('test-count').innerText(), '27 test readings');
+  await summary('split').click();
+  await validationHelp.click();
+  assert.ok(await page.getByText(/For gap filling, holding out a different contiguous x-region/).isVisible());
+  const gapNotebook = await download('export-notebook');
+  assert.match(gapNotebook.cells.find(c => c.id === 'validation').source, /blocked cross-validation/);
   await summary('missing').click();
   await get('missing-percentage').fill('100');
   await action('missing','Apply changes').click();

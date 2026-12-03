@@ -22,6 +22,8 @@ Open the downloaded `.ipynb` in Jupyter. Run the first code cell to check the pa
 
 This version exports sine, step and polynomial sources fitted with polynomials. It replays all five noise choices, all gap and holdout patterns, and training-only outlier exclusion. Python’s arbitrary-precision integers handle the highest polynomial degrees. The notebook runs independently of the viewer after download. [Browser and Python comparison](tests/check_exported_notebook.py)
 
+For a class discussion, open **Training–test split** and expand **What is cross-validation?** Compare the single holdout used here with five-fold cross-validation on one dataset. The notebook’s last experiment draws entirely new measurements to test how often a finding carries over.
+
 ### Replay a shared fit
 
 Extract the classroom ZIP, open `index.html` in Chrome and choose **Import settings** at the bottom of the sidebar. Open `classroom/cauchy-curve.json`. Everyone starts with the same 100 noisy readings, a degree-7 polynomial and both answers hidden. [Example settings](classroom/cauchy-curve.json)

@@ -78,6 +78,12 @@ document.querySelector('.curve-workspace').innerHTML = `
         <p id="split-draft" class="status pending" role="status" hidden></p>
         <p id="split-generation-note" class="field-hint"></p>
         <p id="split-lesson" class="field-hint">Compare random and regional holdouts on the same measurements.</p>
+        <details>
+          <summary>What is cross-validation?</summary>
+          <p class="field-hint">This exercise uses one holdout. If its error helps you choose a model, those readings serve as a validation set.</p>
+          <p class="field-hint">In five-fold cross-validation, divide the training readings into five groups. Fit each candidate on four groups and predict the fifth. Give every group a turn, then compare the candidates’ average validation MSE. Reserve a separate test set for the final model.</p>
+          ${document.body.dataset.exercise === 'missing' ? '<p class="field-hint">For gap filling, holding out a different contiguous x-region in each round tests how well a model spans missing stretches.</p>' : ''}
+        </details>
       </details>
       <details class="panel workflow-step" name="workflow" id="model-panel" hidden>
         <summary><strong>Model:</strong> <span id="model-summary">Polynomial (20)</span></summary>
