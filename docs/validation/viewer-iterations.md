@@ -2,6 +2,12 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Export an applied experiment from the student viewer
+
+The 3 December 2026 release check used app source `2fd457874931aa7c62e866a73ba8eab515978332`. Offline Chrome 158.0.8127.89 ran the classroom walkthrough from a clean checkout. In the extracted kit, **Export Python notebook** downloaded a degree-7 notebook from each curve exercise. The shared Cauchy draw on Model selection used 66 training and 30 test readings. The three-gap draw on Gap filling used 56 and 26. The five-fold worksheet downloaded a byte-identical copy of its notebook. The 32 files in the classroom ZIP matched the tested Git tree. Its SHA-256 is `26b4319c4b52cb4dbe753e9eb15b0b58df022ff0c362031f8c3346f61656f385`.
+
+All 58 model tests, both browser tests, the exact polynomial reference and the nine-case notebook comparison passed. The two worked exercises reproduced their recorded results, including the comparison on 50 fresh datasets and the five-fold comparison at both noise levels. [Export settings and expected scores](#replay-a-downloaded-curve-experiment-in-jupyter) · [Five-fold results](#introduce-five-fold-cross-validation-on-one-sample) · [Student instructions](../../README.md#take-your-own-experiment-into-python)
+
 ## Introduce five-fold cross-validation on one sample
 
 The five-fold notebook uses a degree-7 polynomial drawn with source seed 23, 100 Gaussian-noisy readings with measurement seed 23, and the viewer’s random 70/30 split. Each of the 70 training readings appears in exactly one validation group of 14. In each round, all degrees from 0 to 20 use the same 56 training readings. After averaging the five validation MSEs, the notebook refits the selected degree on all 70 readings and evaluates it on the 30 reserved test readings.

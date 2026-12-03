@@ -16,7 +16,7 @@ The notebook needs NumPy, pandas and Matplotlib. The browser worksheet contains 
 
 ### Take your own experiment into Python
 
-Open **Model selection** or **Gap filling**, scroll to the bottom of the left sidebar, and choose **Export Python notebook**. Your browser downloads a Jupyter notebook (`.ipynb`) with the settings you last applied. Click a degree in the error table before exporting to study that fit. You can also export before comparing models. The notebook then selects the highest degree the training sample supports, up to your chosen maximum.
+Open **Model selection** or **Gap filling**, scroll to the bottom of the left sidebar, and choose **Export Python notebook**. Your browser downloads a Jupyter notebook (`.ipynb`) with the settings you last applied. Click a degree in the error table before exporting to study that fit. You can also export before comparing models. The notebook then selects the highest degree the training sample supports, up to your chosen maximum. [Open Model selection](https://vnannen.github.io/signals-and-models/) · [Open Gap filling](https://vnannen.github.io/signals-and-models/missing-data.html)
 
 Open the downloaded `.ipynb` in Jupyter. Run the first code cell to check the packages in the active kernel. If packages are missing, the message gives a `%pip install` command to run in a new cell. Restart the kernel after installing them and run all cells. The settings cell contains your source parameters, measurement seed, split and model choices. Pause before revealing the test scores and predict which degree will do best. The last cell compares two degrees on ten fresh datasets. Edit `comparison_degree` or `repeat_draws` in the settings cell to try another comparison.
 
