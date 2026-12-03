@@ -183,7 +183,8 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
   assert.deepEqual(await selectedScores(), uncompressed);
   await get('compress-outliers').click();
   assert.deepEqual(await selectedScores(), uncompressed);
-  assert.equal(await get('compressed-key').innerText(), 'Compressed outliers (7)');
+  // This split has four of the twelve compressed readings in its training set.
+  assert.equal(await get('compressed-key').innerText(), 'Compressed outliers (4)');
   await get('reveal').click();
   await get('reveal-source').click();
   assert.equal(await get('compressed-key').innerText(), 'Compressed outliers (12)');
@@ -356,4 +357,106 @@ test('compare, compress, exclude, export, and reopen the same classroom experime
   assert.equal((await download()).model.family, 'tree');
   assert.deepEqual(await selectedScores(), treeScores);
   assert.deepEqual(errors, []);
+});
+
+test('the observation axes fit the available readings and source before either reveal', async t => {
+  const { chromium } = require('../desktop/node_modules/playwright-core');
+  const browser = await chromium.launch({executablePath: process.env.VIEWER_CHROME});
+  t.after(() => browser.close());
+  const page = await browser.newPage({offline: true, viewport: {width: 1280, height: 720}});
+  const base = require('../classroom/cauchy-curve.json');
+  const engine = createModel();
+  const view = {...base.view, compressOutliers:false, selectedLevel:null};
+  const get = id => page.locator('#' + id);
+
+  async function openRecipe(file, recipe) {
+    await page.goto(pathToFileURL(path.resolve(__dirname, '..', file)).href);
+    await get('settings-file').setInputFiles({name:'scale.json', mimeType:'application/json', buffer:Buffer.from(JSON.stringify(recipe))});
+    await page.waitForFunction(() => document.getElementById('file-status').textContent.startsWith('Imported'));
+  }
+
+  // Read the transformation the canvas actually used to position its points.
+  async function frame() {
+    return page.evaluate(() => {
+      const original = plot;
+      let frame;
+      plot = (...args) => {
+        const graph = original(...args);
+        if (args[0].id === 'data-plot') {
+          frame = {domain:args[2], ticks:args[6], height:graph.area.bottom - graph.area.top};
+        }
+        return graph;
+      };
+      try { drawData(); } finally { plot = original; }
+      return frame;
+    });
+  }
+
+  function checkFit(frame, points) {
+    const [low, high] = frame.domain;
+    const values = points.map(p => p[1]);
+    const padding = [Math.min(...values) - low, high - Math.max(...values)];
+    for (const margin of padding) {
+      const pixels = margin / (high - low) * frame.height;
+      assert.ok(Math.abs(pixels - 6) < 0.02, 'Edge clearance in CSS pixels: ' + pixels);
+    }
+    assert.ok(frame.ticks.length >= 2 && frame.ticks.every(t => t >= low && t <= high));
+  }
+
+  async function toggleBoth(initial, order) {
+    for (const id of [...order, ...order]) {
+      await get(id).click();
+      assert.deepEqual(await frame(), initial);
+    }
+  }
+
+  await openRecipe('index.html', {...base, view});
+  const all = engine.measure({...base.measurement, source:base.source}).observations;
+  const source = engine.sourcePoints(base.source);
+  const initial = await frame();
+  checkFit(initial, [...source, ...all]);
+  assert.equal(await get('source-key').isVisible(), false);
+  assert.equal(await get('test-key').isVisible(), false);
+  await toggleBoth(initial, ['reveal', 'reveal-source']);
+  await get('fit-sweep').click();
+  await page.waitForFunction(() => selectedLevel === 20 && !worker && !fitJob);
+  assert.deepEqual(await frame(), initial);
+
+  await get('compress-outliers').click();
+  const retained = medianOutliers(all, 10).retained;
+  const compressed = await frame();
+  checkFit(compressed, [...source, ...retained]);
+  assert.ok(compressed.domain[1] < initial.domain[1]);
+  await toggleBoth(compressed, ['reveal-source', 'reveal']);
+  await get('full-fit').check();
+  const full = await frame();
+  const fittedCurve = await page.evaluate(() => results.find(r => r.level === selectedLevel).curve);
+  checkFit(full, [...source, ...retained, ...fittedCurve]);
+  assert.ok(full.domain[1] > compressed.domain[1]);
+  await toggleBoth(full, ['reveal', 'reveal-source']);
+
+  // This source reaches ten only inside the center gap. Every available reading is two.
+  const spike = {type:'step', initial:2, jumps:[{location:-0.025,delta:8},{location:0.025,delta:-8}]};
+  const gap = {...base, version:2, exercise:'missing-data', source:spike,
+    measurement:{...base.measurement, noise:'none', scale:0}, missingData:{pattern:'center',percent:35}, view};
+  await page.setViewportSize({width:390, height:844});
+  await openRecipe('missing-data.html', gap);
+  const inGaps = await frame();
+  checkFit(inGaps, engine.sourcePoints(spike));
+  assert.ok(await page.evaluate(() => missingData.observations.every(p => p[1] === 2)));
+  await toggleBoth(inGaps, ['reveal-source', 'reveal']);
+
+  await openRecipe('missing-data.html', {...gap, source:{type:'step', initial:0, jumps:[]}});
+  const flat = await frame();
+  assert.ok(flat.domain.every(Number.isFinite) && flat.domain[0] < 0 && flat.domain[1] > 0);
+  await toggleBoth(flat, ['reveal', 'reveal-source']);
+
+  // An opposing pair of finite fit extrema can have a span larger than Number.MAX_VALUE.
+  const edgeSpace = await page.evaluate(() => {
+    try {
+      const {y, area} = observationPlot(document.getElementById('data-plot'), [[[-1,-1e308], [1,1e308]]]);
+      return [area.bottom - y(-1e308), y(1e308) - area.top];
+    } finally { drawData(); }
+  });
+  assert.ok(edgeSpace.every(pixels => Math.abs(pixels - 6) < 0.02));
 });

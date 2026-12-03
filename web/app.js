@@ -525,12 +525,13 @@ function showFitError(message) {
 function drawData() {
   if (experimentStage.hidden || !acceptedSource) return;
   const regions = missingData?.regions ?? [];
-  const sample = activeSplit && !revealed ? activeSplit.training : missingData?.observations || [];
+  const available = missingData?.observations ?? [];
   const fit = results.find(result => result.level === selectedLevel);
   const visibleSource = !measurement || sourceRevealed ? sourceCurve : [];
-  const display = medianOutliers(sample, compressed ? 10 : 0);
-  const extent = fit && byId('full-fit').checked ? [...display.retained, ...fit.curve] : display.retained;
-  const graph = sourcePlot(byId('data-plot'), visibleSource, extent);
+  const display = medianOutliers(available, compressed ? 10 : 0);
+  const traces = [sourceCurve, display.retained];
+  if (fit && byId('full-fit').checked) traces.push(fit.curve);
+  const graph = observationPlot(byId('data-plot'), traces);
   const { context, x, area } = graph;
   dataArea = area;
   shadeGaps(graph, regions);
@@ -586,18 +587,20 @@ function drawData() {
     dots(graph, display.retained, '#485b71');
   }
   context.fillStyle = '#b62727';
-  for (const [px, py] of display.excluded) {
+  const visibleReadings = activeSplit && !revealed ? activeSplit.training : available;
+  const pinned = display.excluded.size ? visibleReadings.filter(p => display.excluded.has(p)) : [];
+  for (const [px, py] of pinned) {
     context.beginPath();
     context.arc(x(px), py < display.median ? area.bottom - 3.5 : area.top + 3.5, 3.5, 0, 2 * Math.PI);
     context.fill();
   }
   byId('excluded-key').hidden = !ignored.size;
-  byId('compressed-key').hidden = !display.excluded.size;
-  byId('compressed-key').textContent = 'Compressed outliers (' + display.excluded.size + ')';
+  byId('compressed-key').hidden = !pinned.length;
+  byId('compressed-key').textContent = 'Compressed outliers (' + pinned.length + ')';
   byId('data-plot').setAttribute('aria-label', [
     visibleSource.length ? 'Clean source and visible observations' : 'Visible observations',
     fit && 'selected fit', clipped && 'red border segments mark where the fit leaves the view',
-    display.excluded.size && display.excluded.size + ' outliers pinned at the border'
+    pinned.length && pinned.length + ' outliers pinned at the border'
   ].filter(Boolean).join(', '));
 }
 

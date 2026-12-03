@@ -1,5 +1,7 @@
 'use strict';
 
+const plotInsets = {top: 12, bottom: 44};
+
 function format(value) {
   if (value === 0) return '0';
   if (Math.abs(value) >= 10000 || Math.abs(value) < 0.001) return value.toExponential(2);
@@ -26,9 +28,12 @@ function plot(canvas, xDomain, yDomain, xLabel, yLabel, xTicks, yTicks, yFormat 
   context.font = '13px system-ui, sans-serif';
   const labelWidth = canvas.id === 'error-plot' ? Math.max(...yTicks.map(t => context.measureText(yFormat(t)).width)) : 0;
   const left = Math.max(66, Math.min(width * 0.4, 28 + labelWidth));
-  const area = { left, right: width - 14, top: 12, bottom: height - 44 };
+  const area = { left, right: width - 14, top: plotInsets.top, bottom: height - plotInsets.bottom };
   const x = value => area.left + (value - xDomain[0]) / (xDomain[1] - xDomain[0]) * (area.right - area.left);
-  const y = value => area.bottom - (value - yDomain[0]) / (yDomain[1] - yDomain[0]) * (area.bottom - area.top);
+  // Large opposite-signed fit values can overflow when their endpoints are subtracted.
+  const yScale = Number.isFinite(yDomain[1] - yDomain[0]) ? 1 : 0.5;
+  const yStart = yDomain[0] * yScale, ySpan = yDomain[1] * yScale - yStart;
+  const y = value => area.bottom - (value * yScale - yStart) / ySpan * (area.bottom - area.top);
   context.fillStyle = '#465875';
   context.strokeStyle = '#e3ebf4';
   context.lineWidth = 1;
@@ -96,7 +101,7 @@ function dots({ context, x, y }, points, color, diamond = false) {
 }
 
 function linearTicks(min, max) {
-  const rough = Math.max((max - min) / 4, Number.MIN_VALUE);
+  const rough = Math.max(max / 4 - min / 4, Number.MIN_VALUE);
   const factor = Math.max(10 ** Math.floor(Math.log10(rough)), Number.MIN_VALUE);
   const step = ([1, 2, 2.5, 5, 10].find(n => n * factor >= rough) || 10) * factor;
   const start = Math.floor(min / step);
@@ -104,16 +109,20 @@ function linearTicks(min, max) {
   return Array.from({ length: end - start + 1 }, (_, i) => (start + i) * step);
 }
 
-function sourcePlot(canvas, curve, observations = [], xDomain = [-1, 1], xLabel = 'x', yLabel = 'y') {
+function yExtent(traces) {
   let min = Infinity, max = -Infinity;
-  for (const trace of [curve, observations]) {
+  for (const trace of traces) {
     for (const [, value] of trace) {
       if (!Number.isFinite(value)) continue;
       min = Math.min(min, value);
       max = Math.max(max, value);
     }
   }
-  if (min === Infinity) min = max = 0;
+  return min === Infinity ? [0, 0] : [min, max];
+}
+
+function sourcePlot(canvas, curve, observations = [], xDomain = [-1, 1], xLabel = 'x', yLabel = 'y') {
+  const [min, max] = yExtent([curve, observations]);
   const magnitude = Math.max(Math.abs(min), Math.abs(max));
   const padding = max === min ? magnitude * 0.05
     : Math.max((max - min) * 0.025, magnitude * (Number.EPSILON * 16));
@@ -121,6 +130,20 @@ function sourcePlot(canvas, curve, observations = [], xDomain = [-1, 1], xLabel 
   const ticks = linearTicks(min - margin, max + margin);
   const xTicks = Array.from({ length: 5 }, (_, i) => xDomain[0] + i * (xDomain[1] - xDomain[0]) / 4);
   return plot(canvas, xDomain, [ticks[0], ticks.at(-1)], xLabel, yLabel, xTicks, ticks);
+}
+
+function observationPlot(canvas, traces) {
+  const [min, max] = yExtent(traces);
+  const magnitude = Math.max(Math.abs(min), Math.abs(max));
+  const height = canvas.clientHeight - plotInsets.top - plotInsets.bottom;
+  // Six CSS pixels on each side clear the outline of a test diamond.
+  const inset = 6;
+  const fraction = inset / Math.max(1, height - 2 * inset);
+  const padding = min === max ? magnitude * 0.05 : max * fraction - min * fraction;
+  const margin = magnitude === 0 ? 1 : Math.max(padding, magnitude * Number.EPSILON, Number.MIN_VALUE);
+  const low = Math.max(-Number.MAX_VALUE, min - margin), high = Math.min(Number.MAX_VALUE, max + margin);
+  const ticks = linearTicks(low, high).filter(tick => tick >= low && tick <= high);
+  return plot(canvas, [-1, 1], [low, high], 'x', 'y', [-1, -0.5, 0, 0.5, 1], ticks);
 }
 
 function shadeGaps({ context, x, area }, regions) {

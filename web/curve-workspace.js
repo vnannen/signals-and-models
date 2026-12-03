@@ -143,7 +143,7 @@ document.querySelector('.curve-workspace').innerHTML = `
           <h2 id="data-title">Observations and fit</h2>
           <div class="plot-controls">
             <label id="full-fit-field" class="scale-choice" hidden><input id="full-fit" type="checkbox"> Include full fit in y range</label>
-            <button type="button" id="compress-outliers" aria-pressed="false" title="Place the 10% of visible readings furthest from their median y at the plot border" hidden>Compress outliers</button>
+            <button type="button" id="compress-outliers" aria-pressed="false" title="Pin or restore the 10% of available readings furthest from their median y" hidden>Compress outliers</button>
           </div>
         </div>
         <div class="legend" aria-label="Plot legend">
