@@ -1,6 +1,7 @@
 """Replay exported notebook cells and compare them with the original JavaScript experiment."""
 
 from contextlib import redirect_stdout
+from importlib.util import find_spec
 import io
 import json
 from pathlib import Path
@@ -78,9 +79,26 @@ assert.throws(() => build({...base,model:{...base.model,family:'spline'}}),/supp
 """
 
 
+def check_missing_packages(book, required):
+    first = next(cell for cell in book.cells if cell.cell_type == "code")
+    assert first.id == "check-packages"
+    for missing in [["pandas"], required]:
+        def locate(name):
+            return None if name in missing else find_spec(name)
+
+        with patch("importlib.util.find_spec", side_effect=locate):
+            try:
+                exec(compile(first.source, first.id, "exec"), {})
+            except ModuleNotFoundError as error:
+                assert "%pip install " + " ".join(missing) in str(error).splitlines()
+            else:
+                raise AssertionError(f"Missing packages went undetected: {missing}")
+
+
 def compare(case):
     book = nbformat.from_dict(case["book"])
     nbformat.validate(book)
+    assert [cell.id for cell in book.cells if cell.cell_type == 'code'][:2] == ['check-packages', 'settings']
     env = {}
     with redirect_stdout(io.StringIO()), patch("IPython.display.display"), \
             patch("matplotlib.pyplot.show", side_effect=lambda: plt.close("all")):
@@ -107,5 +125,9 @@ def compare(case):
 
 if __name__ == "__main__":
     output = subprocess.check_output(["node", "-e", REFERENCE], cwd=ROOT, text=True)
-    for case in json.loads(output):
+    cases = json.loads(output)
+    required = ["numpy", "pandas", "matplotlib"]
+    check_missing_packages(nbformat.read(ROOT / "web/one-sample-many-samples.ipynb", as_version=4), required)
+    check_missing_packages(nbformat.from_dict(cases[0]["book"]), required + ["IPython"])
+    for case in cases:
         compare(case)

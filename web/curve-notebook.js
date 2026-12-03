@@ -32,6 +32,26 @@ const curveNotebook = (() => {
     return higher * x * x + (a[1] if len(a) > 1 else 0) * x + a[0]`,
   };
 
+  const packageCheck = String.raw`# Check the packages in this notebook's Python kernel.
+from importlib import import_module
+from importlib.util import find_spec
+
+required_modules = ("numpy", "pandas", "matplotlib.pyplot", "IPython.display")
+packages = [module.split(".")[0] for module in required_modules]
+missing = [package for package in packages if find_spec(package) is None]
+if missing:
+    raise ModuleNotFoundError(
+        "Run this command in a new notebook cell:\n\n%pip install " + " ".join(missing)
+        + "\n\nThen restart the kernel and run all cells again."
+    )
+
+for module in required_modules:
+    try:
+        import_module(module)
+    except (ImportError, OSError, ValueError) as error:
+        raise ImportError(f"This kernel found the package but could not load {module}. {error}") from error
+print("Ready to run. This kernel can import " + ", ".join(packages) + ".")`;
+
   const imports = `import math
 from decimal import Decimal, ROUND_HALF_UP
 import numpy as np
@@ -376,7 +396,8 @@ if len(trials):
     // The exported source specification contains enum strings, finite numbers and arrays.
     const {type, ...sourceParameters} = recipe.source;
     const parameters = JSON.stringify(sourceParameters, null, 2);
-    md('welcome', '# ' + title + '\n\nRun the cells in order in Jupyter with Python 3, NumPy, pandas and Matplotlib. The first run replays the applied browser experiment. Edit the settings below and run again to test your prediction. The last experiment repeats it on fresh measurement seeds.');
+    md('welcome', '# ' + title + '\n\nRun the first code cell to check the packages in your Jupyter kernel. Then run the remaining cells in order to replay your browser experiment. Edit the settings and run again to test your prediction. The last experiment repeats it on fresh measurement seeds.');
+    code('check-packages', packageCheck);
     code('settings', [
       'source_parameters = ' + parameters,
       'measurement_seed = ' + m.seed, 'observation_count = ' + m.count,
