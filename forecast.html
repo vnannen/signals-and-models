@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Time-series forecasting · Signals &amp; Models</title>
   <link rel="stylesheet" href="web/style.css">
+  <link rel="stylesheet" href="web/forecast.css">
   <script defer src="web/event-sources.js"></script>
   <script defer src="web/sources.js"></script>
   <script defer src="web/model.js"></script>
@@ -13,9 +14,10 @@
   <script defer src="web/plot.js"></script>
   <script defer src="web/forecast-models.js"></script>
   <script defer src="web/series-csv.js"></script>
+  <script defer src="web/forecast-plot.js"></script>
   <script defer src="web/forecast.js"></script>
 </head>
-<body>
+<body data-exercise="forecast">
   <header class="masthead">
     <div class="frame heading">
       <h1>Signals &amp; Models</h1>
@@ -23,20 +25,33 @@
         <a href="missing-data.html">Gap filling</a><a href="source-separation.html">Source separation</a><a href="forecast.html" aria-current="page">Time-series forecasting</a></nav>
     </div>
   </header>
-  <main class="frame workspace">
+  <main class="frame workspace forecast-workspace">
     <aside aria-label="Forecast settings">
       <form id="forecast-settings" class="panel">
-        <h2>Forecast experiment</h2>
+        <h2>Forecast setup</h2>
         <label>Data source
-          <select name="mode"><option value="synthetic">Simulated series</option><option value="csv">CSV file</option></select>
+          <select name="mode">
+            <option value="campus">Campus electricity (simulated)</option>
+            <option value="synthetic">AR or ARMA simulation</option>
+            <option value="csv">CSV file</option>
+          </select>
         </label>
+        <div id="campus-fields">
+          <h3 id="forecast-week"></h3>
+          <p>Classes start this morning. You have four weeks of hourly power readings. Would you trust the same forecast for the next hour and the whole week?</p>
+          <div class="paired week-controls">
+            <button type="button" id="forecast-previous">Previous week</button>
+            <button type="button" id="forecast-next">Next week</button>
+          </div>
+        </div>
         <fieldset id="csv-fields" hidden disabled>
           <legend>Open observed data</legend>
           <label>Series CSV<input name="series" type="file" accept=".csv,text/csv" required></label>
           <p class="status">Use a date,value CSV with one observation at each regular interval.</p>
+          <p class="status csv-draft">The graph still shows the last applied series.</p>
           <p id="import-status" class="status" role="status" hidden></p>
         </fieldset>
-        <fieldset id="simulation-fields">
+        <fieldset id="simulation-fields" hidden disabled>
           <legend>Generate a time series</legend>
           <label>Source process
             <select name="source"><option value="arma">ARMA(1,1)</option><option value="ar">AR(1)</option></select>
@@ -50,7 +65,7 @@
             <label>Seed<input name="seed" type="number" min="0" max="4294967295" value="23" required></label>
           </div>
         </fieldset>
-        <fieldset>
+        <fieldset id="cutoff-fields" hidden disabled>
           <legend>Choose the training cutoff</legend>
           <div class="paired">
             <label>Training steps<input name="training" type="number" min="20" max="500" value="100" required></label>
@@ -58,34 +73,61 @@
           </div>
           <p id="cutoff-note" class="status">All forecasts start after the last training observation.</p>
           <label>Seasonal cycle in steps<input name="period" type="number" min="0" value="0" required></label>
-          <p class="status">Use 0 for no seasonal models. For hourly data, 24 means daily and 168 means weekly.</p>
+          <p class="status" id="cycle-note">Use 0 for no seasonal models. For hourly data, 24 means daily and 168 means weekly.</p>
         </fieldset>
-        <button id="forecast-submit" type="submit" class="primary">Generate and forecast</button>
+        <button type="submit" hidden>Apply changes</button>
+        <button id="forecast-new" type="button" hidden>Generate new series</button>
         <p id="forecast-error" class="status error" role="alert" hidden></p>
       </form>
+      <section class="panel forecast-guide" aria-labelledby="forecast-rule">
+        <h2 id="forecast-rule"></h2>
+        <p id="forecast-explanation"></p>
+        <p id="forecast-first"></p>
+      </section>
+      <section class="panel forecast-guide" aria-live="polite">
+        <h2 id="forecast-prompt"></h2>
+        <p id="forecast-feedback"></p>
+        <p id="forecast-pick" hidden></p>
+      </section>
     </aside>
     <section class="results" aria-label="Forecast results">
       <section class="panel plot-panel">
         <div class="panel-title">
-          <h2>Series and forecasts</h2>
-          <button id="forecast-reveal" type="button" aria-pressed="false">Reveal test</button>
+          <h2 id="forecast-title">Campus power (kW)</h2>
+          <div class="plot-controls">
+            <div id="forecast-horizons" role="group" aria-label="Forecast window to plot"></div>
+            <button id="forecast-reveal" type="button" class="primary" aria-pressed="false">Reveal test</button>
+          </div>
         </div>
         <div class="legend" aria-label="Plot legend">
-          <span class="train-key">Training</span><span class="band-key">Forecast window</span>
-          <span class="fit-key">Selected forecast</span><span id="forecast-test-key" class="test-key" hidden>Test</span>
+          <span>History</span><span class="fit-key" id="forecast-model-key"></span>
+          <span id="forecast-test-key" class="test-key" hidden>Actual</span><span class="band-key">Forecast window</span>
+          <label><input id="forecast-history" type="checkbox"> Show all history</label>
         </div>
         <canvas id="forecast-plot" role="img" aria-label="Observed time series and forecast from the training cutoff"></canvas>
         <p id="forecast-status" class="status" role="status"></p>
       </section>
       <section class="panel plot-panel">
-        <h2>Forecast comparison</h2>
-        <p class="status">Training MSE uses fitted values. Test MSE uses the forecast from the training cutoff.</p>
+        <div class="panel-title">
+          <h2>Compare forecasts</h2>
+          <label class="forecast-metric">Error measure
+            <select id="forecast-metric"><option value="rmse">RMSE</option><option value="mse">MSE</option></select>
+          </label>
+        </div>
         <div class="table-wrap">
           <table class="model-table">
-            <thead><tr><th scope="col">Model</th><th scope="col">Fitted φ</th><th scope="col">Fitted θ</th><th scope="col">Training MSE</th><th scope="col">Test MSE</th></tr></thead>
+            <thead><tr id="forecast-columns"></tr></thead>
             <tbody id="forecast-scores"></tbody>
           </table>
         </div>
+        <p id="forecast-score-note" class="status"></p>
+        <details id="forecast-method">
+          <summary>How are these errors calculated?</summary>
+          <p>All forecasts start at the same cutoff. Each test column scores every step from that cutoff through the named horizon. A 24-hour score uses all 24 errors. None of those readings updates the forecast.</p>
+          <p>Mean squared error (MSE) averages squared prediction errors. Its square root (RMSE) uses the same units as the readings. Lower values are better. The two measures rank the same forecasts in the same order.</p>
+          <p id="forecast-training-note"></p>
+          <p id="forecast-coefficients"></p>
+        </details>
       </section>
     </section>
   </main>

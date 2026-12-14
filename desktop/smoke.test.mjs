@@ -135,11 +135,12 @@ test("the offline viewer separates curve recovery from missing data, preserves d
   await page.getByRole("link", { name: "Time-series forecasting" }).click();
   assert.equal(await page.title(), "Time-series forecasting · " + name);
   await page.getByRole("heading", { name, exact: true, level: 1 }).waitFor();
+  await page.getByLabel("Data source").selectOption("synthetic");
   await page.getByRole("button", { name: "Reveal test" }).click();
   assert.equal(await page.locator("#forecast-test-key").isVisible(), true);
   await page.getByRole("button", {name: "Hide test", exact: true}).click();
   assert.equal(await page.locator("#forecast-test-key").isVisible(), false);
-  assert.equal(await page.locator("#forecast-scores tr").first().locator("td").last().innerText(), "Hidden");
+  assert.equal(await page.locator("#forecast-scores tr").first().locator("td").last().getAttribute("aria-label"), "Test score hidden");
   await page.getByRole("button", {name: "Reveal test", exact: true}).click();
   const forecasts = page.locator("#forecast-scores tr");
   const arma = forecasts.filter({ has: page.getByRole("button", { name: "ARMA(1,1)", exact: true }) });

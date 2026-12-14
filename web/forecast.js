@@ -1,28 +1,31 @@
 'use strict';
 
-const settings = document.getElementById('forecast-settings');
-const scores = document.getElementById('forecast-scores');
-const reveal = document.getElementById('forecast-reveal');
-const csvMode = () => settings.elements.mode.value === 'csv';
-const calendarLabel = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const hourLabel = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' });
-let imported;
-let forecastDates;
-let training;
-let testSample;
-let forecasts;
-let selection = 3;
-let revealed = false;
+const element = id => document.getElementById(id);
+const settings = element('forecast-settings');
+const scores = element('forecast-scores');
+const reveal = element('forecast-reveal');
+const metric = element('forecast-metric');
+const horizons = element('forecast-horizons');
+const historyToggle = element('forecast-history');
+const input = settings.elements;
+const fileField = input.series;
+const csvMode = () => input.mode.value === 'csv';
 const forecastFields = settings.querySelectorAll('input:not([type="file"]), select');
-let applied;
-const fileField = settings.elements.series;
-const commitButton = document.getElementById('forecast-submit');
 const showForecastEdits = panelEdits(settings, () => settings.requestSubmit(), discardForecastEdits);
+const engine = createModel();
+const weekHours = 7 * 24;
+const campusData = generateCampusDemand(12 * weekHours, engine.randomSequence(23));
+let week = 5;
+let imported, applied, forecastDates, training, testSample, forecasts;
+let windows, shownSteps, selection, firstChoice;
+let revealed = false;
 
 function refreshDraft() {
   const dirty = Boolean(applied && (JSON.stringify(fieldValues(forecastFields)) !== JSON.stringify(applied.fields)
     || fileField.files[0] !== applied.file));
-  showForecastEdits(dirty, !commitButton.disabled && settings.matches(':valid'));
+  const valid = settings.matches(':valid') && (!csvMode() || Boolean(imported));
+  showForecastEdits(dirty, valid, dirty && csvMode() ? 'Fit and forecast' : '');
+  element('forecast-new').hidden = dirty || input.mode.value !== 'synthetic';
 }
 
 function discardForecastEdits() {
@@ -32,8 +35,7 @@ function discardForecastEdits() {
   fileField.files = files.files;
   imported = applied.data;
   configureMode();
-  settings.elements.theta.disabled = settings.elements.source.value === 'ar';
-  const notice = document.getElementById('import-status');
+  const notice = element('import-status');
   notice.textContent = applied.notice;
   notice.hidden = !csvMode() || !applied.notice;
   updateCutoff();
@@ -41,32 +43,55 @@ function discardForecastEdits() {
   refreshDraft();
 }
 
+function displayTimestamp(time) {
+  const iso = new Date(time).toISOString();
+  return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso.slice(0, 16).replace('T', ' ');
+}
+
 function drawForecast() {
-  const cutoff = training.length;
-  const horizon = testSample.length;
-  const visible = revealed ? [...training, ...testSample] : training;
-  const estimates = forecasts[selection].forecast;
-  const values = [...visible, ...estimates];
-  const extent = values.reduce(([min, max], value) =>
-    [Math.min(min, value), Math.max(max, value)], [Infinity, -Infinity]);
-  const ticks = linearTicks(extent[0] - 0.01, extent[1] + 0.01);
-  const lastStep = cutoff + horizon;
-  const timeStep = Math.ceil(lastStep / 5);
-  const times = [1];
-  for (let t = timeStep; t < lastStep - timeStep / 3; t += timeStep) times.push(t);
-  times.push(lastStep);
-  const label = forecastDates && forecastDates.at(-1) - forecastDates[0] < 86400000 ? hourLabel : calendarLabel;
-  const stepLabel = forecastDates ? step => label.format(forecastDates[step - 1]) : format;
-  const graph = plot(document.getElementById('forecast-plot'), [0.5, lastStep + 0.5], [ticks[0], ticks.at(-1)],
-    forecastDates ? 'Date' : 'Time step', 'Value', times, ticks, format, stepLabel);
-  const { context, x, area } = graph;
-  context.fillStyle = '#ffead6';
-  context.fillRect(x(cutoff + 0.5), area.top, area.right - x(cutoff + 0.5), area.bottom - area.top);
-  path(graph, training.map((value, i) => [i + 1, value]), '#1162b6');
-  const future = estimates.map((value, i) => [cutoff + 1 + i, value]);
-  path(graph, future, '#6040ae', true);
-  dots(graph, future, '#6040ae');
-  if (revealed) dots(graph, testSample.map((value, i) => [cutoff + 1 + i, value]), '#a3490c', true);
+  const campus = applied.mode === 'campus';
+  const history = plotForecast(element('forecast-plot'), {
+    training, actual: testSample, forecasts, selection, steps: shownSteps, dates: forecastDates,
+    campus, allHistory: historyToggle.checked, revealed,
+  });
+  const test = testSample.length === 1 ? '1 test step' : testSample.length + ' test steps';
+  const cutoff = forecastDates ? ' · Test starts ' + displayTimestamp(forecastDates[training.length]) : '';
+  element('forecast-status').textContent = campus
+    ? `Week ${week} starts at the dashed line · Showing ${history} of ${training.length} training hours`
+    : `${training.length} training steps · ${test}${cutoff} · Showing ${history} training steps`;
+  element('forecast-plot').setAttribute('aria-label',
+    `${forecasts[selection].name}, ${shownSteps} forecast steps from a single cutoff. ${revealed ? 'Actual readings shown.' : 'Actual readings hidden.'}`);
+}
+
+function windowLabel(steps, hourly = applied.hourly) {
+  if (hourly && steps === weekHours) return '7 days';
+  const unit = hourly ? 'hour' : 'step';
+  return steps + ' ' + unit + (steps === 1 ? '' : 's');
+}
+
+function explainForecast() {
+  const {name, phi = 0, theta = 0, forecast, period} = forecasts[selection];
+  const explanations = {
+    'Training mean': 'Use the average of all training readings at every future step.',
+    'Last observation': 'Keep the last measured value constant for the entire forecast.',
+    'Repeat yesterday': 'Use the last 24 readings again each day.' + (applied.mode === 'campus' ? ' Would Sunday’s pattern hold on Monday?' : ''),
+    'Daily average': 'Average each hour across all training days. Every day gets the same 24-hour profile.',
+    'Repeat last week': 'Copy the last seven days, matching both the day of the week and the hour.',
+    'Weekly average': 'Average the readings from the same hour and weekday in previous weeks.',
+    'Repeat last cycle': `Copy the last ${period} readings, then repeat that cycle.`,
+    'Seasonal average': `Average each position in the ${period}-step cycle across the training history.`,
+    'AR(1)': `Use the last reading. Each step multiplies its distance from the fitted long-run level by φ = ${format(phi)}.`,
+    'ARMA(1,1)': `Use the last reading (φ = ${format(phi)}) and the last prediction error (θ = ${format(theta)}). Future shocks have expected value zero.`,
+  };
+  element('forecast-rule').textContent = name;
+  element('forecast-model-key').textContent = name;
+  element('forecast-explanation').textContent = explanations[name];
+  const unit = applied.mode === 'campus' ? ' kW' : '';
+  const next = applied.hourly ? 'Next hour' : 'Next step';
+  const reading = value => Math.abs(value) >= 1e4 && Math.abs(value) < 1e7
+    ? Math.round(value).toLocaleString('en-GB') : format(value);
+  element('forecast-first').textContent = `${next}  ${reading(forecast[0])}${unit}`
+    + (revealed ? ` · Actual  ${reading(testSample[0])}${unit}` : '');
 }
 
 function selectForecast(index) {
@@ -74,123 +99,214 @@ function selectForecast(index) {
   for (const button of scores.querySelectorAll('button')) {
     button.setAttribute('aria-pressed', String(Number(button.dataset.index) === selection));
   }
-  const { name } = forecasts[selection];
-  const testSteps = testSample.length === 1 ? '1 test step' : `${testSample.length} test steps`;
-  const cutoff = forecastDates ? ` · Test starts ${displayTimestamp(forecastDates[training.length])}` : '';
-  document.getElementById('forecast-status').textContent =
-    `${training.length} training steps · ${testSteps}${cutoff} · Showing ${name}`;
+  explainForecast();
   drawForecast();
 }
 
+function showFeedback() {
+  const pick = element('forecast-pick');
+  pick.hidden = !revealed;
+  if (!revealed) {
+    element('forecast-prompt').textContent = 'Make a prediction';
+    element('forecast-feedback').textContent = 'Select a model in the table to preview its forecast. Choose the one you trust, then reveal the test readings.';
+    pick.textContent = '';
+    return;
+  }
+  const winners = steps => forecasts.filter(m => m.errors[steps].mse === applied.minimum[steps]).map(m => m.name);
+  const first = winners(1), last = winners(testSample.length);
+  const firstLabel = applied.hourly ? 'the first hour' : 'the first step';
+  const full = windowLabel(testSample.length);
+  element('forecast-prompt').textContent = 'What happened?';
+  let feedback;
+  if (windows.every(h => winners(h).length === forecasts.length)) {
+    feedback = 'All models tied at every forecast length. Can you explain why?';
+  } else if (first.length === 1 && last.length === 1) {
+    feedback = testSample.length === 1 ? `${first[0]} was closest on this step.`
+      : first[0] === last[0] ? `${first[0]} won both ${firstLabel} and the full ${full}.`
+      : `${first[0]} was closest for ${firstLabel}. ${last[0]} had the lowest error over all ${full}.`;
+  } else {
+    feedback = 'Some models tied. The check marks show every model with the lowest error in each column.';
+  }
+  if (applied.mode === 'campus') {
+    feedback += week < campusData.length / weekHours
+      ? ' Will the same models win next week?'
+      : ' Which result held up across weeks?';
+  }
+  element('forecast-feedback').textContent = feedback;
+  const picked = forecasts[firstChoice];
+  const rank = 1 + forecasts.filter(m => m.errors[shownSteps].mse < picked.errors[shownSteps].mse).length;
+  pick.textContent = `Your first choice, ${picked.name}, ranks ${rank} of ${forecasts.length} over ${windowLabel(shownSteps)}.`;
+}
+
 function renderForecasts() {
+  const campus = applied.mode === 'campus';
   reveal.setAttribute('aria-pressed', String(revealed));
   reveal.textContent = revealed ? 'Hide test' : 'Reveal test';
-  document.getElementById('forecast-test-key').hidden = !revealed;
+  element('forecast-test-key').hidden = !revealed;
+  element('forecast-title').textContent = campus ? 'Campus power (kW)' : 'Series and forecasts';
+  element('forecast-week').textContent = `Week ${week} · Monday, 00:00`;
+  element('forecast-previous').disabled = week === 5;
+  element('forecast-next').disabled = week === campusData.length / weekHours;
+  const columns = element('forecast-columns');
+  columns.replaceChildren();
+  for (const title of ['Model', 'Training', ...windows.map(h => windowLabel(h))]) {
+    const th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = title;
+    columns.append(th);
+  }
+  horizons.hidden = windows.length === 1;
+  for (const button of horizons.children) {
+    const selected = Number(button.dataset.steps) === shownSteps;
+    button.setAttribute('aria-pressed', String(selected));
+    columns.cells[2 + windows.indexOf(Number(button.dataset.steps))].classList.toggle('shown-window', selected);
+  }
   scores.replaceChildren();
-  forecasts.forEach(({ name, phi, theta, trainingMse, testMse }, index) => {
+  const rmse = metric.value === 'rmse';
+  forecasts.forEach(({name, trainingMse, errors}, index) => {
     const row = scores.insertRow();
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.index = index;
     button.textContent = name;
     row.insertCell().append(button);
-    row.insertCell().textContent = phi === undefined ? '—' : format(phi);
-    row.insertCell().textContent = theta === undefined ? '—' : format(theta);
-    row.insertCell().textContent = format(trainingMse);
-    row.insertCell().textContent = revealed ? format(testMse) : 'Hidden';
+    row.insertCell().textContent = format(rmse ? Math.sqrt(trainingMse) : trainingMse);
+    for (const h of windows) {
+      const cell = row.insertCell();
+      cell.dataset.steps = h;
+      cell.classList.toggle('shown-window', h === shownSteps);
+      cell.textContent = revealed ? format(errors[h][metric.value]) : '—';
+      if (!revealed) {
+        cell.classList.add('unrevealed');
+        cell.setAttribute('aria-label', 'Test score hidden');
+      }
+      if (revealed && errors[h].mse === applied.minimum[h]) {
+        cell.classList.add('lowest');
+        cell.setAttribute('aria-label', cell.textContent + ', lowest error');
+      }
+    }
   });
+  const units = campus ? (rmse ? ' in kW' : ' in kW²') : '';
+  const example = applied.hourly && testSample.length >= 24
+    ? 'The 24-hour score covers the entire first day.' : 'Each test score starts at the same cutoff.';
+  element('forecast-score-note').textContent = metric.value.toUpperCase() + units + ' · ' + example
+    + (revealed ? ' A check marks the lowest error in each test column.' : ' Reveal the test readings to see the scores.');
+  const lag = Math.max(1, ...applied.periods);
+  element('forecast-training-note').textContent =
+    `Training error uses fitted values from step ${lag + 1} through ${training.length}, using the same span for all models. During fitting, models can use the preceding observations. After the cutoff they cannot see new readings.`;
+  const ar = forecasts.find(m => m.name === 'AR(1)');
+  const arma = forecasts.find(m => m.name === 'ARMA(1,1)');
+  element('forecast-coefficients').textContent =
+    `AR(1) fitted φ = ${format(ar.phi)}. ARMA(1,1) fitted φ = ${format(arma.phi)} and θ = ${format(arma.theta)}.`;
   selectForecast(selection);
-}
-
-function displayTimestamp(time) {
-  const iso = new Date(time).toISOString();
-  return iso.endsWith('T00:00:00.000Z') ? iso.slice(0, 10) : iso.slice(0, 16).replace('T', ' ');
+  showFeedback();
 }
 
 function showForecastError(message = '') {
-  const output = document.getElementById('forecast-error');
+  const output = element('forecast-error');
   output.textContent = message;
   output.hidden = !message;
 }
 
 function updateCutoff() {
-  const { training: inSample, horizon } = settings.elements;
-  const steps = inSample.valueAsNumber;
+  const steps = input.training.valueAsNumber;
   const count = csvMode() && imported ? imported.values.length : 0;
-  inSample.max = count ? count - 1 : 500;
-  horizon.max = count && Number.isInteger(steps) && steps < count ? count - steps : 200;
+  input.training.max = count ? count - 1 : 500;
+  input.horizon.max = count && Number.isInteger(steps) && steps < count ? count - steps : 200;
   const testStart = count ? imported.times[steps] : undefined;
-  document.getElementById('cutoff-note').textContent = testStart === undefined
+  element('cutoff-note').textContent = testStart === undefined
     ? 'All forecasts start after the last training observation.'
     : `Test starts ${displayTimestamp(testStart)}. All models forecast from this cutoff.`;
+  element('cycle-note').textContent = csvMode() && imported?.cadence === 3600000
+    ? 'Use 24 for a daily cycle or 168 to compare daily and weekly forecasts. Use 0 for neither.'
+    : 'Enter a repeating cycle in steps, or 0 for no seasonal models.';
 }
 
 async function readCsv() {
   showForecastError();
-  const fileInput = settings.elements.series;
-  const file = fileInput.files[0];
-  const notice = document.getElementById('import-status');
-  const button = document.getElementById('forecast-submit');
+  const file = fileField.files[0];
+  const notice = element('import-status');
   imported = undefined;
   notice.hidden = true;
-  button.disabled = true;
+  refreshDraft();
   if (!file) return;
   try {
     const data = parseSeriesCsv(await file.text());
-    if (!csvMode() || file !== fileInput.files[0]) return;
+    if (!csvMode() || file !== fileField.files[0]) return;
     imported = data;
     const length = data.values.length;
     const cutoff = Math.max(20, Math.floor(length * 0.8));
-    settings.elements.training.value = cutoff;
-    settings.elements.horizon.value = length - cutoff;
+    input.training.value = cutoff;
+    input.horizon.value = length - cutoff;
     const hourly = data.cadence === 3600000;
-    const daily = data.cadence === 86400000;
-    settings.elements.period.value = hourly && cutoff >= 336 ? 168
-      : hourly && cutoff >= 48 ? 24
-      : daily ? 7 : 0;
+    input.period.value = hourly && cutoff >= 336 ? 168
+      : hourly && cutoff >= 48 ? 24 : data.cadence === 86400000 ? 7 : 0;
     notice.textContent = `${length} observations · ${data.cadence / 60000} minutes per step`;
     notice.hidden = false;
     updateCutoff();
   } catch (error) {
-    if (csvMode() && file === fileInput.files[0]) showForecastError(error.message);
+    if (csvMode() && file === fileField.files[0]) showForecastError(error.message);
   } finally {
-    button.disabled = csvMode() && !imported;
     refreshDraft();
   }
 }
 
-function runForecasts() {
+function runForecasts(nextWeek = week) {
   showForecastError();
-  const data = new FormData(settings);
-  const cutoff = Number(data.get('training'));
-  const horizon = Number(data.get('horizon'));
+  const mode = input.mode.value;
+  const campus = mode === 'campus';
+  const cutoff = campus ? 4 * weekHours : input.training.valueAsNumber;
+  const horizon = campus ? weekHours : input.horizon.valueAsNumber;
+  const hourly = campus || (csvMode() && imported?.cadence === 3600000);
+  const period = campus || (hourly && input.period.valueAsNumber === 168) ? [24, 168] : input.period.valueAsNumber;
   try {
     let series;
-    if (csvMode()) {
+    if (campus) {
+      series = campusData.slice((nextWeek - 5) * weekHours, nextWeek * weekHours);
+    } else if (csvMode()) {
       if (!imported) throw new Error('Choose a valid series CSV.');
-      if (cutoff + horizon > imported.values.length) {
-        throw new Error(`Only ${imported.values.length - cutoff} observations follow this training cutoff. Shorten the test window.`);
-      }
+      if (cutoff + horizon > imported.values.length) throw new Error('Shorten the test window to fit this series.');
       series = imported.values;
     } else {
-      const uniform = createModel().randomSequence(Number(data.get('seed')));
       series = generateSeries({
-        count: cutoff + horizon, phi: Number(data.get('phi')),
-        theta: data.get('source') === 'ar' ? 0 : Number(data.get('theta')),
-        scale: Number(data.get('scale')),
-      }, uniform);
+        count: cutoff + horizon, phi: input.phi.valueAsNumber,
+        theta: input.source.value === 'ar' ? 0 : input.theta.valueAsNumber,
+        scale: input.scale.valueAsNumber,
+      }, engine.randomSequence(input.seed.valueAsNumber));
     }
     const nextTraining = series.slice(0, cutoff);
     const nextTest = series.slice(cutoff, cutoff + horizon);
-    const nextForecasts = compareForecasts(nextTraining, nextTest, Number(data.get('period')));
+    const models = compareForecasts(nextTraining, nextTest, period);
+    const middle = hourly && horizon > 24 ? 24 : Math.ceil(horizon / 5);
+    const lengths = [...new Set([1, middle, horizon])];
+    for (const rule of models) {
+      rule.errors = Object.fromEntries(lengths.map(h => [h, forecastErrors(nextTest, rule.forecast, h)]));
+    }
+    const minimum = Object.fromEntries(lengths.map(h => [h, Math.min(...models.map(m => m.errors[h].mse))]));
+    const moving = campus && applied?.mode === 'campus';
+    if (!moving) {
+      selection = campus ? 4 : csvMode() && models.length > 4 ? models.length - 1 : 3;
+      shownSteps = horizon;
+      historyToggle.checked = false;
+      metric.value = campus ? 'rmse' : 'mse';
+    }
+    week = nextWeek;
     training = nextTraining;
     testSample = nextTest;
-    forecasts = nextForecasts;
+    forecasts = models;
     forecastDates = csvMode() ? imported.times.slice(0, cutoff + horizon) : undefined;
-    selection = csvMode() && forecasts.length > 4 ? forecasts.length - 1 : 3;
+    windows = lengths;
+    horizons.replaceChildren(...windows.map(h => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.steps = h;
+      button.textContent = windowLabel(h, hourly);
+      return button;
+    }));
     revealed = false;
-    applied = { fields: fieldValues(forecastFields), data: imported, file: fileField.files[0],
-      notice: document.getElementById('import-status').textContent };
+    firstChoice = undefined;
+    applied = {mode, hourly, minimum, periods: Array.isArray(period) ? period : [period],
+      fields:fieldValues(forecastFields), data:imported, file:fileField.files[0], notice:element('import-status').textContent};
     refreshDraft();
     renderForecasts();
   } catch (error) {
@@ -198,48 +314,64 @@ function runForecasts() {
   }
 }
 
+function configureMode() {
+  const mode = input.mode.value;
+  element('campus-fields').hidden = mode !== 'campus';
+  for (const [id, hidden] of [['simulation-fields', mode !== 'synthetic'], ['csv-fields', mode !== 'csv'], ['cutoff-fields', mode === 'campus']]) {
+    const group = element(id);
+    group.disabled = group.hidden = hidden;
+  }
+  input.theta.disabled = input.source.value === 'ar';
+  updateCutoff();
+}
+
 settings.addEventListener('submit', event => {
   event.preventDefault();
-  runForecasts();
+  if (settings.classList.contains('has-edits')) runForecasts();
 });
-function configureMode() {
-  const csv = csvMode();
-  const fileFields = document.getElementById('csv-fields');
-  const simulation = document.getElementById('simulation-fields');
-  const button = document.getElementById('forecast-submit');
-  fileFields.disabled = fileFields.hidden = !csv;
-  simulation.disabled = simulation.hidden = csv;
-  button.textContent = csv ? 'Fit and forecast' : 'Generate and forecast';
-  button.disabled = csv && !imported;
-}
-settings.elements.mode.addEventListener('change', () => {
+input.mode.addEventListener('change', () => {
   showForecastError();
-  configureMode();
-  if (csvMode()) {
-    readCsv();
-  } else {
-    settings.elements.training.value = Math.min(500, settings.elements.training.valueAsNumber || 100);
-    settings.elements.horizon.value = Math.min(200, settings.elements.horizon.valueAsNumber || 15);
-    settings.elements.period.value = 0;
-    updateCutoff();
+  if (input.mode.value === 'synthetic' && applied.mode !== 'synthetic') {
+    input.training.value = 100;
+    input.horizon.value = 15;
+    input.period.value = 0;
   }
+  configureMode();
+  if (csvMode()) readCsv();
+  else if (applied.mode === input.mode.value) discardForecastEdits();
+  else if (settings.reportValidity()) runForecasts();
 });
 settings.addEventListener('input', refreshDraft);
 settings.addEventListener('change', refreshDraft);
-settings.elements.series.addEventListener('change', readCsv);
-settings.elements.training.addEventListener('input', updateCutoff);
-settings.elements.source.addEventListener('change', () => {
-  settings.elements.theta.disabled = settings.elements.source.value === 'ar';
+fileField.addEventListener('change', readCsv);
+input.training.addEventListener('input', updateCutoff);
+input.source.addEventListener('change', configureMode);
+element('forecast-new').addEventListener('click', () => {
+  input.seed.value = engine.freshSeed(new Set([input.seed.valueAsNumber]));
+  runForecasts();
 });
+element('forecast-next').addEventListener('click', () => runForecasts(week + 1));
+element('forecast-previous').addEventListener('click', () => runForecasts(week - 1));
 reveal.addEventListener('click', () => {
+  if (firstChoice === undefined) firstChoice = selection;
   revealed = !revealed;
   renderForecasts();
 });
 scores.addEventListener('click', event => {
-  if (event.target.matches('button[data-index]')) selectForecast(Number(event.target.dataset.index));
+  const button = event.target.closest('button[data-index]');
+  if (button) selectForecast(Number(button.dataset.index));
 });
+horizons.addEventListener('click', event => {
+  const button = event.target.closest('button[data-steps]');
+  if (!button) return;
+  shownSteps = Number(button.dataset.steps);
+  renderForecasts();
+});
+metric.addEventListener('change', renderForecasts);
+historyToggle.addEventListener('change', drawForecast);
 new ResizeObserver(() => {
   if (forecasts) drawForecast();
-}).observe(document.querySelector('.results'));
+}).observe(element('forecast-plot'));
 
+configureMode();
 runForecasts();
