@@ -2,6 +2,46 @@
 
 Record the revision, settings, expected behavior, observed result and limits of a browser trial here. The [reference experiment](reference-experiment.md) contains the independent numerical fixtures.
 
+## Forecast an hour, a day and a week
+
+On 14 December 2026, Codex ran both exercises in Chrome 158.0.8127.108 on macOS from a clean Git export of `6f658be9aa1ace29a3e66830e63fdb8fcbb039de` and the extracted classroom ZIP with networking disabled. These are automated browser checks. A student pilot is still open.
+
+All 66 Node tests, the exact Python experiment, five browser tests and the worked, five-fold and exported notebook checks passed. All 37 entries of the classroom ZIP matched the tested revision byte for byte. Its SHA-256 was `684fe293e958c3fdc88caa4c879e8ba8827ca19d76d37264918a6b87e8692ff7`.
+
+The [forecast walkthrough](../../tests/forecast-lesson.browser.cjs) checks the selected model, hidden answers, fixed axes on reveal, the original choice after switching models, and all eight Monday cutoffs. The graph and table fit the page width at 1280 and 390 pixels.
+
+The simulated campus uses seed 23, a weekday and hour profile, and correlated deviations with AR coefficient 0.9 and Gaussian innovations of standard deviation 5 kW. At each cutoff, all eight models train on the preceding 672 readings. Each predicts the next 168 hourly readings without updating. Test columns score the first 1, 24 and 168 predictions.
+
+Open [Time-series forecasting](../../forecast.html), choose **Weekly average** and **Reveal test**. For the simulated campus, the minimum RMSE in kW changes with the number of hours scored and the week being forecast.
+
+| Forecast starts | First hour | First 24 hours | Full 168 hours |
+| --- | --- | --- | --- |
+| Week 5 | ARMA(1,1) · 2.139 | Weekly average · 9.108 | Weekly average · 11.81 |
+| Week 6 | Last observation · 1.558 | Daily average · 12.36 | Weekly average · 15.12 |
+
+![Campus power forecasts and the actual readings in week 5](campus-forecast.png)
+
+**Next week** moves the cutoff by 168 hours, hides the answers and keeps the selected model. A first-hour win rests on one observation. Each day or week score covers the whole interval from the cutoff. [Numerical tests](../../tests/forecast-lesson.test.cjs) check that changing held-out values cannot change forecasts and that the previously failing ARMA seed `2463401483` yields finite results. The original seed 23 ARMA example still gives a 15-step test MSE of 5.298. A separate local hourly CSV check reproduced all four course reference scores. The ZIP contains no course CSV.
+
+## Compare bias and variance on fresh samples
+
+The [same release checks](#forecast-an-hour-a-day-and-a-week) covered [Model selection](../../index.html#bias-variance) from the clean export and offline ZIP. The earlier preview also ran on a local HTTP server. Both panels fit at 1280 × 720. The controls and plots also worked at a 390-pixel viewport width.
+
+From [Model selection](../../index.html), open **Bias and variance**. Choose **50 fits**, **Show mean fit** and **Reveal source**. Each draw uses the two-wave notebook source, 80 new readings, Gaussian σ = 0.2 and a random 30% holdout. Seeds 1000–1049 give 50 training sets of 56 readings. Each pair uses the same training set. The 24 held-out readings, masking and outlier filtering play no part in these fits.
+
+| What to inspect | Degree 3 | Degree 12 |
+| --- | ---: | ---: |
+| Mean at x = −0.25, where the source is −0.918 | −0.109 | −0.818 |
+| Estimated bias at x = −0.25 | 0.809 | 0.100 |
+| Standard deviation of predictions at x = 0.95 | 0.220 | 1.019 |
+| Fits outside y = [−2.5, 2.5] | 0 | 24 |
+
+![Fifty fits per degree with the mean in purple and the clean signal in dashed grey. The degree-3 mean misses the trough. Degree-12 predictions spread out near the edges.](bias-and-variance.png)
+
+At x = 1, degree 12 has a mean of 1.767 including the predictions outside the frame. Its 24 clipped paths cross the frame 35 times. The independent Python calculation for Lesson 9 agreed with all 40,100 browser-engine predictions to within 10⁻¹⁰. The spread uses divisor 50 and describes variation across samples at one x.
+
+The browser check compared the displayed paths through 1 → 10 → 50 → 1 fits, changed both degrees, verified fixed axes and tested both reveal orders. Returning with **Back to experiment**, Escape or browser Back preserved the earlier fit, test reveal, compression and an unapplied measurement edit. [Student instructions](../../README.md#bias-and-variance) · [Numerical tests](../../tests/bias-variance.test.cjs) · [Chrome walkthrough](../../tests/bias-variance.browser.cjs)
+
 ## Reveal test readings and the source on the same axes
 
 On 3 December 2026, Codex ran an automated walkthrough in Chrome 158.0.8127.89 on macOS, with a 1280 × 720 viewport and networking disabled. The classroom ZIP opened from its extracted `index.html` and `missing-data.html`. All 32 files matched app source `33caf966ae74bde4aca36a29ab9fa1a51895b7c2`. The ZIP’s SHA-256 was `82c7472fdb115f6edd7cba25788599bdb7a85644b55e2d4d5558f88e1289331c`.

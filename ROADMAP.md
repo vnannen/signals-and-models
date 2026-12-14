@@ -50,7 +50,15 @@ For a classroom trial, ask students to identify the heartbeat and the start of a
 
 Let students choose a sensor trace or a component score, rectify it, smooth it over a window expressed in milliseconds, inspect its slope and apply a threshold. Save the predicted burst onsets before revealing the simulator's event times. On a fresh recording, compare missed bursts, false alarms per minute of quiet time and the timing error for each matched onset.
 
+## Compare forecast horizons
+
+**Classroom milestone, 14 December 2026.** [Time-series forecasting](forecast.html) opens on simulated campus power demand. Students choose a forecast before revealing the next hour, day and week. The next Monday gives them another chance to test their choice. The AR and ARMA simulation and local CSV import remain available. [Classroom check](docs/validation/viewer-iterations.md#forecast-an-hour-a-day-and-a-week)
+
+**Next forecasting milestone.** Compare a full day predicted at midnight with an updated forecast after each hourly reading. Use identical target hours and record which observations were available at each prediction. [Investigation](docs/technical-roadmap.md#earlier-questions-about-extrapolation)
+
 ## Classroom trial with one experiment and many draws
+
+**Classroom milestone, 14 December 2026.** The **Bias and variance** exercise compares two polynomial degrees on repeated measurements of one signal. Ask students to predict which fit will vary more before displaying 50 paired samples. Then ask why the degree whose mean comes closest at the trough also varies more at the right edge. [Student exercise](README.md#bias-and-variance) · [Numerical checks and screenshot](docs/validation/viewer-iterations.md#compare-bias-and-variance-on-fresh-samples)
 
 The browser and a Jupyter notebook now share one reproducible experiment. Students compare degrees 7 and 12 on the same held-out measurements, reproduce both errors in Python, and repeat the comparison on 50 fresh datasets. A reading copy with executed cells and plots supports classroom discussion in Chrome. [Classroom kit](README.md#classroom-exercise) · [Trial results](docs/validation/viewer-iterations.md#one-sample-and-50-fresh-draws)
 
@@ -105,7 +113,7 @@ After feature engineering and the introduction to missing values in pandas, stud
 
 - **Pending edits and empty holdouts.** Measurement and split edits identify what produced the displayed graph. The Chrome trial also verified a fit with all 1,000 readings in training and zero readings in the test interval. [Trial record](docs/validation/viewer-iterations.md#measure-once-and-try-both-splits)
 - **Off-scale predictions.** Red segments along the top or bottom frame now show where the fitted curve leaves the visible y range. **Include full fit in y range** shows the entire curve. [Observation plot controls](README.md#open-the-viewer)
-- **Repair the simulated forecast for a valid seed.** Seed `2463401483` can feed zero into the logarithm used for Gaussian innovations. Before using the forecasting exercise in class, check that this seed produces a reproducible, finite series and finite scores for every forecast model.
+- **Forecast seed repaired.** Seed `2463401483` exposed a zero input to the logarithm in the Gaussian generator. The simulated series and all four baseline scores now stay finite and reproducible. [Regression tests](tests/forecast-lesson.test.cjs)
 
 ## Thesis restoration and follow-up exercises
 
@@ -119,6 +127,6 @@ The browser prototype already fits four curve families and forecasts from a fixe
    - **Cubic regression splines first.** Keep the spline degree fixed and vary the number of knots. Compare splines and polynomials on one seeded noisy sine sample using a random split, a held-out center band, and a held-out edge. State the spline’s boundary and extrapolation rules. Ask students which family they expect to predict best for each split, then check their predictions.
    - **Trigonometric regression.** The current model fits harmonics of a supplied period. Compare a suitable period and a deliberately mismatched period on the same sine sample. A possible follow-up would estimate the frequencies of a sum of sinusoids from the training readings and compare models with different numbers of components. [Frequency estimation and classroom example](docs/technical-roadmap.md#how-can-students-estimate-sinusoidal-frequencies)
    - **Regression trees next.** Fit piecewise constant predictions and vary the maximum number of leaves. Use the step and sine sources to compare how added splits affect training and test error.
-6. **Forecast a time series with AR and ARMA models.** Generate a seeded stationary series at regular time intervals. Start with AR(1) and add ARMA(1,1) to show how past shocks can also help predict the next observation. Fit on the first part of the series and forecast a contiguous block of later observations from the same cutoff. Compare forecast MSE at the same horizons with the training mean and a forecast that repeats the last training value. Check that changing the held-out values changes the scores while the forecasts stay fixed. Use a prepared extract of hourly electricity demand in Tétouan to compare these models with daily and weekly seasonal forecasts. Keep the course extract in the course area with its source, license, and preparation notes. A later exercise can compare this with rolling one-step forecasts that use each new observation once it arrives. [Time-series evaluation](https://otexts.com/fpp3/tscv.html)
+6. **Compare forecasting once with updating after each reading.** Students can now forecast a full block from one cutoff with AR(1), ARMA(1,1), simple baselines and seasonal rules. Next, compare a full day forecast at midnight with 24 one-hour forecasts that each use the latest reading. Score the same 24 outcomes and explain what each model knew. Use the prepared Tétouan hourly electricity series in class. Keep the extract, source, license and preparation notes in the course area. [Time-series evaluation](https://otexts.com/fpp3/tscv.html)
 
 The review's independent high-precision spot checks agreed with noisy polynomial fits through degree 100. To establish fidelity to the thesis, still compare degrees 6, 17, 43 and 100 with the original per-coefficient rounding during back-substitution. The choice of arithmetic library for the restoration, numerical tolerances, classroom timing target and delivery date are open. [Reference exercise](docs/validation/reference-experiment.md)

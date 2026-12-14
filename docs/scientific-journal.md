@@ -2,6 +2,12 @@
 
 Record what an experiment shows about the data or the model. Give the inputs, observation, interpretation and limits. Follow-up investigations belong in the [technical roadmap](technical-roadmap.md). Decisions about the application belong in the [project journal](project-journal.md).
 
+## What survives a fresh sample or a new forecast week?
+
+Across 50 paired samples of the same two-wave signal, degree 12 had a smaller estimated bias at x = −0.25 than degree 3 (0.100 versus 0.809). At x = 0.95 its predictions varied more (standard deviation 1.019 versus 0.220). These comparisons concern different locations. Students can move the marker to compare both quantities at the same x. The 24 degree-12 curves that left the frame are included in both calculations. [Sample and model settings](validation/viewer-iterations.md#compare-bias-and-variance-on-fresh-samples)
+
+For simulated campus power, ARMA(1,1) came closest in the first hour of week 5 and the last observation came closest in week 6. The average for the same hour and weekday won over both full weeks. An hour gives just one error. The longer scores share their early observations with the shorter scores, and adjacent training windows overlap by three weeks. These comparisons illustrate how rankings can change. They cannot establish a universal winner. [Forecast results](validation/viewer-iterations.md#forecast-an-hour-a-day-and-a-week)
+
 ## Which distance rule gives two recognizable opening components?
 
 On the existing five-component sine and five-step sources, keep the four sensors, 256 sampling times and measurement seed 23 fixed. Compare the three offered gain rules at the same Gaussian standard deviation. The table gives signed Pearson correlations for the stronger match in each row of the reveal matrix.

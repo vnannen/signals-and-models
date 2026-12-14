@@ -20,6 +20,12 @@ Linear interpolation groups coincident training x values at their mean response.
 
 The `signals-and-models` JSON format stores generator and split inputs, applied model parameters and display settings. Each seed and the explicit source parameters reproduce the draw without storing individual readings or coefficients of fitted curves. Import validates the file before replacing the current experiment. On a cross-exercise import, a URL fragment carries the validated recipe to the other static HTML entry page and is cleared on arrival. When a saved fit is selected, import reruns the model comparison and restores that selection and its reveal state. The offline trial exercises both entry pages against the same saved experiment. [Recipe validation](../web/curve-settings.js) · [Local import and export](../web/curve-files.js) · [Tested replay](validation/viewer-iterations.md#compare-a-filtered-fit-and-replay-its-settings)
 
+## Repeated fits in Model selection
+
+The **Bias and variance** dialog leaves the main workspace mounted. Its own sample and fit caches use the notebook sine preset and the existing measurement, splitting and fixed-point polynomial routines. A sample index selects the seed. Either degree retrieves the same training array for that index. The displayed count determines how many curves to take from the start of each degree’s sequence.
+
+At each of 401 positions, the exercise calculates the arithmetic mean and population standard deviation of the full predictions. The SVG clips only the displayed paths and interpolates each segment’s intersection with the frame. The cursor reports the same untruncated values, including mean minus source when both are revealed. [Calculation](../web/bias-variance-model.js) · [Display and navigation](../web/bias-variance.js) · [Independent check](validation/viewer-iterations.md#compare-bias-and-variance-on-fresh-samples)
+
 ## How a source is drawn
 
 A new curve experiment copies one of three editable presets with five active sine frequencies, a degree-five polynomial in the Chebyshev basis, or five signed jumps. The worked example loads its original two-wave source, 80 readings and degree-12 sweep explicitly. Stored recipes that name a source by string still resolve to their original parameters so their seeds can be replayed. [Preset and replay tests](../tests/source-editor.test.cjs)
@@ -48,6 +54,12 @@ Optional location error will need both true and recorded x positions. The existi
 For the thesis comparison, keep coefficients at the required precision through evaluation. The historical solver sets working precision from the degree, while its back-substitution rounds individual coefficients according to separate settings. A reference calculation must specify both.
 
 A C++ core compiled to WebAssembly is a candidate. Choose the implementation after it reproduces the [reference experiment](validation/reference-experiment.md) and its degree-100 timing has been measured on a student device.
+
+## Forecasting from a single cutoff
+
+[`forecast-models.js`](../web/forecast-models.js) generates 12 weeks of fictional campus demand with a weekday profile and correlated Gaussian deviations. Seed 23 fixes the entire history. Advancing one week slides a 672-hour training window and a 168-hour test window together. Each model sees the same training readings. AR and ARMA use bounded conditional least squares starting with a zero residual. The seasonal rules copy the latest cycle or average matching positions across training cycles.
+
+Training MSE compares fitted values over a common interval starting after the longest lag. A fitted average can use the whole training history. Test forecasts use no new measurements after the cutoff. The score for horizon h averages the first h squared errors, with an optional square root. [The plot](../web/forecast-plot.js) uses all predictions and actuals for the displayed window to fix its axes before revealing the answers. Those display bounds never enter model fitting.
 
 ## Source separation
 

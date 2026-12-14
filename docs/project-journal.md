@@ -1,5 +1,11 @@
 # Project journal
 
+## Repeat a measurement or move the forecast cutoff
+
+On 14 December 2026 we added two ways to ask whether a first result holds up. In Model selection, the Bias and variance exercise draws fresh measurements of one signal and shares each draw across both degrees. It has its own controls so a student can return to an unfinished experiment. Cross-validation answers a different question by splitting the same observations again. [Repeated fits](validation/viewer-iterations.md#compare-bias-and-variance-on-fresh-samples)
+
+The original ARMA example opened with coefficients and a single score for 15 future readings. A simulated campus gives the class a reason to compare the next hour with a whole week. Students can ask whether repeating Sunday makes sense for Monday, choose a model, reveal the result and move the cutoff forward. The original process controls and local file import are still available. [Forecast exercise](validation/viewer-iterations.md#forecast-an-hour-a-day-and-a-week)
+
 ## Keep the observation axes steady when revealing a comparison
 
 On 3 December 2026, the instructor reported that revealing a held-out reading could move every training point on screen. Students need a fixed frame to compare the prediction they made with what the sensor recorded. Both curve exercises now set the vertical limits from the source and all available readings before the reveal. A hidden extreme can leave some empty space at first. Test responses stay hidden and only training readings are used for fitting. The same choice keeps a peak inside a missing interval from moving the rest of the curve when it appears. [Paired screenshots and gap example](validation/viewer-iterations.md#reveal-test-readings-and-the-source-on-the-same-axes) · [Plot requirements](requirements.md#two-curve-exercises)

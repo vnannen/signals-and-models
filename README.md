@@ -14,6 +14,17 @@ In the viewer, choose **Load notebook experiment** and predict whether degree 7 
 
 The notebook needs NumPy, pandas and Matplotlib. The browser worksheet contains code, figures and results and opens offline. To prepare a fresh kit from a checkout with Jupyter, nbconvert and the three teaching libraries installed, run `python3 classroom/build_kit.py`. The output is `dist/signals-and-models-classroom.zip`. After editing the notebook, add `--refresh-preview` to update the checked-in worksheet. Run `python3 tests/check_classroom_notebook.py` with Node available to compare Python's measurements, splits and scores with the viewer.
 
+### Bias and variance
+
+Open [Model selection](index.html) and choose **Bias and variance** beside **Worked example in Python**. Start with one fit. If we measured the same signal again, which curve would change more?
+
+1. Choose **10 fits**, then **50 fits**. Each new sample has 80 readings. Both degrees use the same 56 training readings in each sample. In cross-validation we keep one dataset and change its split.
+2. Choose **Show mean fit** and **Reveal source**. Click **Trough** to compare the two means with the signal at x = −0.25. Which degree has the larger estimated bias?
+3. Click **Right edge** to compare the standard deviations at x = 0.95. Which degree varies more across samples? Click either plot or move the slider to inspect another location.
+4. Change either degree or return to **1 fit**. The first draw stays the same. **Back to experiment** or Escape returns to your own data, fit and unfinished edits.
+
+The notebook compares how often degrees 7 and 12 win. This exercise starts with degrees 3 and 12 to make the missed trough and the variation near the edges easier to see. [Reference results and screenshot](docs/validation/viewer-iterations.md#compare-bias-and-variance-on-fresh-samples)
+
 ### Take your own experiment into Python
 
 Open **Model selection** or **Gap filling**, scroll to the bottom of the left sidebar, and choose **Export Python notebook**. Your browser downloads a Jupyter notebook (`.ipynb`) with the settings you last applied. Click a degree in the error table before exporting to study that fit. You can also export before comparing models. The notebook then selects the highest degree the training sample supports, up to your chosen maximum. [Open Model selection](https://vnannen.github.io/signals-and-models/) · [Open Gap filling](https://vnannen.github.io/signals-and-models/missing-data.html)
@@ -75,13 +86,21 @@ Choose **Natural cubic spline**, **Trigonometric regression** or **Regression tr
 
 To fit the default five-component sine source, choose **Trigonometric regression**, set **Period** to 2 and **Maximum harmonics** to 5. This fits an offset and the sine and cosine coefficients at 0.5, 1, 1.5, 2 and 2.5 cycles per x unit. Try the same fit after changing one source frequency to 1.3. The model still uses the harmonics of the period you supplied. [How the frequencies are chosen](docs/technical-roadmap.md#how-can-students-estimate-sinusoidal-frequencies)
 
-Open **Time-series forecasting** to generate an evenly spaced AR or ARMA series. AR(1), ARMA(1,1), the training mean, and the last value all forecast the same future block. Click a model in the table to see its forecast and reveal the test observations to compare errors. The AR and ARMA prototype uses a bounded search over conditional sum of squares with an initial residual of zero.
-
-For observed data, select **CSV file** in the forecast exercise. Use a two-column `date,value` file with ISO dates or timestamps, numeric values, and regular spacing. The file is read in the browser. Choose how many steps to train and test on. With a seasonal cycle of 24 steps for hourly data, **Repeat last cycle** copies yesterday’s sequence and **Seasonal average** averages each hour across the training days. Use 168 steps for a weekly cycle.
-
 To serve the same page locally, run `python3 -m http.server 8765 --bind 127.0.0.1` from this directory and open [the local viewer](http://127.0.0.1:8765/). Keep that terminal command running while using the localhost URL.
 
 Polynomial fits run in a browser worker using BigInt fixed-point arithmetic. The other families use double precision. The historical slides remain the reference for the MAPM comparison.
+
+## Time-series forecasting
+
+Open [Time-series forecasting](forecast.html). It’s Monday morning on a simulated campus. You have four weeks of hourly power readings. Would you use the same forecast for the next hour and for the whole week?
+
+1. Compare **Repeat yesterday** with **Weekly average**. What happens if you use Sunday’s pattern on a teaching day? Try **ARMA(1,1)** and choose a model before seeing the readings.
+2. Select **Reveal test**. Compare the checked scores for **1 hour**, **24 hours** and **7 days**. Each column covers the whole interval from the same cutoff. RMSE gives the error in kilowatts. A single hour gives you just one error.
+3. Use **Next week** to move the cutoff forward by seven days. The models learn from the latest four weeks. Which rankings change? Repeat before recommending a model.
+
+Choose **AR or ARMA simulation** to vary the coefficients, shocks and seed. Can the model that generated the series lose on a short test block?
+
+For observed data choose **CSV file**. Open a regularly spaced `date,value` series with ISO dates or timestamps and numeric readings. The file stays in your browser. Set training and test lengths and choose **Fit and forecast**. On hourly data, use a cycle of 24 for daily models or 168 to compare daily and weekly models together. Allow at least two training cycles. Use 0 to omit seasonal models.
 
 ## Source separation
 
