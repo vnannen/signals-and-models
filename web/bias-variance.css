@@ -1,0 +1,141 @@
+/* This dialog keeps the student's own experiment open underneath it. */
+html:has(#bias-variance[open]) { overflow: hidden; }
+@media (min-width: 1030px) {
+  #open-bias-variance { border-left: 1px solid #546a8a; padding-left: 18px; }
+}
+#bias-variance {
+  --blue: #1162b5;
+  --purple: #6142b4;
+  --grey: #65748f;
+  --red: #b3431a;
+  --line: #d9e1ed;
+  --gutter: clamp(16px, 2vw, 26px);
+  --graph-height: clamp(190px, calc((100dvh - 296px) / 2), 306px);
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: 15px;
+  color: #202a40;
+  width: min(1140px, 100vw - 40px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  box-shadow: 0 20px 70px #081e4250;
+  overscroll-behavior: contain;
+}
+#bias-variance::backdrop { background: #0b1c38a1; }
+#bias-variance p { color: #415470; font-size: .868rem; line-height: 1.45; margin: 10px 0 0; }
+#bias-variance h3 { margin: 0; font-size: 1rem; letter-spacing: -.015em; }
+.bv-heading {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 17px var(--gutter);
+  border-bottom: 1px solid var(--line);
+}
+.bv-heading h2 { font-size: 1.5rem; letter-spacing: -.035em; }
+#bv-back { grid-area: 1 / 2 / span 2; background: white; }
+#bv-back:hover { background: #edf4ff; }
+#bv-back span { margin-right: 3px; }
+#bias-variance #bv-question { margin-top: 4px; font-size: .965rem; }
+.bv-layout {
+  display: grid;
+  background: #f6f9fd;
+  grid-template-columns: 334px minmax(0, 1fr);
+  grid-template-areas: 'setup plots' 'probe plots' 'method plots';
+  grid-template-rows: auto auto 1fr;
+}
+.bv-setup, .bv-probe, .bv-method { margin-inline: 19px; padding-block: 14px; }
+.bv-setup { grid-area: setup; }
+.bv-counts { margin-top: 9px; display: flex; }
+.bv-counts button { flex: 1; background: white; border-radius: 0; margin-left: -1px; }
+.bv-counts button:first-child { margin: 0; border-radius: 7px 0 0 7px; }
+.bv-counts button:last-child { border-radius: 0 7px 7px 0; }
+.bv-counts button:hover { background: #e5efff; }
+.bv-counts button[aria-pressed=true] { color: white; background: #164e9b; border-color: #164e9b; z-index: 1; }
+.bv-setup label { margin: 11px 0; color: #354965; }
+.bv-setup select { background-color: white; }
+.bv-layout .paired button { padding: 8px 3px; font-size: .832rem; }
+.bv-reveals button, .bv-targets button { background: white; }
+.bv-layout .paired button:hover { background: #e7f0ff; }
+.bv-targets button[aria-pressed=true] { border-color: #2464ad; color: #124584; background: #dceaff; }
+#bv-mean[aria-pressed=true] { background: #eee9ff; border-color: #9c88d5; color: #503397; }
+#bv-source[aria-pressed=true] { background: #e2e8f1; border-color: #95a7be; color: #384967; }
+.bv-probe { grid-area: probe; border-top: 1px solid var(--line); }
+.bv-probe-heading, .bv-position, #bv-source-row { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.bv-probe-heading { min-height: 23px; margin-bottom: 8px; }
+#bv-clear { background: transparent; padding: 0; border: 0; text-decoration: underline; text-underline-offset: 3px; font-size: .795rem; }
+.bv-position label { min-width: 5.2rem; font-variant-numeric: tabular-nums; }
+#bv-position { width: 100%; min-width: 0; accent-color: #164e9b; }
+#bv-readout { font-size: .874rem; font-variant-numeric: tabular-nums; }
+#bv-readout th, #bv-readout td { position: static; background: transparent; padding: 3px 4px; }
+#bv-readout th:first-child { text-align: left; }
+#bv-readout:has(#bv-bias-label:not([hidden])) table { font-size: .802rem; }
+#bv-readout .bv-mean-value { color: #50379c; font-weight: 600; }
+#bias-variance #bv-source-row { margin: 3px 4px; }
+#bias-variance #bv-spread-note { font-size: .81rem; margin-top: 5px; }
+.bv-method { grid-area: method; border-color: var(--line); }
+.bv-plots {
+  grid-area: plots;
+  min-width: 0;
+  background: white;
+  border-left: 1px solid var(--line);
+  padding: 16px var(--gutter);
+  color: #405170;
+}
+.bv-legend { display: flex; align-items: center; justify-content: center; gap: 1.5rem; font-size: .94rem; }
+.bv-legend span::before { content: ''; display: inline-block; vertical-align: middle; margin-right: 7px; width: 29px; border-top: 2px solid #78aae0; }
+#bv-source-key::before { border-top: 2px dashed var(--grey); }
+#bv-mean-key::before { border-top: 3px solid var(--purple); }
+.bv-plots figure { margin: 12px 0 0; }
+.bv-plots figcaption { margin-left: 44px; margin-right: 10px; display: flex; align-items: baseline; justify-content: space-between; }
+.bv-plots figcaption span { font-size: .8rem; color: #516681; }
+.bv-plots svg { width: 100%; height: var(--graph-height); display: block; cursor: crosshair; touch-action: pan-y; }
+.bv-plots svg text { user-select: none; }
+#bv-chart-b { height: calc(var(--graph-height) + 32px); }
+.bv-plots svg text { fill: #405170; font: 13px system-ui, sans-serif; }
+.bv-frame { stroke: #9eadc4; fill: none; }
+.bv-grid { stroke: #e0e9f4; }
+.bv-plots path { fill: none; stroke-linejoin: round; }
+.bv-fit { stroke: var(--blue); stroke-width: 1.05; stroke-opacity: .25; }
+.bv-few .bv-fit { stroke-opacity: .42; stroke-width: 1.3; }
+.bv-single .bv-fit { stroke-opacity: .87; stroke-width: 2.2; }
+.bv-mean { stroke: var(--purple); stroke-width: 3; }
+.bv-source, .bv-outline { stroke-dasharray: 9 5; stroke: var(--grey); stroke-width: 2.4; }
+.bv-outline { stroke: white; stroke-width: 3.9; }
+.bv-crossing { fill: var(--red); }
+.bv-marker { stroke: #364966; stroke-width: 1.25; stroke-dasharray: 3 3; }
+#bias-variance .bv-note { margin: 6px 0 0; text-align: center; font-size: .827rem; }
+.bv-note::before { content: ''; display: inline-block; width: 7px; height: 7px; background: var(--red); border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+@media (max-width: 850px) {
+  #bias-variance { width: calc(100vw - 16px); max-height: calc(100dvh - 16px); --gutter: 14px; }
+  .bv-layout { grid-template-columns: 296px minmax(0, 1fr); }
+  .bv-setup, .bv-probe, .bv-method { margin-inline: 13px; }
+  .bv-legend { gap: .75rem; font-size: .83rem; }
+  .bv-legend span::before { width: 19px; margin-right: 5px; }
+  .bv-layout .paired button { font-size: .79rem; }
+}
+@media (max-width: 735px) {
+  #bias-variance { --graph-height: clamp(129px, 28vw, 185px); }
+  .bv-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'setup' 'plots' 'probe' 'method'; }
+  .bv-heading { padding-block: 11px; gap: 3px; }
+  .bv-heading h2 { font-size: 1.12rem; }
+  #bv-back { grid-area: 1 / 2; font-size: .78rem; padding: 6px 7px; }
+  #bias-variance #bv-question { grid-column: 1 / -1; font-size: .86rem; }
+  .bv-setup, .bv-probe, .bv-method { padding-block: 11px; }
+  .bv-plots { padding-block: 11px; border-left: none; border-block: 1px solid var(--line); }
+  .bv-setup h3 { font-size: .91rem; }
+  .bv-plots figure { margin-top: 9px; }
+  .bv-plots figcaption { margin-left: 34px; }
+  #bias-variance .bv-plots h3 { font-size: .91rem; }
+  .bv-plots figcaption span { font-size: .75rem; }
+  .bv-probe { border-top: none; }
+  #bias-variance .bv-setup p, #bias-variance .bv-note { font-size: .79rem; }
+  .bv-legend { font-size: .77rem; gap: .65rem; }
+}
+@media (max-width: 375px) {
+  #bv-back span { display: none; }
+  .bv-legend { font-size: .73rem; gap: .45rem; }
+  .bv-legend span::before { width: 15px; }
+  .bv-heading h2 { font-size: 1rem; }
+  #bv-back { font-size: .74rem; }
+}

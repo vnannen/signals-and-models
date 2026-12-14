@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Model selection · Signals &amp; Models</title>
   <link rel="stylesheet" href="web/style.css">
+  <link rel="stylesheet" href="web/bias-variance.css">
   <script defer src="web/event-sources.js"></script>
   <script defer src="web/sources.js"></script>
   <script defer src="web/model.js"></script>
@@ -20,6 +21,8 @@
   <script defer src="web/app.js"></script>
   <script defer src="web/curve-notebook.js"></script>
   <script defer src="web/curve-files.js"></script>
+  <script defer src="web/bias-variance-model.js"></script>
+  <script defer src="web/bias-variance.js"></script>
 </head>
 <body data-exercise="curve">
   <header class="masthead">
@@ -30,6 +33,7 @@
         <a href="missing-data.html">Gap filling</a>
         <a href="source-separation.html">Source separation</a>
         <a href="forecast.html">Time-series forecasting</a>
+        <a href="#bias-variance" id="open-bias-variance" aria-haspopup="dialog">Bias and variance</a>
         <a href="worked-notebook.html" target="_blank" rel="noopener" title="Open the worksheet in a separate window or tab">Worked example in Python</a>
       </nav>
     </div>
@@ -37,6 +41,79 @@
   <main class="frame workspace curve-workspace">
     <noscript>Enable JavaScript to run the experiment.</noscript>
   </main>
+  <dialog id="bias-variance" aria-labelledby="bv-title" aria-describedby="bv-question">
+    <header class="bv-heading">
+      <h2 id="bv-title">Bias and variance</h2>
+      <button id="bv-back" type="button" autofocus><span aria-hidden="true">←</span> Back to experiment</button>
+      <p id="bv-question"></p>
+    </header>
+    <div class="bv-layout">
+      <section class="bv-setup" aria-labelledby="bv-count-title">
+        <h3 id="bv-count-title">Fits per degree</h3>
+        <div class="bv-counts" role="group" aria-labelledby="bv-count-title">
+          <button type="button" id="bv-count-1" aria-pressed="true">1 fit</button>
+          <button type="button" id="bv-count-10" aria-pressed="false">10 fits</button>
+          <button type="button" id="bv-count-50" aria-pressed="false">50 fits</button>
+        </div>
+        <p>Each sample has 80 new readings. Both models train on the same 56 and hold out 24. Cross-validation reuses one dataset.</p>
+        <div class="paired">
+          <label>Top degree<select id="bv-degree-a"></select></label>
+          <label>Bottom degree<select id="bv-degree-b"></select></label>
+        </div>
+        <div class="paired bv-reveals">
+          <button type="button" id="bv-mean" aria-pressed="false">Show mean fit</button>
+          <button type="button" id="bv-source" aria-pressed="false">Reveal source</button>
+        </div>
+      </section>
+      <section class="bv-plots" aria-label="Polynomial fits on paired samples">
+        <div class="bv-legend" aria-live="polite">
+          <span id="bv-source-key" hidden>Clean source</span>
+          <span id="bv-fit-key">1 fit</span>
+          <span id="bv-mean-key" hidden>Mean fit</span>
+        </div>
+        <figure>
+          <figcaption><h3 id="bv-title-a"></h3><span id="bv-clipped-a"></span></figcaption>
+          <svg id="bv-chart-a" role="img" aria-labelledby="bv-title-a bv-clipped-a"></svg>
+        </figure>
+        <figure>
+          <figcaption><h3 id="bv-title-b"></h3><span id="bv-clipped-b"></span></figcaption>
+          <svg id="bv-chart-b" role="img" aria-labelledby="bv-title-b bv-clipped-b"></svg>
+        </figure>
+        <p class="bv-note">Red dots mark where fits leave the plot. <span id="bv-mean-note"></span></p>
+      </section>
+      <section class="bv-probe" aria-labelledby="bv-probe-title">
+        <div class="bv-probe-heading">
+          <h3 id="bv-probe-title">Compare at x</h3>
+          <button type="button" id="bv-clear" hidden>Clear cursor</button>
+        </div>
+        <div class="paired bv-targets">
+          <button type="button" id="bv-trough" aria-pressed="false">Trough · −0.25</button>
+          <button type="button" id="bv-edge" aria-pressed="false">Right edge · 0.95</button>
+        </div>
+        <p id="bv-hint">Choose a position or click either plot to compare the predictions at the same x.</p>
+        <div id="bv-readout" hidden>
+          <div class="bv-position">
+            <label for="bv-position">x = <output id="bv-x" for="bv-position"></output></label>
+            <input id="bv-position" type="range" min="-1" max="1" step="0.005" value="-0.25" aria-label="Shared x position">
+          </div>
+          <table aria-label="Predictions at the selected x">
+            <thead><tr><th scope="col">Degree</th><th scope="col" id="bv-estimate-label">Mean fit</th><th scope="col" id="bv-bias-label">Est. bias</th><th scope="col" title="Standard deviation across fits">SD</th></tr></thead>
+            <tbody>
+              <tr><th scope="row" id="bv-row-a"></th><td id="bv-mean-a"></td><td id="bv-bias-a"></td><td id="bv-sd-a"></td></tr>
+              <tr><th scope="row" id="bv-row-b"></th><td id="bv-mean-b"></td><td id="bv-bias-b"></td><td id="bv-sd-b"></td></tr>
+            </tbody>
+          </table>
+          <p id="bv-source-row" hidden>Clean source <strong id="bv-source-value"></strong></p>
+          <p id="bv-spread-note"></p>
+        </div>
+      </section>
+      <details class="bv-method">
+        <summary>How the samples work</summary>
+        <p>Each draw measures the same signal at new x positions with Gaussian noise (σ = 0.2) and a random 30% holdout. Seeds run from 1000 to 1049. Changing a degree reuses the same draws. With cross-validation, we change the split of one dataset instead.</p>
+        <p>At each x, the difference between the mean prediction and the source estimates bias. Variance is the average squared distance of the predictions from their mean. The standard deviation (SD) is its square root.</p>
+      </details>
+    </div>
+  </dialog>
   <footer class="frame site-footer">© 2026 Volker Nannen</footer>
 </body>
 </html>
